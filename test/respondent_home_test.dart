@@ -20,6 +20,10 @@ const _data = RespondentData(
     'region': 'Centre',
     'department': 'Mfoundi',
     'subdivision': 'Yaoundé 1',
+    'taxNumber': 'M012345678901A',
+    'mainActivity': 'Conseil',
+    'address': 'Rue 1.234, Bastos',
+    'phone': '677123456',
   },
   quarter: {
     'code': 'QUARTERLY_2026_T4_001',
@@ -32,7 +36,7 @@ const _data = RespondentData(
       'status': 'DRAFT',
       'quarterCode': 'QUARTERLY_2026_T4_001',
       'updatedAt': '2026-11-20T09:30:00Z',
-      'entityType': 'enterprise',
+      'entityType': 'ENTREPRISE',
     },
     {
       'id': 'o0',
@@ -84,10 +88,8 @@ Future<void> _pump(WidgetTester tester, {String lang = 'fr'}) async {
           openOnefop: noop,
           openDsmo: noop,
           openChooser: noop,
-          openDsmoPdf: (_) async {},
+          openPdf: (_, __) async {},
           logout: noop,
-          declarations: (_) => const SizedBox(),
-          establishment: (_) => const SizedBox(),
         ),
       ),
     ),
@@ -156,5 +158,41 @@ void main() {
     expect(find.text('camleap@minefop.cm'), findsOneWidget);
     await expectLater(
         find.byType(MaterialApp), matchesGoldenFile('goldens/respondent/help_fr.png'));
+  });
+
+  testWidgets('Mes enquêtes: tabs, rows, actions', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.text('Menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mes enquêtes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Toutes (2)'), findsOneWidget);
+    expect(find.text('À traiter (1)'), findsOneWidget);
+    expect(find.text('Visées (1)'), findsOneWidget);
+    expect(find.text('Enquête ONEFOP · Entreprise · 4e trimestre 2026'), findsOneWidget);
+    expect(find.text('Continuer →'), findsOneWidget);
+    expect(find.text('PDF ↓'), findsOneWidget);
+    await expectLater(
+        find.byType(MaterialApp), matchesGoldenFile('goldens/respondent/surveys_fr.png'));
+  });
+
+  testWidgets('Établissement & Paramètres: the record, then settings', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.text('Menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Établissement & Paramètres'));
+    await tester.pumpAndSettle();
+    expect(find.text("Fiche d'immatriculation"), findsOneWidget);
+    expect(find.text('Télécharger mon attestation (PDF)'), findsOneWidget);
+    expect(find.text('Raison sociale'), findsOneWidget);
+    expect(find.text('M012345678901A', skipOffstage: false), findsOneWidget);
+    await expectLater(
+        find.byType(MaterialApp), matchesGoldenFile('goldens/respondent/establishment_fr.png'));
+    await tester.tap(find.text('Paramètres & Sécurité'));
+    await tester.pumpAndSettle();
+    expect(find.text('Changer le mot de passe'), findsOneWidget);
+    expect(find.text('Actif', skipOffstage: false), findsOneWidget);
+    await expectLater(
+        find.byType(MaterialApp), matchesGoldenFile('goldens/respondent/settings_fr.png'));
   });
 }

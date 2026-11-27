@@ -134,12 +134,16 @@ class CamHomeLink extends StatelessWidget {
 class CamHomeHead extends StatelessWidget {
   final String title;
   final String? lede;
-  const CamHomeHead({super.key, required this.title, this.lede});
+
+  /// The space under the head; 0 when the head sits in a row with an
+  /// action that carries it instead.
+  final double bottom;
+  const CamHomeHead({super.key, required this.title, this.lede, this.bottom = CamSpace.s6});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: CamSpace.s6),
+      padding: EdgeInsets.only(bottom: bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -164,13 +168,19 @@ class CamHomeHead extends StatelessWidget {
 /// `.cam-home-section`: a hairline on top, then the content.
 class CamHomeSection extends StatelessWidget {
   final List<Widget> children;
-  const CamHomeSection({super.key, required this.children});
+
+  /// Right under the page's tabs: no hairline of its own, less space
+  /// (`.cam-home-tabs + .cam-home-section`).
+  final bool afterTabs;
+  const CamHomeSection({super.key, required this.children, this.afterTabs = false});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.only(top: CamSpace.s5, bottom: CamSpace.s6),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: CamColors.border))),
+      padding: EdgeInsets.only(top: afterTabs ? CamSpace.s3 : CamSpace.s5, bottom: CamSpace.s6),
+      decoration: afterTabs
+          ? null
+          : const BoxDecoration(border: Border(top: BorderSide(color: CamColors.border))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );
   }

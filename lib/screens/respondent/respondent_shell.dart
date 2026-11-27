@@ -18,11 +18,13 @@ import '../../ui/cam/cam_masthead.dart';
 import '../../ui/cam/cam_period.dart';
 import '../../ui/cam/cam_tokens.dart';
 import 'respondent_data.dart';
+import 'respondent_declarations_page.dart';
+import 'respondent_establishment_page.dart';
 import 'respondent_pages.dart';
 import 'respondent_text.dart';
 
-/// What the shell needs from the app (the survey and declaration flows,
-/// sign-out, and the destinations not ported yet).
+/// What the shell needs from the app: the survey and declaration flows,
+/// a filing's PDF and sign-out.
 class RespondentHost {
   /// The account's own questionnaire for the open campaign.
   final Future<void> Function() openOnefop;
@@ -30,26 +32,21 @@ class RespondentHost {
   /// The DSMO declaration wizard.
   final Future<void> Function() openDsmo;
 
-  /// The chooser, when the account's structure type is unknown.
+  /// The chooser (react-web NewDeclarationDialog): « Nouvelle enquête », or
+  /// the survey when the account's structure type is unknown.
   final Future<void> Function() openChooser;
 
-  /// A DSMO filing's PDF.
-  final Future<void> Function(String declarationId) openDsmoPdf;
+  /// A filing's PDF ([dsmo]: a DSMO declaration, else an ONEFOP survey).
+  final Future<void> Function(bool dsmo, String id) openPdf;
 
   final Future<void> Function() logout;
-
-  /// « Mes enquêtes » and « Établissement & Paramètres ».
-  final WidgetBuilder declarations;
-  final WidgetBuilder establishment;
 
   const RespondentHost({
     required this.openOnefop,
     required this.openDsmo,
     required this.openChooser,
-    required this.openDsmoPdf,
+    required this.openPdf,
     required this.logout,
-    required this.declarations,
-    required this.establishment,
   });
 }
 
@@ -74,6 +71,15 @@ class _RespondentShellState extends ConsumerState<RespondentShell> {
     if (slug == 'home' || slug == 'messages') ref.invalidate(respondentDataProvider);
   }
 
+  /// A message's link (« Consulter → ») to the page it names.
+  static String _slugFor(String href) {
+    final path = Uri.tryParse(href)?.path ?? href;
+    for (final slug in ['declarations', 'messages', 'etablissement', 'aide']) {
+      if (path.startsWith('/home/$slug')) return slug;
+    }
+    return 'home';
+  }
+
   RespondentActions get _actions => RespondentActions(
         takeSurvey: () {
           final entity = ref.read(respondentDataProvider).valueOrNull?.company?['entityType'];
@@ -84,7 +90,7 @@ class _RespondentShellState extends ConsumerState<RespondentShell> {
           // As on the site: a DSMO filing opens its PDF; an ONEFOP one
           // opens « Mes enquêtes », where its copy is.
           if (e.dsmo) {
-            widget.host.openDsmoPdf(e.id);
+            widget.host.openPdf(true, e.id);
           } else {
             _goTo('declarations');
           }
@@ -127,18 +133,18 @@ class _RespondentShellState extends ConsumerState<RespondentShell> {
     );
 
     final Widget page = switch (_page) {
-      'declarations' => widget.host.declarations(context),
-      'etablissement' => widget.host.establishment(context),
-      'messages' => RespondentMessagesPage(openLink: (_) => _goTo('declarations')),
+      'declarations' => RespondentDeclarationsPage(
+          actions: _actions,
+          onNew: () => widget.host.openChooser(),
+          openPdf: (e) => widget.host.openPdf(e.dsmo, e.id),
+        ),
+      'etablissement' => RespondentEstablishmentPage(user: widget.user),
+      'messages' => RespondentMessagesPage(openLink: (href) => _goTo(_slugFor(href))),
       'aide' => const RespondentHelpPage(),
       _ => RespondentHomePage(actions: _actions),
     };
-    final ported = _page == 'home' || _page == 'messages' || _page == 'aide';
-
-    Widget body;
-    if (ported) {
-      // The document scrolls as one, masthead included, as on the site.
-      body = RefreshIndicator(
+    // The document scrolls as one, masthead included, as on the site.
+    final Widget body = RefreshIndicator(
         color: CamColors.green,
         onRefresh: () async => ref.invalidate(respondentDataProvider),
         child: CustomScrollView(
@@ -149,12 +155,6 @@ class _RespondentShellState extends ConsumerState<RespondentShell> {
           ],
         ),
       );
-    } else {
-      body = Column(children: [
-        if (!wide) masthead,
-        Expanded(child: page),
-      ]);
-    }
 
     return Scaffold(
       key: _scaffold,

@@ -1099,10 +1099,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // SECTION 8 — LOGOUT
   // ═══════════════════════════════════════════════════════════
 
-  /// A DSMO filing's PDF, as the declarations list opens it.
-  Future<void> _openDsmoPdf(String declarationId) async {
+  /// A filing's PDF (DSMO declaration or ONEFOP survey), as the
+  /// declarations list opens it.
+  Future<void> _openFilingPdf(bool dsmo, String id) async {
     try {
-      final bytes = await ref.read(api_client.apiClientProvider).getDeclarationPdf(declarationId);
+      final api = ref.read(api_client.apiClientProvider);
+      final bytes =
+          dsmo ? await api.getDeclarationPdf(id) : await api.getOnefopSubmissionPdf(id);
       await Printing.layoutPdf(onLayout: (_) => Uint8List.fromList(bytes));
     } catch (_) {
       if (!mounted) return;
@@ -1813,14 +1816,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               openOnefop: () => _withNavGate(_openOnefopFormForCompany),
               openDsmo: () => _withNavGate(_openDsmoFormForCompany),
               openChooser: () => _openNewSubmissionDialog(context),
-              openDsmoPdf: _openDsmoPdf,
+              openPdf: _openFilingPdf,
               logout: () async {
                 await ref.read(authProvider.notifier).logout();
                 router.go('/login');
               },
-              declarations: (_) => CompanyDeclarationsScreen(
-                  onNewSubmission: () => _openNewSubmissionDialog(context)),
-              establishment: (_) => const ParametresScreen(),
             ),
           ),
           if (_navGateLoading) const _NavGateLoadingOverlay(),
