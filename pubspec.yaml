@@ -75,14 +75,28 @@ flutter:
   assets:
     - assets/images/onefop_logo.png
     - assets/images/camleap_logo.png
+    - assets/images/camleap_wordmark.png
     - assets/fonts/
 
   fonts:
+  # Inter and Newsreader, react-web's two faces (next/font): static
+  # weights so each one draws as on the site. Licences in *-OFL.txt.
   - family: Inter
     fonts:
-      - asset: assets/fonts/Inter.ttf
+      - asset: assets/fonts/Inter-Regular.ttf
+      - asset: assets/fonts/Inter-Medium.ttf
+        weight: 500
+      - asset: assets/fonts/Inter-SemiBold.ttf
+        weight: 600
+      - asset: assets/fonts/Inter-Bold.ttf
+        weight: 700
       - asset: assets/fonts/Inter-Italic.ttf
         style: italic
+  - family: Newsreader
+    fonts:
+      - asset: assets/fonts/Newsreader-Regular.ttf
+      - asset: assets/fonts/Newsreader-Medium.ttf
+        weight: 500
   # Manrope, the wizard's and the polished fields' face: bundled so the
   # form looks the same offline (it was fetched from Google at runtime).
   # Static instances of the OFL variable font; licence in Manrope-OFL.txt.

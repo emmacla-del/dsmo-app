@@ -87,8 +87,16 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
       final loader = FontLoader(family)
         ..addFont(rootBundle.load('assets/fonts/Inter.ttf'))
         ..addFont(rootBundle.load('assets/fonts/Inter-Italic.ttf'));
+      // The static weights the ported React screens draw with.
+      for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+        loader.addFont(rootBundle.load('assets/fonts/Inter-$w.ttf'));
+      }
       await loader.load();
     }
+    final newsreader = FontLoader('Newsreader')
+      ..addFont(rootBundle.load('assets/fonts/Newsreader-Regular.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/Newsreader-Medium.ttf'));
+    await newsreader.load();
     // Manrope (the VT wizard's and polished fields' face) ships as a
     // pubspec font, which flutter test does not load by itself.
     final manrope = FontLoader('Manrope');

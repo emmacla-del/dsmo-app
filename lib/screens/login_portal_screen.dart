@@ -1,39 +1,93 @@
-// CAMLEAP login portal — reached at '/login'.
-// Sign in | Forgot ID. Registration lives on '/register'; password reset
-// on '/forgot-password'. Logo tap returns to the landing page.
+// CAMLEAP sign-in — reached at '/login'.
+//
+// Port of react-web src/app/login/page.tsx (design/homepage-redesign):
+// under the white CAMLEAP masthead (CamAuthFrame), the title « Portail
+// CAMLEAP », a card with two tabs — « Connexion » and « Retrouver mon
+// identifiant » — the help line, and beside the card (under it on a phone)
+// the way in for an organisation that has no account yet. The two-step
+// verification step replaces the card when the server asks for a code.
+// Same wording as react-web's loginPage messages.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../core/i18n/l10n_ext.dart';
 import '../data/api_client.dart';
 import '../models/user.dart';
 import '../providers/auth_provider.dart';
-import '../widgets/public_chrome.dart';
-import '../widgets/responsive_helpers.dart';
+import '../ui/cam/cam_auth_widgets.dart';
+import '../ui/cam/cam_masthead.dart';
+import '../ui/cam/cam_tokens.dart';
 import '../main.dart' show router;
 
 const String _supportWhatsappNumber = '237651965905';
-const String _supportPhoneDisplay = '+237 6 51 96 59 05';
 
-Future<void> _launchSupportWhatsApp(
-    BuildContext context, String message) async {
-  final uri = Uri.https('wa.me', _supportWhatsappNumber, {'text': message});
+/// react-web loginPage messages.
+class _T {
+  final bool en;
+  const _T(this.en);
+  factory _T.of(BuildContext context) =>
+      _T(Localizations.localeOf(context).languageCode == 'en');
+  String _s(String fr, String e) => en ? e : fr;
+
+  String get portalHeading => _s('Portail CAMLEAP', 'CAMLEAP Portal');
+  String get tabLogin => _s('Connexion', 'Sign In');
+  String get tabForgot => _s('Retrouver mon identifiant', 'Recover My ID');
+  String get emailLabel => _s('Identifiant', 'Email or identifier');
+  String get passwordLabel => _s('Mot de passe', 'Password');
+  String get showPassword => _s('Afficher le mot de passe', 'Show password');
+  String get hidePassword => _s('Masquer le mot de passe', 'Hide password');
+  String get rememberMe => _s('Rester connecté', 'Stay signed in');
+  String get loggingIn => _s('Connexion…', 'Signing in…');
+  String get loginButton => _s('Se connecter', 'Sign In');
+  String get forgotPassword => _s('Mot de passe oublié ?', 'Forgot password?');
+  String get needHelp => _s("Besoin d'aide ?", 'Need help?');
+  String get whatsapp => 'WhatsApp +237 6 51 96 59 05';
+  String get forgotIntro => _s(
+      'Saisissez les informations de votre établissement pour retrouver votre identifiant.',
+      "Enter your establishment's information to recover your identifier.");
+  String get companyName => _s("Dénomination de l'établissement *", 'Company Name *');
+  String get taxNumber => _s('N° contribuable (NIU) *', 'Tax Number (NIU) *');
+  String get phone => _s('Téléphone *', 'Phone *');
+  String get searching => _s('Recherche…', 'Searching…');
+  String get identifierResult => _s('Votre identifiant :', 'Your identifier:');
+  String get copied => _s('Copié ✓', 'Copied ✓');
+  String get copy => _s('Copier', 'Copy');
+  String get identifierNotFound => _s('Identifiant introuvable. Vérifiez vos informations.',
+      'Identifier not found. Please check your information.');
+  String get twoFactorTitle => _s('Vérification en deux étapes', 'Two-Factor Verification');
+  String get twoFactorSubtitle => _s('Un code à 6 chiffres a été envoyé à votre adresse email.',
+      'A 6-digit code has been sent to your email address.');
+  String get verificationCode => _s('Code de vérification', 'Verification Code');
+  String get verifying => _s('Vérification…', 'Verifying…');
+  String get validate => _s('Valider', 'Confirm');
+  String get cancelTwoFactor =>
+      _s('Annuler et revenir à la connexion', 'Cancel and return to sign in');
+  String get newOrgTitle => _s("Votre organisation n'est pas encore inscrite ?",
+      'Is your organisation not registered yet?');
+  String get newOrgBody => _s(
+      "L'inscription se fait en ligne. L'ONEFOP valide ensuite le compte, puis vous répondez à l'enquête.",
+      'Registration is online. ONEFOP then approves the account, and you answer the survey.');
+  String get newOrgAction => _s('Inscrire mon organisation', 'Register my organisation');
+  String get staffNote => _s(
+      "Agents de l'ONEFOP et des services déconcentrés : utilisez ce même formulaire de connexion.",
+      'ONEFOP and field-office staff: use this same sign-in form.');
+}
+
+Future<void> _openWhatsApp(BuildContext context) async {
+  final uri = Uri.https('wa.me', _supportWhatsappNumber);
   try {
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched) throw Exception('launchUrl returned false');
   } catch (_) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: PublicColors.red,
-        content: Text(
-          context.l10n.portalWhatsappNotFound(_supportPhoneDisplay),
-        ),
-      ),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: CamColors.error,
+      content: Text(context.l10n.portalWhatsappNotFound('+237 6 51 96 59 05')),
+    ));
   }
 }
 
@@ -44,75 +98,50 @@ class LoginPortalScreen extends ConsumerStatefulWidget {
   ConsumerState<LoginPortalScreen> createState() => _LoginPortalScreenState();
 }
 
-class _LoginPortalScreenState extends ConsumerState<LoginPortalScreen>
-    with SingleTickerProviderStateMixin {
+class _LoginPortalScreenState extends ConsumerState<LoginPortalScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
-  final _twoFactorCodeCtrl = TextEditingController();
+  final _codeCtrl = TextEditingController();
 
+  int _tab = 0; // 0 = Connexion, 1 = Retrouver mon identifiant
   bool _obscure = true;
-  bool _rememberMe = true;
+  bool _remember = true;
   bool _submitting = false;
-  bool _twoFactorSubmitting = false;
-  int _tab = 0; // 0=login 1=forgot ID
-
-  late final AnimationController _fadeCtrl;
-  late final Animation<double> _fadeAnim;
-
-  @override
-  void initState() {
-    super.initState();
-    _fadeCtrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 280));
-    _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
-    _fadeCtrl.forward();
-  }
 
   @override
   void dispose() {
-    _fadeCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
-    _twoFactorCodeCtrl.dispose();
+    _codeCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  Future<void> _login() async {
     if (_submitting) return;
+    if (_emailCtrl.text.trim().isEmpty || _passwordCtrl.text.isEmpty) return;
     setState(() => _submitting = true);
     try {
-      await ref.read(authProvider.notifier).login(
-            _emailCtrl.text.trim(),
-            _passwordCtrl.text,
-            remember: _rememberMe,
-          );
+      await ref
+          .read(authProvider.notifier)
+          .login(_emailCtrl.text.trim(), _passwordCtrl.text, remember: _remember);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
   }
 
-  Future<void> _submitTwoFactor() async {
-    if (_twoFactorSubmitting) return;
-    setState(() => _twoFactorSubmitting = true);
+  Future<void> _verify() async {
+    if (_submitting || _codeCtrl.text.trim().isEmpty) return;
+    setState(() => _submitting = true);
     try {
-      await ref
-          .read(authProvider.notifier)
-          .verifyTwoFactorCode(_twoFactorCodeCtrl.text.trim());
+      await ref.read(authProvider.notifier).verifyTwoFactorCode(_codeCtrl.text.trim());
     } finally {
-      if (mounted) setState(() => _twoFactorSubmitting = false);
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
   void _cancelTwoFactor() {
-    _twoFactorCodeCtrl.clear();
+    _codeCtrl.clear();
     ref.read(authProvider.notifier).cancelTwoFactorChallenge();
-  }
-
-  void _switchTab(int t) {
-    setState(() => _tab = t);
-    _fadeCtrl
-      ..reset()
-      ..forward();
   }
 
   @override
@@ -123,8 +152,6 @@ class _LoginPortalScreenState extends ConsumerState<LoginPortalScreen>
         if (user.mustChangePassword) {
           router.go('/change-password');
         } else if (isCompanyAwaitingApproval(user)) {
-          // A company whose registration is still under review authenticates
-          // normally but has no operational screens yet (R.1).
           router.go('/inscription-en-attente');
         } else {
           router.go('/home');
@@ -132,758 +159,444 @@ class _LoginPortalScreenState extends ConsumerState<LoginPortalScreen>
       }
     });
 
+    final t = _T.of(context);
     final authState = ref.watch(authProvider);
-    final twoFactorToken = ref.watch(twoFactorChallengeProvider);
-    final bool isBusy = _submitting || authState.isLoading;
-    // auth_provider's login/verifyTwoFactorCode already put the server's
-    // real message on AsyncValue.error (ApiException.message — lockout
-    // text, "code invalide", etc., already bilingual fr/en from the
-    // backend, same as everywhere else ApiException.message is shown
-    // directly). Prefer that over the generic fallback strings so the
-    // user sees the actual reason instead of a blanket "wrong
-    // credentials" whenever the server sent one.
-    final Object? authErrorObj = authState.error;
-    final String? serverMessage = authErrorObj is ApiException
-        ? authErrorObj.message
-        : authErrorObj?.toString();
-    final String? authError = authState.hasError && !isBusy
-        ? ((serverMessage != null && serverMessage.trim().isNotEmpty)
-            ? serverMessage
-            : (twoFactorToken != null
+    final challenge = ref.watch(twoFactorChallengeProvider);
+    final busy = _submitting || authState.isLoading;
+    final err = authState.error;
+    final String? error = authState.hasError && !busy
+        ? (err is ApiException && err.message.trim().isNotEmpty
+            ? err.message
+            : (challenge != null
                 ? context.l10n.portalTwoFactorCodeError
                 : context.l10n.portalCredentialsError))
         : null;
 
-    return PublicAuthScaffold(
-      onLogoTap: () => router.go('/login'),
-      child: twoFactorToken != null
-          ? PublicCard(
-              padding: EdgeInsets.fromLTRB(
-                  context.isMobile ? 16 : 28, 24, context.isMobile ? 16 : 28, 28),
-              child: _TwoFactorPane(
-                codeCtrl: _twoFactorCodeCtrl,
-                isBusy: _twoFactorSubmitting || authState.isLoading,
-                authError: authError,
-                onSubmit: _submitTwoFactor,
-                onCancel: _cancelTwoFactor,
-              ),
-            )
-          : PublicCard(
-              clip: true,
-              child: _LoginCard(
-                tab: _tab,
-                onTabChange: _switchTab,
-                emailCtrl: _emailCtrl,
-                passwordCtrl: _passwordCtrl,
-                obscure: _obscure,
-                onToggleObscure: () => setState(() => _obscure = !_obscure),
-                rememberMe: _rememberMe,
-                onToggleRememberMe: (v) => setState(() => _rememberMe = v),
-                isBusy: isBusy,
-                authError: authError,
-                onSubmit: _submit,
-                fadeAnim: _fadeAnim,
-              ),
+    return CamAuthFrame(
+      child: challenge != null
+          ? _page(child: _twoFactor(t, busy, error))
+          : _page(
+              split: true,
+              child: _signIn(t, busy, error),
+              aside: _NewOrgAside(t: t),
             ),
     );
   }
-}
 
-class _LoginCard extends StatelessWidget {
-  final int tab;
-  final ValueChanged<int> onTabChange;
-  final TextEditingController emailCtrl, passwordCtrl;
-  final bool obscure, isBusy;
-  final bool rememberMe;
-  final ValueChanged<bool> onToggleRememberMe;
-  final String? authError;
-  final VoidCallback onToggleObscure, onSubmit;
-  final Animation<double> fadeAnim;
-
-  const _LoginCard({
-    required this.tab,
-    required this.onTabChange,
-    required this.emailCtrl,
-    required this.passwordCtrl,
-    required this.obscure,
-    required this.isBusy,
-    required this.rememberMe,
-    required this.onToggleRememberMe,
-    required this.authError,
-    required this.onToggleObscure,
-    required this.onSubmit,
-    required this.fadeAnim,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _AuthTabBar(current: tab, onTap: onTabChange),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-              context.isMobile ? 16 : 28, 20, context.isMobile ? 16 : 28, 28),
-          child: FadeTransition(
-            opacity: fadeAnim,
-            child: tab == 0
-                ? _LoginPane(
-                    emailCtrl: emailCtrl,
-                    passwordCtrl: passwordCtrl,
-                    obscure: obscure,
-                    onToggleObscure: onToggleObscure,
-                    rememberMe: rememberMe,
-                    onToggleRememberMe: onToggleRememberMe,
-                    isBusy: isBusy,
-                    authError: authError,
-                    onSubmit: onSubmit,
-                  )
-                : const _ForgotPane(),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TwoFactorPane extends StatefulWidget {
-  final TextEditingController codeCtrl;
-  final bool isBusy;
-  final String? authError;
-  final VoidCallback onSubmit, onCancel;
-
-  const _TwoFactorPane({
-    required this.codeCtrl,
-    required this.isBusy,
-    required this.authError,
-    required this.onSubmit,
-    required this.onCancel,
-  });
-
-  @override
-  State<_TwoFactorPane> createState() => _TwoFactorPaneState();
-}
-
-class _TwoFactorPaneState extends State<_TwoFactorPane> {
-  final _formKey = GlobalKey<FormState>();
-
-  void _handleSubmit() {
-    if (_formKey.currentState!.validate()) widget.onSubmit();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.l10n.twoFactorTitle,
-              style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: PublicColors.gray900)),
-          const SizedBox(height: 6),
-          Text(
-            context.l10n.twoFactorBody,
-            style: const TextStyle(
-                fontSize: 13, color: PublicColors.gray700, height: 1.4),
-          ),
-          const SizedBox(height: 18),
-          if (widget.authError != null) PublicErrorBox(widget.authError!),
-          _FieldRow(
-            label: context.l10n.codeLabel,
-            child: TextFormField(
-              controller: widget.codeCtrl,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
-              maxLength: 6,
-              onFieldSubmitted: (_) => _handleSubmit(),
-              style: const TextStyle(
-                  fontSize: 18, letterSpacing: 4, color: PublicColors.gray900),
-              decoration: _dgiInput(hint: '000000').copyWith(counterText: ''),
-              validator: (v) {
-                if (v == null || v.trim().length != 6) {
-                  return context.l10n.codeRequired;
-                }
-                return null;
-              },
-            ),
-          ),
-          const SizedBox(height: 18),
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 16,
-            runSpacing: 10,
+  /// `.cam-auth-page`: the page under the masthead. [split] lays the card
+  /// and the aside side by side from 821px, stacked below.
+  Widget _page({required Widget child, Widget? aside, bool split = false}) {
+    return LayoutBuilder(builder: (context, c) {
+      final wide = c.maxWidth > 820;
+      final top = split ? CamSpace.s8 : CamSpace.s7;
+      Widget body;
+      if (aside == null) {
+        body = ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: CamSpace.containerCompact),
+          child: child,
+        );
+      } else if (wide) {
+        body = ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 920),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PublicPrimaryButton(
-                isBusy: widget.isBusy,
-                onPressed: _handleSubmit,
-                label: context.l10n.verifyButton,
-              ),
-              TextButton(
-                onPressed: widget.isBusy ? null : widget.onCancel,
-                child: Text(
-                  context.l10n.backToLogin,
-                  style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: PublicColors.green),
-                ),
+              SizedBox(width: CamSpace.containerCompact, child: child),
+              const SizedBox(width: CamSpace.s8),
+              Expanded(
+                child: Padding(padding: const EdgeInsets.only(top: 64), child: aside),
               ),
             ],
           ),
-        ],
-      ),
-    );
+        );
+      } else {
+        body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [child, const SizedBox(height: CamSpace.s6), aside],
+        );
+      }
+      return Padding(
+        padding: EdgeInsets.fromLTRB(CamSpace.s4, top, CamSpace.s4, top),
+        child: Align(alignment: Alignment.topCenter, child: body),
+      );
+    });
   }
-}
 
-class _AuthTabBar extends StatelessWidget {
-  final int current;
-  final ValueChanged<int> onTap;
-  const _AuthTabBar({required this.current, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final labels = [
-      context.l10n.tabSignIn,
-      context.l10n.tabForgotId,
-    ];
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: PublicColors.gray200)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        children: List.generate(labels.length, (i) {
-          final active = current == i;
-          return Expanded(
-            child: GestureDetector(
-              onTap: () => onTap(i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-                margin: const EdgeInsets.only(right: 6),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: active ? PublicColors.green : Colors.transparent,
-                      width: 3,
-                    ),
-                  ),
-                ),
-                child: Text(
-                  labels[i],
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: active ? PublicColors.greenDark : PublicColors.green,
-                  ),
-                ),
+  Widget _signIn(_T t, bool busy, String? error) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: CamSpace.s5),
+          child: Semantics(
+            header: true,
+            child: Text(t.portalHeading,
+                style: CamType.style(size: CamType.sizeXl, weight: FontWeight.w700)),
+          ),
+        ),
+        CamAuthCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CamAuthTabs(
+                labels: [t.tabLogin, t.tabForgot],
+                active: _tab,
+                onSelect: (i) => setState(() => _tab = i),
               ),
-            ),
-          );
-        }),
-      ),
+              if (_tab == 0) _loginForm(t, busy, error) else _ForgotIdPane(t: t, onSignIn: () => setState(() => _tab = 0)),
+            ],
+          ),
+        ),
+        _HelpLine(t: t),
+      ],
     );
   }
-}
 
-class _LoginPane extends StatefulWidget {
-  final TextEditingController emailCtrl, passwordCtrl;
-  final bool obscure, isBusy;
-  final bool rememberMe;
-  final ValueChanged<bool> onToggleRememberMe;
-  final String? authError;
-  final VoidCallback onToggleObscure, onSubmit;
-
-  const _LoginPane({
-    required this.emailCtrl,
-    required this.passwordCtrl,
-    required this.obscure,
-    required this.isBusy,
-    required this.rememberMe,
-    required this.onToggleRememberMe,
-    required this.authError,
-    required this.onToggleObscure,
-    required this.onSubmit,
-  });
-
-  @override
-  State<_LoginPane> createState() => _LoginPaneState();
-}
-
-class _LoginPaneState extends State<_LoginPane> {
-  final _formKey = GlobalKey<FormState>();
-
-  void _handleSubmit() {
-    if (_formKey.currentState!.validate()) widget.onSubmit();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Form(
-      key: _formKey,
+  Widget _loginForm(_T t, bool busy, String? error) {
+    return AutofillGroup(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.authError != null) PublicErrorBox(widget.authError!),
-          _FieldRow(
-            label: context.l10n.loginLabel,
-            child: TextFormField(
-              controller: widget.emailCtrl,
-              keyboardType: TextInputType.text,
-              textInputAction: TextInputAction.next,
-              style: const TextStyle(fontSize: 14, color: PublicColors.gray900),
-              decoration: _dgiInput(hint: context.l10n.loginHint),
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) {
-                  return context.l10n.requiredShort;
-                }
-                return null;
-              },
+          CamAuthField(
+            label: t.emailLabel,
+            controller: _emailCtrl,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.username],
+            autocorrect: false,
+          ),
+          CamAuthField(
+            label: t.passwordLabel,
+            controller: _passwordCtrl,
+            obscure: _obscure,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.password],
+            autocorrect: false,
+            onSubmitted: (_) => _login(),
+            suffix: CamPasswordToggle(
+              obscured: _obscure,
+              onToggle: () => setState(() => _obscure = !_obscure),
+              showLabel: t.showPassword,
+              hideLabel: t.hidePassword,
             ),
           ),
-          const SizedBox(height: 12),
-          _FieldRow(
-            label: context.l10n.passwordLabel,
-            child: TextFormField(
-              controller: widget.passwordCtrl,
-              obscureText: widget.obscure,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _handleSubmit(),
-              style: const TextStyle(fontSize: 14, color: PublicColors.gray900),
-              decoration: _dgiInput(
-                hint: '••••••••',
-                suffix: IconButton(
-                  icon: Icon(
-                    widget.obscure
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                    size: 15,
-                    color: PublicColors.gray400,
-                  ),
-                  onPressed: widget.onToggleObscure,
-                  padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 44, minHeight: 44),
-                ),
-              ),
-              validator: (v) =>
-                  (v == null || v.isEmpty) ? context.l10n.requiredShort : null,
-            ),
-          ),
-          const SizedBox(height: 18),
-          _buildSubmitRow(context),
-          const SizedBox(height: 16),
-          Center(
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
+          // `.sub-row`: stay signed in, forgotten password.
+          Padding(
+            padding: const EdgeInsets.only(top: 0, bottom: CamSpace.authBlockGap),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  context.l10n.noAccountPrompt,
-                  style: const TextStyle(
-                      fontSize: 13, color: PublicColors.gray500),
+                InkWell(
+                  onTap: () => setState(() => _remember = !_remember),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: CamSpace.choiceSize,
+                        height: CamSpace.choiceSize,
+                        child: Checkbox(
+                          value: _remember,
+                          onChanged: (v) => setState(() => _remember = v ?? false),
+                          activeColor: CamColors.green,
+                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                      const SizedBox(width: CamSpace.authCheckGap),
+                      Text(t.rememberMe,
+                          style: CamType.style(size: CamType.sizeXs, weight: FontWeight.w500)),
+                    ],
+                  ),
                 ),
-                TextButton(
-                  onPressed: () => router.go('/register'),
-                  child: Text(
-                    context.l10n.tabCreateAccount,
-                    style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: PublicColors.green),
+                const SizedBox(width: CamSpace.s2),
+                Flexible(
+                  child: CamTextLink(
+                    label: t.forgotPassword,
+                    onTap: () => router.go('/forgot-password'),
+                    style: CamType.style(
+                        size: CamType.sizeXs, weight: FontWeight.w500, color: CamColors.greenDark),
                   ),
                 ),
               ],
             ),
           ),
+          if (error != null) CamAuthMessageBox(error),
+          CamPrimaryButton(
+            label: busy ? t.loggingIn : t.loginButton,
+            onPressed: busy ? null : _login,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildSubmitRow(BuildContext context) {
-    final rememberMe = InkWell(
-      onTap: () => widget.onToggleRememberMe(!widget.rememberMe),
-      borderRadius: BorderRadius.circular(4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Checkbox(
-              value: widget.rememberMe,
-              onChanged: (v) => widget.onToggleRememberMe(v ?? true),
-              activeColor: PublicColors.green,
-              side: const BorderSide(color: PublicColors.gray400),
-            ),
-            const SizedBox(width: 6),
-            Text(context.l10n.rememberMe,
-                style:
-                    const TextStyle(fontSize: 13, color: PublicColors.gray700)),
-          ],
-        ),
-      ),
-    );
-
-    final forgotLink = TextButton(
-      onPressed: () => router.go('/forgot-password'),
-      child: Text(
-        context.l10n.forgotPassword,
-        style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: PublicColors.green,
-        ),
-      ),
-    );
-
-    final connectButton = PublicPrimaryButton(
-      isBusy: widget.isBusy,
-      onPressed: _handleSubmit,
-      label: context.l10n.connectButton,
-    );
-
-    if (context.isMobile) {
-      return Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [rememberMe, forgotLink],
+  Widget _twoFactor(_T t, bool busy, String? error) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CamAuthCard(
+          footer: CamTextLink(
+            label: t.cancelTwoFactor,
+            onTap: _cancelTwoFactor,
+            style: CamType.style(size: CamType.sizeXs, weight: FontWeight.w600),
           ),
-          const SizedBox(height: 14),
-          SizedBox(width: double.infinity, child: connectButton),
-        ],
-      );
-    }
-
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 16,
-      runSpacing: 10,
-      children: [rememberMe, connectButton, forgotLink],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(t.twoFactorTitle,
+                  textAlign: TextAlign.center,
+                  style: CamType.style(
+                      size: CamType.sizeLg, weight: FontWeight.w700, height: CamType.lineTight)),
+              const SizedBox(height: CamSpace.s2),
+              Text(t.twoFactorSubtitle,
+                  textAlign: TextAlign.center,
+                  style: CamType.style(
+                      size: CamType.sizeSm, color: CamColors.textMuted, height: CamType.lineUi)),
+              const SizedBox(height: CamSpace.s5),
+              CamAuthField(
+                label: t.verificationCode,
+                controller: _codeCtrl,
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                maxLength: 6,
+                onSubmitted: (_) => _verify(),
+              ),
+              if (error != null) CamAuthMessageBox(error),
+              CamPrimaryButton(
+                label: busy ? t.verifying : t.validate,
+                onPressed: busy ? null : _verify,
+              ),
+            ],
+          ),
+        ),
+        _HelpLine(t: t),
+      ],
     );
   }
 }
 
-class _ForgotPane extends ConsumerStatefulWidget {
-  const _ForgotPane();
+/// `.help`: « Besoin d'aide ? WhatsApp … ».
+class _HelpLine extends StatelessWidget {
+  final _T t;
+  const _HelpLine({required this.t});
 
   @override
-  ConsumerState<_ForgotPane> createState() => _ForgotPaneState();
+  Widget build(BuildContext context) {
+    final muted = CamType.style(size: CamType.sizeXs, color: CamColors.textMuted);
+    return Padding(
+      padding: const EdgeInsets.only(top: CamSpace.authBlockGap),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text('${t.needHelp} ', style: muted),
+          CamTextLink(
+            label: t.whatsapp,
+            onTap: () => _openWhatsApp(context),
+            style: CamType.style(
+                size: CamType.sizeXs, weight: FontWeight.w600, color: CamColors.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _ForgotPaneState extends ConsumerState<_ForgotPane> {
-  final _formKey = GlobalKey<FormState>();
-  final _nameCtrl = TextEditingController();
-  final _niuCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController();
+/// `.auth-aside`: the way in for an organisation with no account yet.
+class _NewOrgAside extends StatelessWidget {
+  final _T t;
+  const _NewOrgAside({required this.t});
 
-  bool _submitting = false;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(CamSpace.s6),
+      decoration: BoxDecoration(
+        color: CamColors.surface,
+        border: Border.all(color: CamColors.border),
+        borderRadius: BorderRadius.circular(CamSpace.radiusSm),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(t.newOrgTitle,
+                style: CamType.style(
+                    family: CamType.serif,
+                    size: 24,
+                    weight: FontWeight.w500,
+                    height: 1.25,
+                    color: CamColors.official)),
+          ),
+          const SizedBox(height: CamSpace.s3),
+          Text(t.newOrgBody,
+              style: CamType.style(
+                  size: CamType.sizeBase, height: 1.55, color: CamColors.textMuted)),
+          const SizedBox(height: CamSpace.s3 + CamSpace.s2),
+          CamSecondaryButton(
+            label: t.newOrgAction,
+            onPressed: () => router.go('/register'),
+          ),
+          const SizedBox(height: CamSpace.s3 + CamSpace.s2),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.only(top: CamSpace.s3),
+            decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: CamColors.border))),
+            child: Text(t.staffNote,
+                style: CamType.style(
+                    size: CamType.sizeSm, height: 1.55, color: CamColors.textMuted)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The « Retrouver mon identifiant » tab (react-web's forgot-ID pane).
+class _ForgotIdPane extends ConsumerStatefulWidget {
+  final _T t;
+  final VoidCallback onSignIn;
+  const _ForgotIdPane({required this.t, required this.onSignIn});
+
+  @override
+  ConsumerState<_ForgotIdPane> createState() => _ForgotIdPaneState();
+}
+
+class _ForgotIdPaneState extends ConsumerState<_ForgotIdPane> {
+  final _name = TextEditingController();
+  final _niu = TextEditingController();
+  final _phone = TextEditingController();
+  bool _loading = false;
   String? _error;
-  String? _foundEstablishmentId;
+  String? _result;
+  bool _copied = false;
+
+  _T get t => widget.t;
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _niuCtrl.dispose();
-    _phoneCtrl.dispose();
+    _name.dispose();
+    _niu.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _find() async {
+    if (_loading) return;
+    if (_name.text.trim().isEmpty || _niu.text.trim().isEmpty || _phone.text.trim().isEmpty) {
+      return;
+    }
     setState(() {
-      _submitting = true;
+      _loading = true;
       _error = null;
+      _result = null;
+      _copied = false;
     });
     try {
-      final result = await ref.read(apiClientProvider).findIdentifier(
-            companyName: _nameCtrl.text.trim(),
-            taxNumber: _niuCtrl.text.trim(),
-            phone: _phoneCtrl.text.trim(),
+      final res = await ref.read(apiClientProvider).findIdentifier(
+            companyName: _name.text.trim(),
+            taxNumber: _niu.text.trim(),
+            phone: _phone.text.trim(),
           );
-      if (!mounted) return;
-      setState(
-          () => _foundEstablishmentId = result['establishmentId'] as String?);
+      final id = res['establishmentId'] ?? res['matricule'] ?? res.toString();
+      if (mounted) setState(() => _result = '$id');
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _error =
-          e is ApiException ? e.message : context.l10n.genericErrorShort);
+      final raw = e is ApiException ? e.message : '';
+      final vague = raw.isEmpty ||
+          raw.contains('Informations incorrectes') ||
+          raw.contains('Incorrect information') ||
+          raw.contains('Bad Request');
+      if (mounted) setState(() => _error = vague ? t.identifierNotFound : raw);
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  void _reset() {
-    setState(() {
-      _foundEstablishmentId = null;
-      _error = null;
-      _nameCtrl.clear();
-      _niuCtrl.clear();
-      _phoneCtrl.clear();
-    });
-  }
-
-  void _copyId() {
-    final id = _foundEstablishmentId;
+  Future<void> _copy() async {
+    final id = _result;
     if (id == null) return;
-    Clipboard.setData(ClipboardData(text: id));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: PublicColors.green,
-        content: Text(context.l10n.idCopiedSnackbar),
-      ),
-    );
+    await Clipboard.setData(ClipboardData(text: id));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    Future.delayed(const Duration(milliseconds: 2500), () {
+      if (mounted) setState(() => _copied = false);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return _foundEstablishmentId != null ? _buildResult() : _buildForm();
-  }
-
-  Widget _buildForm() {
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.forgotIntro,
-            style: const TextStyle(
-                fontSize: 12.5, color: PublicColors.gray500, height: 1.5),
-          ),
-          const SizedBox(height: 16),
-          if (_error != null) PublicErrorBox(_error!),
-          _FieldRow(
-            label: context.l10n.organizationLabel,
-            child: TextFormField(
-              controller: _nameCtrl,
-              textInputAction: TextInputAction.next,
-              style: const TextStyle(fontSize: 14, color: PublicColors.gray900),
-              decoration: _dgiInput(hint: context.l10n.organizationHint),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? context.l10n.requiredShort
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _FieldRow(
-            label: context.l10n.niuLabel,
-            child: TextFormField(
-              controller: _niuCtrl,
-              textInputAction: TextInputAction.next,
-              style: const TextStyle(fontSize: 14, color: PublicColors.gray900),
-              decoration: _dgiInput(hint: context.l10n.niuHint),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? context.l10n.requiredShort
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _FieldRow(
-            label: context.l10n.phoneLabel,
-            child: TextFormField(
-              controller: _phoneCtrl,
-              keyboardType: TextInputType.phone,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) {
-                if (!_submitting) _submit();
-              },
-              style: const TextStyle(fontSize: 14, color: PublicColors.gray900),
-              decoration: _dgiInput(hint: context.l10n.phoneHintShort),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? context.l10n.requiredShort
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 20),
-          PublicPrimaryButton(
-            isBusy: _submitting,
-            onPressed: _submit,
-            label: context.l10n.searchButton,
-            expanded: true,
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: TextButton(
-              onPressed: () => _launchSupportWhatsApp(
-                context,
-                context.l10n.supportWhatsappMessage,
-              ),
-              child: Text(
-                context.l10n.supportContactLink,
-                style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: PublicColors.green),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildResult() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: PublicColors.greenLight,
-            borderRadius: BorderRadius.circular(10),
+        Padding(
+          padding: const EdgeInsets.only(bottom: CamSpace.s4),
+          child: Text(t.forgotIntro,
+              style: CamType.style(size: CamType.sizeXs, color: CamColors.textMuted, height: 1.5)),
+        ),
+        if (_result == null) ...[
+          CamAuthField(
+              label: t.companyName, controller: _name, textInputAction: TextInputAction.next),
+          CamAuthField(
+              label: t.taxNumber, controller: _niu, textInputAction: TextInputAction.next),
+          CamAuthField(
+            label: t.phone,
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _find(),
           ),
-          child: const Icon(Icons.check_circle_outline_rounded,
-              color: PublicColors.green, size: 26),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          context.l10n.idFoundTitle,
-          style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: PublicColors.gray700),
-        ),
-        const SizedBox(height: 14),
-        GestureDetector(
-          onTap: _copyId,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
+          if (_error != null) CamAuthMessageBox(_error!),
+          CamPrimaryButton(
+            label: _loading ? t.searching : t.tabForgot,
+            onPressed: _loading ? null : _find,
+          ),
+        ] else
+          Container(
+            padding: const EdgeInsets.all(CamSpace.s4),
             decoration: BoxDecoration(
-              color: PublicColors.greenLight,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: PublicColors.greenMid),
+              color: CamColors.surfaceSubtle,
+              border: Border.all(color: CamColors.green),
+              borderRadius: BorderRadius.circular(CamSpace.radiusControl),
             ),
             child: Column(
               children: [
-                Text(
-                  context.l10n.establishmentIdLabel,
+                Text(t.identifierResult,
+                    style: CamType.style(size: CamType.sizeXs, color: CamColors.textMuted)),
+                const SizedBox(height: CamSpace.s2),
+                SelectableText(
+                  _result!,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: PublicColors.green,
-                      letterSpacing: 0.5),
+                    fontFamily: 'monospace',
+                    fontSize: CamType.sizeLg,
+                    fontWeight: FontWeight.w700,
+                    color: CamColors.greenDark,
+                    letterSpacing: 1.08,
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  _foundEstablishmentId!,
-                  style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: PublicColors.greenDark,
-                      letterSpacing: 1),
+                const SizedBox(height: CamSpace.s3),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: CamSpace.s2,
+                  runSpacing: CamSpace.s2,
+                  children: [
+                    CamSecondaryButton(label: _copied ? t.copied : t.copy, onPressed: _copy),
+                    CamPrimaryButton(
+                      label: t.loginButton,
+                      fullWidth: false,
+                      onPressed: () {
+                        setState(() => _result = null);
+                        widget.onSignIn();
+                      },
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(context.l10n.tapToCopy,
-                    style: const TextStyle(
-                        fontSize: 11, color: PublicColors.green)),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        TextButton(
-          onPressed: _reset,
-          child: Text(
-            context.l10n.newSearchButton,
-            style: const TextStyle(
-                color: PublicColors.gray500, fontWeight: FontWeight.w700),
-          ),
-        ),
       ],
     );
   }
-}
-
-class _FieldRow extends StatelessWidget {
-  final String label;
-  final Widget child;
-  const _FieldRow({required this.label, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    if (context.isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6, left: 2),
-            child: Text(
-              label,
-              style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: PublicColors.gray700),
-            ),
-          ),
-          child,
-        ],
-      );
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 110,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 10, right: 8),
-            child: Text(
-              label,
-              textAlign: TextAlign.right,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: PublicColors.gray700),
-            ),
-          ),
-        ),
-        Expanded(child: child),
-      ],
-    );
-  }
-}
-
-InputDecoration _dgiInput({required String hint, Widget? suffix}) {
-  return InputDecoration(
-    hintText: hint,
-    hintStyle: const TextStyle(color: PublicColors.gray400, fontSize: 14),
-    suffixIcon: suffix,
-    isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-    filled: true,
-    fillColor: Colors.white,
-    border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
-        borderSide: const BorderSide(color: PublicColors.gray200, width: 1.5)),
-    enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
-        borderSide: const BorderSide(color: PublicColors.gray200, width: 1.5)),
-    focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
-        borderSide: const BorderSide(color: PublicColors.green, width: 1.5)),
-    errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
-        borderSide: const BorderSide(color: PublicColors.red, width: 1.5)),
-    focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
-        borderSide: const BorderSide(color: PublicColors.red, width: 2)),
-  );
 }
