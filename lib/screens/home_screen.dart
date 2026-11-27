@@ -24,9 +24,12 @@
 //   COMPANY         —          COMPANY               Workspace   (4 tabs)
 // ═══════════════════════════════════════════════════════════════
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/i18n/l10n_ext.dart';
@@ -34,6 +37,9 @@ import '../core/i18n/localized_text.dart';
 import '../providers/auth_provider.dart';
 import '../providers/providers.dart';
 import '../data/api_client.dart' show ApiException;
+import '../data/api_client.dart' as api_client show apiClientProvider;
+import 'respondent/respondent_shell.dart';
+import 'respondent/respondent_text.dart';
 import '../models/user.dart';
 import '../theme/ultra_theme.dart';
 import '../services/draft_service.dart';
@@ -1093,6 +1099,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // SECTION 8 — LOGOUT
   // ═══════════════════════════════════════════════════════════
 
+  /// A DSMO filing's PDF, as the declarations list opens it.
+  Future<void> _openDsmoPdf(String declarationId) async {
+    try {
+      final bytes = await ref.read(api_client.apiClientProvider).getDeclarationPdf(declarationId);
+      await Printing.layoutPdf(onLayout: (_) => Uint8List.fromList(bytes));
+    } catch (_) {
+      if (!mounted) return;
+      _snack(context,
+          message: RespondentText.of(context).pdfError, type: SnackBarType.error);
+    }
+  }
+
   Future<void> _confirmLogout(BuildContext context) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -1782,6 +1800,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     final role = _resolveRole(user);
+
+    // An establishment's space is react-web's respondent area (home
+    // layout and pages, design/homepage-redesign); staff keep the tabs
+    // below.
+    if (role == 'COMPANY') {
+      return Stack(
+        children: [
+          RespondentShell(
+            user: user,
+            host: RespondentHost(
+              openOnefop: () => _withNavGate(_openOnefopFormForCompany),
+              openDsmo: () => _withNavGate(_openDsmoFormForCompany),
+              openChooser: () => _openNewSubmissionDialog(context),
+              openDsmoPdf: _openDsmoPdf,
+              logout: () async {
+                await ref.read(authProvider.notifier).logout();
+                router.go('/login');
+              },
+              declarations: (_) => CompanyDeclarationsScreen(
+                  onNewSubmission: () => _openNewSubmissionDialog(context)),
+              establishment: (_) => const ParametresScreen(),
+            ),
+          ),
+          if (_navGateLoading) const _NavGateLoadingOverlay(),
+        ],
+      );
+    }
+
     void onViewAll() {
       if (mounted) {
         _selectTab(1,

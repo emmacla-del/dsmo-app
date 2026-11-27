@@ -55,16 +55,21 @@ dev_dependencies:
   open_file: ^3.3.2
   flutter_launcher_icons: ^0.14.3
 
+# The app icon is react-web's square CAMLEAP mark (src/app/icon.svg, the
+# site's favicon): the wordmark's leaping A, navy with its two leaf
+# accents, on white. Regenerate with: dart run flutter_launcher_icons
 flutter_launcher_icons:
-  image_path: assets/images/camleap_logo.png
+  image_path: assets/images/app_icon.png
   android: true
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: assets/images/app_icon_foreground.png
   ios: true
   remove_alpha_ios: true
   macos:
     generate: true
   web:
     generate: true
-    image_path: assets/images/camleap_logo.png
+    image_path: assets/images/app_icon.png
     background_color: "#FFFFFF"
     theme_color: "#FFFFFF"
 

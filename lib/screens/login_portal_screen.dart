@@ -162,7 +162,10 @@ class _LoginPortalScreenState extends ConsumerState<LoginPortalScreen> {
     final t = _T.of(context);
     final authState = ref.watch(authProvider);
     final challenge = ref.watch(twoFactorChallengeProvider);
-    final busy = _submitting || authState.isLoading;
+    // Busy only while the respondent's own sign-in or code is on its way —
+    // not during the start-up session check, as on react-web, where
+    // « Connexion… » appears only after « Se connecter » is pressed.
+    final busy = _submitting;
     final err = authState.error;
     final String? error = authState.hasError && !busy
         ? (err is ApiException && err.message.trim().isNotEmpty

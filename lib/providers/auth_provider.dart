@@ -26,6 +26,13 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
   // verifyTwoFactorCode() can honor it too.
   bool _pendingRemember = true;
 
+  // Bumped by every sign-in, verification, cancel and sign-out. The
+  // session restore that runs at start-up (and can wait up to a minute
+  // for a sleeping server) checks it before writing anything, so a sign-in
+  // made meanwhile is never overwritten or signed back out by it.
+  int _epoch = 0;
+  bool _signingIn = false;
+
   AuthNotifier(this._api, this._ref) : super(const AsyncValue.loading()) {
     _tryRestore();
   }
@@ -36,17 +43,22 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
     // "handler must return Future's type" DartError on web/DDC.
     _warmServer();
 
+    final epoch = _epoch;
+    bool superseded() => epoch != _epoch;
     try {
       final token = await _api.getStoredToken();
+      if (superseded()) return;
       if (token == null || token.isEmpty) {
         state = const AsyncValue.data(null);
         return;
       }
       final response = await _api.get('/auth/me');
+      if (superseded()) return;
       final json = response.data as Map<String, dynamic>;
       await _api.cacheUser(json);
       state = AsyncValue.data(User.fromJson(json));
     } on ApiException catch (e) {
+      if (superseded()) return;
       // statusCode null means the request never reached the server — the
       // stored token may still be perfectly valid, we just can't confirm
       // it right now. Restore the last-known profile instead of logging
@@ -63,6 +75,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
       await _api.logout();
       state = const AsyncValue.data(null);
     } catch (_) {
+      if (superseded()) return;
       await _api.logout();
       state = const AsyncValue.data(null);
     }
@@ -97,9 +110,17 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
   }
 
   Future<void> login(String email, String password, {bool remember = true}) async {
-    if (state is AsyncLoading) return;
+    // Only a sign-in already under way blocks another one: the start-up
+    // session restore does not (it stands aside, see _epoch).
+    if (_signingIn) return;
+    _signingIn = true;
+    _epoch++;
     state = const AsyncValue.loading();
-    await _doLogin(email, password, remember: remember);
+    try {
+      await _doLogin(email, password, remember: remember);
+    } finally {
+      _signingIn = false;
+    }
   }
 
   Future<void> _doLogin(String email, String password, {bool remember = true}) async {
@@ -131,6 +152,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
   Future<void> verifyTwoFactorCode(String code) async {
     final challengeToken = _ref.read(twoFactorChallengeProvider);
     if (challengeToken == null) return;
+    _epoch++;
     state = const AsyncValue.loading();
     try {
       final response = await _api.post(
@@ -150,6 +172,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
 
   /// Abandons a pending 2FA challenge and returns to the login form.
   void cancelTwoFactorChallenge() {
+    _epoch++;
     _ref.read(twoFactorChallengeProvider.notifier).state = null;
     state = const AsyncValue.data(null);
   }
@@ -183,6 +206,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
   }
 
   Future<void> logout() async {
+    _epoch++;
     await _api.logout();
     state = const AsyncValue.data(null);
   }

@@ -38,10 +38,11 @@ class _MastheadMetrics {
   final double gutter;
   final bool phone;
   const _MastheadMetrics(this.gutter, this.phone);
-  factory _MastheadMetrics.of(double width) {
+  factory _MastheadMetrics.of(double width, {bool workspace = false}) {
     if (width <= 640) return const _MastheadMetrics(CamSpace.s4, true);
     if (width <= 1023) return const _MastheadMetrics(CamSpace.s5, false);
-    return const _MastheadMetrics(CamSpace.s8, false);
+    // Over the respondent's rail the logo starts on the rail's own padding.
+    return _MastheadMetrics(workspace ? CamSpace.s4 : CamSpace.s8, false);
   }
 }
 
@@ -175,11 +176,14 @@ class CamLanguageLink extends ConsumerWidget {
 class AppMasthead extends StatelessWidget {
   final VoidCallback? onHomeTap;
   final List<Widget> tools;
-  const AppMasthead({super.key, this.onHomeTap, this.tools = const []});
+
+  /// Over the respondent's rail (react-web AppMasthead `workspace`).
+  final bool workspace;
+  const AppMasthead({super.key, this.onHomeTap, this.tools = const [], this.workspace = false});
 
   @override
   Widget build(BuildContext context) {
-    final m = _MastheadMetrics.of(MediaQuery.sizeOf(context).width);
+    final m = _MastheadMetrics.of(MediaQuery.sizeOf(context).width, workspace: workspace);
     return Material(
       color: CamColors.surface,
       child: SafeArea(
