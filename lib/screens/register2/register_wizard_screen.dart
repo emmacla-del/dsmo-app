@@ -12,8 +12,9 @@
 // « Il y a un problème » notice; a step not yet reached says
 // « Terminez cette étape pour accéder à la suivante. ».
 //
-// Done so far: the frame and steps 1–3 (Type d'organisation, Répondant,
-// Organisation). Steps 4–6 come next; until then they show their headers.
+// Done so far: the frame and steps 1–4 (Type d'organisation, Répondant,
+// Organisation, Localisation). Steps 5–6 come next; until then they show
+// their headers.
 // ══════════════════════════════════════════════════════════════
 
 import 'dart:async';
@@ -87,6 +88,14 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
   // is given), true/false is the respondent's own choice.
   bool? _optionalOpen;
 
+  // The location cascade: the live answers by parent, the bundled lists
+  // until then (register-reference.ts). Keys: 'regions', 'dep:<regionId>',
+  // 'sub:<departmentId>'.
+  List<RegPlace>? _liveRegions;
+  final Map<String, List<RegPlace>> _liveDepartments = {}, _liveSubdivisions = {};
+  final Set<String> _placesLoading = {}, _placesFailed = {};
+  Timer? _snackbarTimer;
+
   // Errors shown under fields, and the format notice.
   Set<String> _flagged = {};
   final Set<String> _left = {};
@@ -122,6 +131,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
         departmentId: _departmentId,
         subdivisionId: _subdivisionId,
         area: _area,
+        subdivisionsStatus: _subdivisionsStatus,
         password: _password,
         confirmPassword: _confirmPassword,
       );
@@ -134,6 +144,72 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
     super.initState();
     _restoreDraft();
     _loadSectors();
+    _loadPlaces('regions');
+  }
+
+  /// One level of the cascade, asked of the API once per parent.
+  Future<void> _loadPlaces(String key) async {
+    if (_placesLoading.contains(key)) return;
+    setState(() {
+      _placesLoading.add(key);
+      _placesFailed.remove(key);
+    });
+    final api = ref.read(apiClientProvider);
+    final parent = key.contains(':') ? key.substring(key.indexOf(':') + 1) : '';
+    try {
+      final raw = key == 'regions'
+          ? await api.getRegions()
+          : key.startsWith('dep:')
+              ? await api.getDepartments(parent)
+              : await api.getSubdivisions(parent);
+      final list = [
+        for (final m in raw.whereType<Map>()) RegPlace.fromJson(Map<String, dynamic>.from(m)),
+      ].where((p) => p.id.isNotEmpty).toList();
+      if (!mounted) return;
+      setState(() {
+        _placesLoading.remove(key);
+        if (key == 'regions') {
+          _liveRegions = list;
+        } else if (key.startsWith('dep:')) {
+          _liveDepartments[parent] = list;
+        } else {
+          _liveSubdivisions[parent] = list;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _placesLoading.remove(key);
+        _placesFailed.add(key);
+      });
+    }
+  }
+
+  List<RegPlace> get _regions => _liveRegions ?? kRegionNomenclature;
+  List<RegPlace> get _departments =>
+      _regionId.isEmpty ? const [] : _liveDepartments[_regionId] ?? bundledDepartments(_regionId);
+  List<RegPlace> get _subdivisions => _departmentId.isEmpty
+      ? const []
+      : _liveSubdivisions[_departmentId] ?? bundledSubdivisions(_departmentId);
+
+  /// The arrondissement row's states (subdivisionsStatusOf): « empty » only
+  /// when the live answer says this department has none.
+  String get _subdivisionsStatus {
+    if (_departmentId.isEmpty) return 'idle';
+    final live = _liveSubdivisions[_departmentId];
+    if (live != null) return live.isEmpty ? 'empty' : 'ready';
+    if (bundledSubdivisions(_departmentId).isNotEmpty) return 'ready';
+    if (_placesLoading.contains('sub:$_departmentId')) return 'loading';
+    if (_placesFailed.contains('sub:$_departmentId')) return 'error';
+    return 'empty';
+  }
+
+  void _showSnackbar(String message) {
+    _snackbarTimer?.cancel();
+    _snackbar = message;
+    _snackbarTimer = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _snackbar = null);
+    });
   }
 
   Future<void> _loadSectors() async {
@@ -164,6 +240,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
   void dispose() {
     _emailTimer?.cancel();
     _saveTimer?.cancel();
+    _snackbarTimer?.cancel();
     _scroll.dispose();
     for (final c in _ctl.values) {
       c.dispose();
@@ -197,6 +274,8 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
       _syncEntityControllers();
     });
     _checkEmailSoon();
+    if (_regionId.isNotEmpty) _loadPlaces('dep:$_regionId');
+    if (_departmentId.isNotEmpty) _loadPlaces('sub:$_departmentId');
   }
 
   void _scheduleSave() {
@@ -315,7 +394,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
         final info = kRegistrationSteps.indexOf('entityInfo');
         _reached = _reached > info ? _reached : info;
         _current = info;
-        _snackbar = _t.t('entityChangeSnackbar', {'step': _t.t('stepEntityInfo')});
+        _showSnackbar(_t.t('entityChangeSnackbar', {'step': _t.t('stepEntityInfo')}));
       } else {
         _entityData = dropUnofferedBranch(pruneEntityDataForType(_entityData, next), _branches, next);
       }
@@ -394,7 +473,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
 
   void _goTo(int index) {
     if (index > _reached) {
-      if (!_promptMissing()) setState(() => _snackbar = _t.t('lockedStepNotice'));
+      if (!_promptMissing()) setState(() => _showSnackbar(_t.t('lockedStepNotice')));
       return;
     }
     setState(() {
@@ -433,6 +512,13 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
         }
         for (final (id, v) in [('reg-phone1', _respondent.phone1), ('reg-phone2', _respondent.phone2)]) {
           if (v.trim().isNotEmpty && !isValidCameroonPhone(v)) return (_t.t('errorPhoneFormat'), id);
+        }
+        return null;
+      case 'location':
+        // The server needs an arrondissement and this department has none;
+        // focus goes to the department, the answer that can change.
+        if (_departmentId.isNotEmpty && _subdivisionId.isEmpty && _subdivisionsStatus == 'empty') {
+          return (_t.t('errorNoSubdivision'), 'reg-department');
         }
         return null;
       case 'entityInfo':
@@ -928,9 +1014,188 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
         return _respondentSection(eyebrow);
       case 'entityInfo':
         return _entitySection(eyebrow);
+      case 'location':
+        return _locationSection(eyebrow);
       default:
         return RegStepHeader(eyebrow: eyebrow, title: t.t(_stepLabelKeys[step]!));
     }
+  }
+
+  // ── Step 4: the location (renderSection "location") ──
+
+  /// One level of the cascade (locationRow). [gatedBy]: the level above is
+  /// unanswered, so the row is greyed and its control disabled.
+  Widget _locationRow({
+    required String id,
+    required String label,
+    required String key,
+    required List<RegPlace> items,
+    required String value,
+    bool gatedBy = false,
+    bool? disabled,
+    String? hint,
+    required void Function(String id, String name) onSelect,
+  }) {
+    final t = _t;
+    final loading = _placesLoading.contains(key);
+    final failed = _placesFailed.contains(key);
+    // selectStatusLabel: said only when the respondent must know it.
+    final status = gatedBy || items.isNotEmpty
+        ? ''
+        : loading
+            ? t.t('loadingOptions')
+            : failed
+                ? t.t('loadErrorOptions')
+                : t.t('noOptions');
+    return RegFieldRow(
+      label: label,
+      gated: gatedBy,
+      error: _fieldError(id),
+      hint: hint,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Focus(
+          focusNode: _f(id),
+          child: RegSelect(
+            value: value,
+            placeholder: status,
+            invalid: _invalid(id),
+            enabled: !(disabled ?? gatedBy),
+            options: [for (final p in items) (p.id, p.name)],
+            onChanged: (v) {
+              String name = '';
+              for (final p in items) {
+                if (p.id == v) name = p.name;
+              }
+              onSelect(v, name);
+            },
+          ),
+        ),
+        // loadRetry: a list with nothing in it, after a failed request.
+        if (items.isEmpty && failed && !loading)
+          Padding(
+            padding: const EdgeInsets.only(top: CamSpace.s1),
+            child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+              Text(t.t('loadErrorHint'), style: CamType.style(size: CamType.sizeXs, color: CamColors.textMuted)),
+              CamTextLink(
+                label: t.t('retryButton'),
+                onTap: () => _loadPlaces(key),
+                style: CamType.style(
+                    size: CamType.sizeXs,
+                    weight: FontWeight.w600,
+                    color: CamColors.green,
+                    decoration: TextDecoration.underline),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  void _afterLocationChange() {
+    _flagged = _flagged.where((id) => !_filledNow(id)).toSet();
+  }
+
+  RegNames _withPlaces({String? region, String? department, String? subdivision}) => RegNames(
+        regionName: region ?? _names.regionName,
+        departmentName: department ?? _names.departmentName,
+        subdivisionName: subdivision ?? _names.subdivisionName,
+        branchName: _names.branchName,
+        branchNameEn: _names.branchNameEn,
+      );
+
+  Widget _locationSection(String eyebrow) {
+    final t = _t;
+    final subStatus = _subdivisionsStatus;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      RegStepHeader(eyebrow: eyebrow, title: t.t('locationTitle'), subtitle: t.t('locationSubtitle')),
+      _locationRow(
+        id: 'reg-region',
+        label: t.t('regionLabel'),
+        key: 'regions',
+        items: _regions,
+        value: _regionId,
+        onSelect: (id, name) {
+          setState(() {
+            // A new region clears the two answers below it, and says so.
+            if (_departmentId.isNotEmpty || _subdivisionId.isNotEmpty) {
+              _showSnackbar(t.t('locationResetSnackbar'));
+            }
+            _regionId = id;
+            _departmentId = '';
+            _subdivisionId = '';
+            _names = _withPlaces(region: name, department: '', subdivision: '');
+            _afterLocationChange();
+          });
+          if (id.isNotEmpty && !_liveDepartments.containsKey(id)) _loadPlaces('dep:$id');
+          _scheduleSave();
+        },
+      ),
+      const SizedBox(height: 28),
+      _locationRow(
+        id: 'reg-department',
+        label: t.t('departmentLabel'),
+        key: 'dep:$_regionId',
+        items: _departments,
+        value: _departmentId,
+        gatedBy: _regionId.isEmpty,
+        onSelect: (id, name) {
+          setState(() {
+            _departmentId = id;
+            _subdivisionId = '';
+            _names = _withPlaces(department: name, subdivision: '');
+            _afterLocationChange();
+          });
+          if (id.isNotEmpty && !_liveSubdivisions.containsKey(id)) _loadPlaces('sub:$id');
+          _scheduleSave();
+        },
+      ),
+      const SizedBox(height: 28),
+      _locationRow(
+        id: 'reg-subdivision',
+        label: t.t('subdivisionLabel'),
+        key: 'sub:$_departmentId',
+        items: _subdivisions,
+        value: _subdivisionId,
+        gatedBy: _departmentId.isEmpty,
+        // A department the server has no arrondissement for says so,
+        // rather than looking like an empty list the respondent failed.
+        disabled: _departmentId.isEmpty || subStatus == 'empty',
+        hint: subStatus == 'empty' ? t.t('noSubdivisionHint') : null,
+        onSelect: (id, name) {
+          setState(() {
+            _subdivisionId = id;
+            _names = _withPlaces(subdivision: name);
+            _afterLocationChange();
+          });
+          _scheduleSave();
+        },
+      ),
+      const SizedBox(height: 28),
+      // Two answers, one choice: radios on one line, none pre-selected.
+      RegFieldRow(
+        label: t.t('areaLabel'),
+        error: _fieldError('reg-area'),
+        child: Focus(
+          focusNode: _f('reg-area'),
+          child: Wrap(spacing: CamSpace.s3, runSpacing: CamSpace.s2, children: [
+            for (final o in kAreaOptions)
+              RegChoiceRow(
+                label: o.label(_en),
+                selected: _area == o.value,
+                invalid: _invalid('reg-area'),
+                compact: true,
+                onTap: () {
+                  setState(() {
+                    _area = o.value;
+                    _afterLocationChange();
+                  });
+                  _scheduleSave();
+                },
+              ),
+          ]),
+        ),
+      ),
+    ]);
   }
 
   // ── Step 3: the organisation (renderSection "entityInfo") ──

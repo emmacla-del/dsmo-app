@@ -1,5 +1,5 @@
 // The registration wizard ported from react-web /register
-// (design/homepage-redesign): the frame and steps 1–3 at phone width.
+// (design/homepage-redesign): the frame and steps 1–4 at phone width.
 // Captured into test/goldens/register/.
 import 'dart:io';
 
@@ -126,5 +126,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Maison mère (facultatif)'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('step 4: the location, region then department then arrondissement', (tester) async {
+    await saveStoredDraft(const RegisterDraft(3, RegForm(entityType: 'enterprise'), RegNames()));
+    await _pump(tester, size: const Size(360, 1400));
+    await tester.tap(find.textContaining('Sommaire'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Localisation').last);
+    await tester.pumpAndSettle();
+    expect(find.text('ÉTAPE 4 SUR 6'), findsOneWidget);
+    expect(find.text('Région'), findsOneWidget);
+    expect(find.text('Urbain'), findsOneWidget);
+
+    await tester.tap(find.text('Continuer vers Sécurité →'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choisissez une réponse.'), findsWidgets);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/register/step4_fr.png'));
+
+    // The bundled lists answer before the API: Littoral, then Wouri.
+    final selects = find.byType(DropdownButtonFormField<String>);
+    await tester.tap(selects.at(0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Littoral').last);
+    await tester.pumpAndSettle();
+    await tester.tap(selects.at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wouri').last);
+    await tester.pumpAndSettle();
+    await tester.tap(selects.at(2));
+    await tester.pumpAndSettle();
+    expect(find.text('Douala 1'), findsWidgets);
+    await tester.tap(find.text('Douala 1').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rural'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choisissez une réponse.'), findsNothing);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/register/step4_filled_fr.png'));
+    await tester.pump(const Duration(seconds: 7));
   });
 }
