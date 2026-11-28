@@ -72,6 +72,11 @@ const _onefopGroups = {
 
 DateTime? _date(Object? v) => DateTime.tryParse('${v ?? ''}');
 
+/// Today, for the days left before the deadline; a test sets a fixed day
+/// so the count, and the golden image, do not change from day to day.
+@visibleForTesting
+DateTime Function() respondentNow = DateTime.now;
+
 /// Every filing, newest first (react-web allEntries).
 List<RespondentEntry> respondentEntries(RespondentData d, bool en) {
   final list = <RespondentEntry>[
@@ -217,6 +222,21 @@ class RespondentHomePage extends ConsumerWidget {
       EntryGroup.rejected => SurveyTrackState.rejected,
     };
 
+    // On a phone the survey's actions run the full width of the screen.
+    final phone = MediaQuery.sizeOf(context).width < 600;
+
+    // Days left to file, while the survey is still the respondent's to do.
+    final deadlineAt = DateTime.tryParse('${quarter?['deadline'] ?? ''}')?.toLocal();
+    final toDo = state == null || state == EntryGroup.draft || state == EntryGroup.correction;
+    int? daysLeft;
+    if (open && toDo && deadlineAt != null) {
+      final now = respondentNow();
+      final today = DateTime(now.year, now.month, now.day);
+      final due = DateTime(deadlineAt.year, deadlineAt.month, deadlineAt.day);
+      final n = due.difference(today).inDays;
+      if (n >= 0) daysLeft = n;
+    }
+
     if (loading) {
       return RespondentPageFrame(children: [
         Padding(
@@ -236,8 +256,33 @@ class RespondentHomePage extends ConsumerWidget {
       ),
 
       // The one thing to do: this campaign's survey.
-      CamHomeSection(children: [
+      CamHomeSection(flag: true, children: [
         CamHomeH2(campaign ?? (quarter?['label'] as String?) ?? t.campaignStatusTitle),
+        if (daysLeft != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: CamSpace.s3),
+            child: Semantics(
+              container: true,
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: CamSpace.s2,
+                children: [
+                  Text(t.daysLeft(daysLeft),
+                      style: TextStyle(
+                        fontFamily: CamType.serif,
+                        fontSize: 34,
+                        height: 1.05,
+                        fontWeight: FontWeight.w600,
+                        color: daysLeft <= 7 ? CamColors.amberText : CamColors.greenDark,
+                      )),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(t.daysLeftTail, style: camHomeBody()),
+                  ),
+                ],
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.only(bottom: CamSpace.s2),
           child: Wrap(
@@ -280,10 +325,12 @@ class RespondentHomePage extends ConsumerWidget {
               spacing: CamSpace.s2,
               runSpacing: CamSpace.s2,
               children: [
-                if (state == null) CamButton(label: '${t.takeSurvey} →', onPressed: actions.takeSurvey),
+                if (state == null)
+                  CamButton(label: '${t.takeSurvey} →', block: phone, onPressed: actions.takeSurvey),
                 if ((state == EntryGroup.draft || state == EntryGroup.correction) && submission != null)
                   CamButton(
                     label: '${state == EntryGroup.draft ? t.resumeDraft : t.correctSurvey} →',
+                    block: phone,
                     onPressed: () => actions.openWizard(submission),
                   ),
                 if (endorsedAlongside != null)
@@ -513,14 +560,16 @@ class _RespondentMessagesPageState extends ConsumerState<RespondentMessagesPage>
               style: camHomeBody().copyWith(color: CamColors.textMuted)),
         )
       else
-        for (final n in shown)
-          _MessageRow(
-            message: n,
-            t: t,
-            marking: _marking == '${n['id']}',
-            onMarkRead: () => _markRead(n),
-            onOpenLink: () => widget.openLink('${n['linkHref']}'),
-          ),
+        CamCardList(children: [
+          for (final n in shown)
+            _MessageRow(
+              message: n,
+              t: t,
+              marking: _marking == '${n['id']}',
+              onMarkRead: () => _markRead(n),
+              onOpenLink: () => widget.openLink('${n['linkHref']}'),
+            ),
+        ]),
     ]);
   }
 }

@@ -106,8 +106,28 @@ class ModernJobsShell extends StatefulWidget {
   State<ModernJobsShell> createState() => _ModernJobsShellState();
 }
 
-class _ModernJobsShellState extends State<ModernJobsShell> {
+class _ModernJobsShellState extends State<ModernJobsShell> with WidgetsBindingObserver {
   _MjStage _stage = _MjStage.section;
+
+  /// Whether the on-screen keyboard is up. Read from the window, not from
+  /// MediaQuery: the host Scaffold takes the keyboard's inset out of its
+  /// body's MediaQuery, so this shell would never see it there.
+  bool _keyboardUp = false;
+
+  bool _readKeyboard() => View.of(context).viewInsets.bottom > 0;
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final up = _readKeyboard();
+    if (up != _keyboardUp) setState(() => _keyboardUp = up);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _keyboardUp = _readKeyboard();
+  }
   final ScrollController _scroll = ScrollController();
 
   /// The page this shell last showed or opened itself; a different page
@@ -129,6 +149,7 @@ class _ModernJobsShellState extends State<ModernJobsShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ctrl.addListener(_onCtrl);
     // N3: the controller restores the page it was left on; a page now past
     // an incomplete step (the quiz unanswered, say) lands on that step.
@@ -150,6 +171,7 @@ class _ModernJobsShellState extends State<ModernJobsShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ctrl.removeListener(_onCtrl);
     _scroll.dispose();
     super.dispose();
@@ -383,6 +405,11 @@ class _ModernJobsShellState extends State<ModernJobsShell> {
     final width = MediaQuery.sizeOf(context).width;
     final desktop = width >= 1024;
     final railWidth = width < 1400 ? 240.0 : 280.0;
+    // While the keyboard is up on a phone or tablet, the masthead and the
+    // Précédent / Continuer bar give their height to the questions: with
+    // both, a phone kept less than a third of its screen for the field being
+    // typed. They come back as soon as the keyboard closes.
+    final typing = !desktop && _keyboardUp;
 
     final Widget stage = switch (_stage) {
       _MjStage.quiz => widget.buildQuiz(
@@ -417,7 +444,11 @@ class _ModernJobsShellState extends State<ModernJobsShell> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (!desktop)
+                  // On a phone, a section opens under a progress card that also
+                  // opens the « Sommaire » sheet.
+                  if (!desktop && width < 600 && _stage == _MjStage.section)
+                    _phoneProgress(context, t)
+                  else if (!desktop)
                     Padding(
                       padding: const EdgeInsets.only(bottom: CamSpace.s4),
                       child: Align(
@@ -444,16 +475,20 @@ class _ModernJobsShellState extends State<ModernJobsShell> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ModernJobsHeader(
-            entityType: widget.entityTypeName,
-            establishmentName: widget.establishmentName,
-            establishmentId: widget.establishmentId,
-            quarterCode: widget.quarterCode,
-            saveFailed: _ctrl.saveFailed,
-            onRetrySave: widget.onRetrySave,
-            entryModeSlot: desktop ? widget.modeSwitch : null,
-            onExit: widget.onExit,
-          ),
+          if (typing)
+            // Keep clear of the status bar the masthead was covering.
+            SizedBox(height: MediaQuery.paddingOf(context).top)
+          else
+            ModernJobsHeader(
+              entityType: widget.entityTypeName,
+              establishmentName: widget.establishmentName,
+              establishmentId: widget.establishmentId,
+              quarterCode: widget.quarterCode,
+              saveFailed: _ctrl.saveFailed,
+              onRetrySave: widget.onRetrySave,
+              entryModeSlot: desktop ? widget.modeSwitch : null,
+              onExit: widget.onExit,
+            ),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -463,7 +498,7 @@ class _ModernJobsShellState extends State<ModernJobsShell> {
               ],
             ),
           ),
-          if (_stage == _MjStage.section)
+          if (_stage == _MjStage.section && !typing)
             _navBar(context, t, desktop: desktop, railWidth: railWidth, width: width),
         ],
       ),
@@ -630,6 +665,76 @@ class _ModernJobsShellState extends State<ModernJobsShell> {
                 const SizedBox(height: CamSpace.s4),
                 _rail(t, sheet: true, after: () => Navigator.of(sheetContext).pop()),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The phone's progress card: « Étape n sur N », a
+  /// segment per section (green: complete, red: answers to correct, dark:
+  /// the one in hand) and « Sommaire », which opens the sheet.
+  Widget _phoneProgress(BuildContext context, MjText t) {
+    final total = _sections.length;
+    final statuses = [for (final s in _sections) _status(s)];
+    final name = _navTitle(_sections[_index], _index, t.en);
+    final radius = BorderRadius.circular(CamSpace.radiusLg);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: CamSpace.s4),
+      child: Material(
+        color: CamColors.surface,
+        shape: RoundedRectangleBorder(
+            borderRadius: radius, side: const BorderSide(color: CamColors.border)),
+        child: InkWell(
+          key: const ValueKey('mj-sheet-opener'),
+          borderRadius: radius,
+          onTap: () => _openSheet(context, t),
+          child: Semantics(
+            button: true,
+            label: '${t.sectionOf(_index + 1, total)}, $name. ${t.railTitle}',
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(CamSpace.s4, CamSpace.s3, CamSpace.s3, CamSpace.s3),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                // The section's title is the heading just below: not repeated.
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  Expanded(
+                    child: Text(t.sectionOf(_index + 1, total),
+                        style: CamType.style(
+                            size: CamType.sizeSm, weight: FontWeight.w600, color: CamColors.text)),
+                  ),
+                  const SizedBox(width: CamSpace.s2),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(t.railTitle,
+                        style: CamType.style(
+                            size: CamType.sizeSm, weight: FontWeight.w600, color: CamColors.green)),
+                    const Icon(Icons.expand_more, size: 20, color: CamColors.green),
+                  ]),
+                ]),
+                const SizedBox(height: CamSpace.s3),
+                Row(children: [
+                  for (var i = 0; i < total; i++) ...[
+                    if (i > 0) const SizedBox(width: 3),
+                    Expanded(
+                      child: Container(
+                        height: 4,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(2),
+                          color: i == _index
+                              ? CamColors.greenDark
+                              : switch (statuses[i]) {
+                                  MjSectionStatus.complete => CamColors.green,
+                                  MjSectionStatus.hasErrors => CamColors.error,
+                                  MjSectionStatus.inProgress => CamColors.successBorder,
+                                  MjSectionStatus.notStarted => CamColors.border,
+                                },
+                        ),
+                      ),
+                    ),
+                  ],
+                ]),
+              ]),
             ),
           ),
         ),
@@ -952,20 +1057,29 @@ class _ModernJobsShellState extends State<ModernJobsShell> {
     final previousDisabled = _index == 0;
     final maxW = _index >= _tableSectionsStart ? 1360.0 : 760.0;
 
+    // On a phone the two buttons fill the bar, Continue the wider, both
+    // thumb-sized (CamButton block: 48px).
+    final phone = width < 600;
     final row = Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
       Flexible(
+        flex: phone ? 2 : 1,
+        fit: phone ? FlexFit.tight : FlexFit.loose,
         child: CamButton(
           key: const ValueKey('mj-nav-previous'),
           label: '←  $prevLabel',
           primary: false,
+          block: phone,
           onPressed: previousDisabled ? null : _prev,
         ),
       ),
       const SizedBox(width: 12),
       Flexible(
+        flex: phone ? 3 : 1,
+        fit: phone ? FlexFit.tight : FlexFit.loose,
         child: CamButton(
           key: const ValueKey('mj-nav-next'),
           label: '$nextLabel  ${isLastSection ? '✓' : '→'}',
+          block: phone,
           onPressed: _next,
         ),
       ),

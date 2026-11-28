@@ -1,6 +1,6 @@
 // The respondent's space, ported from react-web app/home
 // (design/homepage-redesign), at phone width with sample data: the home
-// page, the menu, Messages and Aide. Captured into
+// page, the bottom tab bar, Messages and Aide. Captured into
 // test/goldens/respondent/ to compare with the React pages.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dsmo_app/l10n/generated/app_localizations.dart';
 import 'package:dsmo_app/models/user.dart';
 import 'package:dsmo_app/screens/respondent/respondent_data.dart';
+import 'package:dsmo_app/screens/respondent/respondent_pages.dart' show respondentNow;
 import 'package:dsmo_app/screens/respondent/respondent_shell.dart';
 import 'package:dsmo_app/ui/cam/cam_masthead.dart' show kCamleapWordmarkAsset;
 
@@ -99,7 +100,17 @@ Future<void> _pump(WidgetTester tester, {String lang = 'fr'}) async {
   await tester.pumpAndSettle();
 }
 
+/// A tab of the phone's bottom bar, by its label.
+Future<void> _tab(WidgetTester tester, String label) async {
+  await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  // A fixed day, so « 33 jours » and the golden images stay the same.
+  setUp(() => respondentNow = () => DateTime(2026, 11, 28));
+  tearDown(() => respondentNow = DateTime.now);
+
   testWidgets('home on a phone: identity, the survey and its track, earlier, messages',
       (tester) async {
     await _pump(tester);
@@ -111,6 +122,8 @@ void main() {
     expect(find.text('En cours'), findsOneWidget);
     expect(find.text('Échéance : 31/12/2026'), findsOneWidget);
     expect(find.text('Reprendre la saisie →'), findsOneWidget);
+    expect(find.text('33 jours'), findsOneWidget);
+    expect(find.text('pour déposer votre enquête'), findsOneWidget);
     expect(find.text('Déclarations précédentes', skipOffstage: false), findsOneWidget);
     expect(find.text('3e trimestre 2026', skipOffstage: false), findsOneWidget);
     expect(find.text('Derniers messages', skipOffstage: false), findsOneWidget);
@@ -118,41 +131,36 @@ void main() {
         find.byType(MaterialApp), matchesGoldenFile('goldens/respondent/home_fr.png'));
   });
 
-  testWidgets('the menu: the five destinations, counts, establishment, sign-out',
-      (tester) async {
+  testWidgets('the tab bar: four destinations in place of the menu', (tester) async {
     await _pump(tester);
-    await tester.tap(find.text('Menu'));
-    await tester.pumpAndSettle();
-    for (final label in [
-      'Accueil',
-      'Mes enquêtes',
-      'Messages',
-      'Établissement & Paramètres',
-      'Aide',
-      'Se déconnecter',
-    ]) {
-      expect(find.text(label), findsWidgets);
+    expect(find.text('Menu'), findsNothing);
+    expect(find.byType(Drawer), findsNothing);
+    final bar = find.byType(NavigationBar);
+    expect(bar, findsOneWidget);
+    for (final label in ['Accueil', 'Mes enquêtes', 'Messages', 'Établissement']) {
+      expect(find.descendant(of: bar, matching: find.text(label)), findsOneWidget);
     }
-    expect(find.text('T4 2026 · clôture 31/12'), findsOneWidget);
     await expectLater(
-        find.byType(MaterialApp), matchesGoldenFile('goldens/respondent/menu_fr.png'));
+        find.byType(MaterialApp), matchesGoldenFile('goldens/respondent/tabs_fr.png'));
   });
 
   testWidgets('Messages and Aide', (tester) async {
     await _pump(tester);
-    await tester.tap(find.text('Menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Messages').last);
-    await tester.pumpAndSettle();
+    await _tab(tester, 'Messages');
     expect(find.text('Tous (2)'), findsOneWidget);
     expect(find.text('Non lus (1)'), findsOneWidget);
     expect(find.text('Marquer comme lu'), findsOneWidget);
     await expectLater(
         find.byType(MaterialApp), matchesGoldenFile('goldens/respondent/messages_fr.png'));
 
-    await tester.tap(find.text('Menu'));
+    // Aide opens from the foot of the Établissement tab, with sign-out.
+    await _tab(tester, 'Établissement');
+    // The page is one box in the scroll view, so the button is always built:
+    // bring it on screen rather than scroll until it exists.
+    await tester.ensureVisible(find.text("Ouvrir l'aide"));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Aide'));
+    expect(find.text('Se déconnecter'), findsOneWidget);
+    await tester.tap(find.text("Ouvrir l'aide"));
     await tester.pumpAndSettle();
     expect(find.text('Aide & Assistance'), findsOneWidget);
     expect(find.text('camleap@minefop.cm'), findsOneWidget);
@@ -162,10 +170,7 @@ void main() {
 
   testWidgets('Mes enquêtes: tabs, rows, actions', (tester) async {
     await _pump(tester);
-    await tester.tap(find.text('Menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mes enquêtes'));
-    await tester.pumpAndSettle();
+    await _tab(tester, 'Mes enquêtes');
     expect(find.text('Toutes (2)'), findsOneWidget);
     expect(find.text('À traiter (1)'), findsOneWidget);
     expect(find.text('Visées (1)'), findsOneWidget);
@@ -178,10 +183,7 @@ void main() {
 
   testWidgets('Établissement & Paramètres: the record, then settings', (tester) async {
     await _pump(tester);
-    await tester.tap(find.text('Menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Établissement & Paramètres'));
-    await tester.pumpAndSettle();
+    await _tab(tester, 'Établissement');
     expect(find.text("Fiche d'immatriculation"), findsOneWidget);
     expect(find.text('Télécharger mon attestation (PDF)'), findsOneWidget);
     expect(find.text('Raison sociale'), findsOneWidget);

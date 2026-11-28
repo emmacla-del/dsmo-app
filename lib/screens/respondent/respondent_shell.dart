@@ -7,6 +7,11 @@
 // enquêtes, Messages, Établissement & Paramètres, Aide) with their counts,
 // and at its foot the establishment, its type, the campaign line and
 // « Se déconnecter ».
+//
+// On a phone (below 900px) the drawer gives way to a bottom tab bar:
+// Accueil, Mes enquêtes, Messages, Établissement. Aide and « Se
+// déconnecter » sit at the foot of the Établissement tab. An account still
+// awaiting approval keeps the menu and drawer, as it has no tabs to show.
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
@@ -22,6 +27,23 @@ import 'respondent_declarations_page.dart';
 import 'respondent_establishment_page.dart';
 import 'respondent_pages.dart';
 import 'respondent_text.dart';
+
+/// Drafts and corrections waiting on the respondent (the rail's and the
+/// tab bar's count on « Mes enquêtes »).
+int respondentActionCount(RespondentData? d) {
+  if (d == null) return 0;
+  final live = {
+    for (final s in d.onefop)
+      if (s['status'] == 'APPROVED' || s['status'] == 'PENDING_REVIEW')
+        s['quarterCode'] ?? s['period'],
+  }..remove(null);
+  return d.dsmo.where((x) => x['status'] == 'DRAFT').length +
+      d.onefop
+          .where((s) =>
+              (s['status'] == 'DRAFT' || s['status'] == 'CORRECTION_REQUESTED') &&
+              !live.contains(s['quarterCode'] ?? s['period']))
+          .length;
+}
 
 /// What the shell needs from the app: the survey and declaration flows,
 /// a filing's PDF and sign-out.
@@ -121,10 +143,13 @@ class _RespondentShellState extends ConsumerState<RespondentShell> {
       onLogout: widget.host.logout,
     );
 
+    // Phone: a bottom tab bar instead of the drawer, once the account is approved.
+    final tabs = !wide && !_awaitingApproval;
+
     final masthead = AppMasthead(
       workspace: true,
       tools: [
-        if (!wide)
+        if (!wide && !tabs)
           _MenuButton(
             t: t,
             onTap: () => _scaffold.currentState?.openDrawer(),
@@ -138,7 +163,12 @@ class _RespondentShellState extends ConsumerState<RespondentShell> {
           onNew: () => widget.host.openChooser(),
           openPdf: (e) => widget.host.openPdf(e.dsmo, e.id),
         ),
-      'etablissement' => RespondentEstablishmentPage(user: widget.user),
+      'etablissement' => tabs
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              RespondentEstablishmentPage(user: widget.user),
+              _AccountFoot(t: t, onHelp: () => _goTo('aide'), onLogout: widget.host.logout),
+            ])
+          : RespondentEstablishmentPage(user: widget.user),
       'messages' => RespondentMessagesPage(openLink: (href) => _goTo(_slugFor(href))),
       'aide' => const RespondentHelpPage(),
       _ => RespondentHomePage(actions: _actions),
@@ -156,10 +186,31 @@ class _RespondentShellState extends ConsumerState<RespondentShell> {
         ),
       );
 
-    return Scaffold(
+    return PopScope(
+      // Android's back on another tab returns to Accueil before leaving.
+      canPop: !tabs || _page == 'home',
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goTo('home');
+      },
+      child: Scaffold(
       key: _scaffold,
       backgroundColor: CamColors.bg,
-      drawer: wide
+      bottomNavigationBar: tabs
+          ? _TabBar(
+              t: t,
+              current: _page,
+              surveysCount: respondentActionCount(data),
+              unread: data?.unreadCount ?? 0,
+              onGo: (slug) {
+                if (slug == _page) {
+                  ref.invalidate(respondentDataProvider);
+                } else {
+                  _goTo(slug);
+                }
+              },
+            )
+          : null,
+      drawer: wide || tabs
           ? null
           : Drawer(
               width: (MediaQuery.sizeOf(context).width * 0.86).clamp(0, 280).toDouble(),
@@ -185,6 +236,125 @@ class _RespondentShellState extends ConsumerState<RespondentShell> {
               ),
             ])
           : body,
+      ),
+    );
+  }
+}
+
+/// The phone's bottom tab bar (Material 3 NavigationBar in the CAM-LEAP
+/// colours). « Aide » has no tab of its own: it opens from the
+/// Établissement tab, which stays selected.
+class _TabBar extends StatelessWidget {
+  final RespondentText t;
+  final String current;
+  final int surveysCount;
+  final int unread;
+  final ValueChanged<String> onGo;
+  const _TabBar({
+    required this.t,
+    required this.current,
+    required this.surveysCount,
+    required this.unread,
+    required this.onGo,
+  });
+
+  static const _slugs = ['home', 'declarations', 'messages', 'etablissement'];
+
+  @override
+  Widget build(BuildContext context) {
+    final index = switch (current) {
+      'declarations' => 1,
+      'messages' => 2,
+      'etablissement' || 'aide' => 3,
+      _ => 0,
+    };
+    Widget icon(IconData data, int count, {bool dot = false}) => count > 0
+        ? Badge(
+            label: dot ? null : Text('$count'),
+            smallSize: 9,
+            backgroundColor: dot ? CamColors.error : CamHomeColors.warning,
+            textColor: CamColors.surface,
+            child: Icon(data),
+          )
+        : Icon(data);
+    final label = CamType.style(size: 12, weight: FontWeight.w600, height: 1.2);
+    return DecoratedBox(
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: CamColors.border))),
+      child: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          height: 68,
+          backgroundColor: CamColors.surface,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          indicatorColor: CamColors.primaryTint,
+          labelTextStyle: WidgetStateProperty.resolveWith((s) => label.copyWith(
+              color: s.contains(WidgetState.selected) ? CamColors.greenDark : CamColors.textMuted)),
+          iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
+              size: 24,
+              color: s.contains(WidgetState.selected) ? CamColors.greenDark : CamColors.textMuted)),
+        ),
+        child: NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: (i) => onGo(_slugs[i]),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home),
+              label: t.navHome,
+            ),
+            NavigationDestination(
+              icon: icon(Icons.assignment_outlined, surveysCount),
+              selectedIcon: icon(Icons.assignment, surveysCount),
+              label: t.navSurveys,
+            ),
+            NavigationDestination(
+              icon: icon(Icons.chat_bubble_outline, unread, dot: true),
+              selectedIcon: icon(Icons.chat_bubble, unread, dot: true),
+              label: t.navMessages,
+              tooltip: unread > 0 ? t.unreadTooltip(unread) : null,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.business_outlined),
+              selectedIcon: const Icon(Icons.business),
+              label: t.navEstablishmentShort,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// At the foot of the Établissement tab on a phone: help and sign-out,
+/// which the drawer's foot held before.
+class _AccountFoot extends StatelessWidget {
+  final RespondentText t;
+  final VoidCallback onHelp;
+  final Future<void> Function() onLogout;
+  const _AccountFoot({required this.t, required this.onHelp, required this.onLogout});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(CamSpace.s4, 0, CamSpace.s4, CamSpace.s6),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: CamHomeSection(children: [
+            CamHomeH2(t.navHelp),
+            Padding(
+              padding: const EdgeInsets.only(bottom: CamSpace.s3),
+              child: Text(t.helpSubtitle, style: camHomeBody()),
+            ),
+            Wrap(spacing: CamSpace.s2, runSpacing: CamSpace.s2, children: [
+              CamButton(label: t.helpOpen, primary: false, onPressed: onHelp),
+              CamButton(label: t.logout, primary: false, onPressed: () => onLogout()),
+            ]),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -280,20 +450,7 @@ class _Rail extends StatelessWidget {
           };
 
     // Drafts and corrections waiting on the respondent.
-    var actionCount = 0;
-    if (d != null) {
-      final live = {
-        for (final s in d.onefop)
-          if (s['status'] == 'APPROVED' || s['status'] == 'PENDING_REVIEW')
-            s['quarterCode'] ?? s['period'],
-      }..remove(null);
-      actionCount = d.dsmo.where((x) => x['status'] == 'DRAFT').length +
-          d.onefop
-              .where((s) =>
-                  (s['status'] == 'DRAFT' || s['status'] == 'CORRECTION_REQUESTED') &&
-                  !live.contains(s['quarterCode'] ?? s['period']))
-              .length;
-    }
+    final actionCount = respondentActionCount(d);
     final unread = d?.unreadCount ?? 0;
 
     final showSurvey = current != 'home' &&

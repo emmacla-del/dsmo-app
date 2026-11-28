@@ -24,6 +24,9 @@ class RespondentText {
   String get navMessages => 'Messages';
   String get navEstablishment => _s('Établissement & Paramètres', 'Establishment & Settings');
   String get navHelp => _s('Aide', 'Help');
+  String get navEstablishmentShort => _s('Établissement', 'Establishment');
+  String unreadTooltip(int n) => _s('$n non lu${n > 1 ? 's' : ''}', '$n unread');
+  String get helpOpen => _s("Ouvrir l'aide", 'Open help');
   String get loading => _s('Chargement…', 'Loading…');
 
   // Home
@@ -34,6 +37,10 @@ class RespondentText {
       "Aucune campagne de collecte n'est ouverte actuellement. Vous pouvez consulter l'historique de vos dépôts ou éditer votre attestation.",
       'No data collection campaign is currently open. You can view your submission history or download your registration attestation.');
   String deadline(String date) => _s('Échéance : $date', 'Deadline: $date');
+  String daysLeft(int n) => n == 0
+      ? _s("Dernier jour", 'Last day')
+      : _s('$n jour${n > 1 ? 's' : ''}', '$n day${n > 1 ? 's' : ''}');
+  String get daysLeftTail => _s("pour déposer votre enquête", 'to file your survey');
   String get statusNone => _s("Votre enquête pour cette campagne est attendue avant l'échéance.",
       'Your survey for this campaign is expected before the deadline.');
   String get surveyDraft => _s("Votre enquête est en cours de saisie. Reprenez là où vous vous êtes arrêté.",

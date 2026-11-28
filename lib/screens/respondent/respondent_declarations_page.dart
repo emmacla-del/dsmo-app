@@ -394,7 +394,7 @@ class _State extends ConsumerState<RespondentDeclarationsPage> {
           ),
         )
       else
-        for (final r in shown) _row(r, t, live),
+        CamCardList(children: [for (final r in shown) _row(r, t, live)]),
 
       // Footnote: the certificate is on the establishment page.
       Padding(

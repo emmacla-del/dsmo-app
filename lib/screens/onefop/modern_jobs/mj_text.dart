@@ -34,6 +34,8 @@ class MjText {
 
   // ── wizardRail / modernJobs.sidebar / wizardShell ──
   String get railTitle => _('Sommaire', 'Contents');
+  // « Étape », not « Section »: the sections count from 0 on paper.
+  String sectionOf(int n, int total) => _('Étape $n sur $total', 'Step $n of $total');
   String railProgress(int done, int total) =>
       _('$done sur $total sections terminées', '$done of $total sections completed');
   String get railProgressBar => _('Sections terminées', 'Sections completed');

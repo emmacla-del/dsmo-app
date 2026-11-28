@@ -256,6 +256,28 @@ void main() {
       await _flush(tester);
     });
 
+    testWidgets('on a phone the keyboard gets the masthead and the bar back for the questions',
+        (tester) async {
+      await _pump(tester, EntityType.enterprise, _phone);
+      expect(find.byKey(const ValueKey('mj-masthead-workspace')), findsOneWidget);
+      expect(find.byKey(const ValueKey('mj-nav-next')), findsOneWidget);
+
+      // The keyboard opens.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      addTearDown(tester.view.resetViewInsets);
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('mj-masthead-workspace')), findsNothing);
+      expect(find.byKey(const ValueKey('mj-nav-next')), findsNothing);
+      expect(find.byKey(const ValueKey('mj-section-heading')), findsOneWidget);
+
+      // And closes: both come back.
+      tester.view.resetViewInsets();
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('mj-masthead-workspace')), findsOneWidget);
+      expect(find.byKey(const ValueKey('mj-nav-next')), findsOneWidget);
+      await _flush(tester);
+    });
+
     testWidgets('on a phone the rail is a sheet', (tester) async {
       await _pump(tester, EntityType.enterprise, _phone);
       expect(find.byType(ModernJobsShell), findsOneWidget);
