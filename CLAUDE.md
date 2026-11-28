@@ -313,7 +313,13 @@ screens use cards (`CamHomeSection` and `CamCardList` in
 `lib/ui/cam/cam_home_widgets.dart`): white, 1px border, 12px radius on the
 grey page ground, the campaign card with the tricolour on top; and the
 phone has a bottom tab bar in place of the menu. Wider screens and every
-statistical table stay flat as above.
+statistical table stay flat as above. React follows the same rule (owner,
+2026-11-28: React is the reference, but for these phone changes Flutter
+led): `.cam-home.has-tabs` cards below 600px and `RespondentTabBar` below
+900px (`react-web/src/app/globals.css`, `src/components/home/`), and in
+the Modern Jobs wizard the « Étape n sur N » card (`WizardPhoneProgress`)
+and the full-width Précédent/Continuer. Unlike Flutter, React's wizard bar
+stays in the page, not pinned (decision of 2026-10-12).
 
 ---
 
