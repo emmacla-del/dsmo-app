@@ -2,15 +2,11 @@
 // The review's rows and the wizard's draft, ported from react-web
 // register-summary.ts and register-draft.ts (design/homepage-redesign).
 //
-// The draft: react-web keeps it in the tab's sessionStorage, so a reload
-// keeps the answers and closing the tab drops them. On a phone the app's
-// own storage plays that part (the app being closed by the system is the
-// reload), and it is cleared once the registration is sent, as there.
-// The password is never kept.
-
-import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
+// The draft: react-web keeps it in the tab's sessionStorage — it survives
+// leaving the page and coming back, and goes when the tab is closed (« vos
+// réponses sont gardées dans cet onglet jusqu'à sa fermeture »). Here it is
+// kept for as long as the app runs, and goes when the app is closed. The
+// password is never kept.
 
 import 'register_data.dart';
 import 'register_rules.dart';
@@ -124,7 +120,6 @@ String sectionSummary(List<SummaryRow> rows, [int maxValues = 3]) => rows
 
 // ── Draft (register-draft.ts) ──────────────────────────────────────
 
-const kRegisterDraftKey = 'camleap.register.draft.v1';
 const kRegisterDraftVersion = 1;
 
 class RegisterDraft {
@@ -203,27 +198,11 @@ bool draftHasData(RegForm s) {
   return s.password.isNotEmpty || s.confirmPassword.isNotEmpty;
 }
 
-Future<RegisterDraft?> loadStoredDraft() async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(kRegisterDraftKey);
-    if (raw == null) return null;
-    return RegisterDraft.parse(jsonDecode(raw));
-  } catch (_) {
-    return null;
-  }
-}
+// The app's « tab »: the draft lives as long as the app does.
+Map<String, Object?>? _sessionDraft;
 
-Future<void> saveStoredDraft(RegisterDraft draft) async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kRegisterDraftKey, jsonEncode(draft.toJson()));
-  } catch (_) {}
-}
+Future<RegisterDraft?> loadStoredDraft() async => RegisterDraft.parse(_sessionDraft);
 
-Future<void> clearStoredDraft() async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(kRegisterDraftKey);
-  } catch (_) {}
-}
+Future<void> saveStoredDraft(RegisterDraft draft) async => _sessionDraft = draft.toJson();
+
+Future<void> clearStoredDraft() async => _sessionDraft = null;
