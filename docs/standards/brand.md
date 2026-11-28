@@ -1,6 +1,6 @@
 # CAMLEAP and ONEFOP: brand usage
 
-**Status:** normative. Decided by the owner on 2026-10-12; the official band (option D) added on 2026-11-11.
+**Status:** normative. Decided by the owner on 2026-10-12; one white CAMLEAP masthead everywhere since 2026-11-25 (it replaced the navy official band of 2026-11-11).
 **Scope:** every surface of `react-web/` and the emails it sends. Official PDF exports are out of scope (see §Official documents).
 
 ---
@@ -17,7 +17,7 @@ The platform's name is written **CAMLEAP**, one word, in capitals, exactly as on
 
 This applies to the interface, the browser tab, emails and user-facing documentation. Code identifiers, file names and the repository may keep their existing spellings.
 
-The full name is **Cameroon Labour and Employment Analytical Platform**, in French « Plateforme camerounaise d'analyse de l'emploi et du travail » (`site.platformName`). It is shown under the wordmark in the public site's header and in its footer (owner, 2026-11-25).
+The full name is **Cameroon Labour and Employment Analytical Platform**, in French « Plateforme camerounaise d'analyse de l'emploi et du travail » (`site.platformName`). It is shown with the wordmark in every masthead and in the public footer (owner, 2026-11-25): beside it in the white masthead below (under it where there is no room), under it on the public site and in the footer.
 
 ## The rule
 
@@ -25,16 +25,17 @@ The full name is **Cameroon Labour and Employment Analytical Platform**, in Fren
 
 | Context | Mark | How |
 |---|---|---|
-| **Front door**: landing, sign-in | **Both, as one lockup** | ONEFOP emblem, a thin vertical rule, the CAMLEAP logo, and under them "Une plateforme de l'ONEFOP" / "A platform of ONEFOP". Equal visual weight, read as one unit. |
-| **Registration wizard** | **CAMLEAP alone** | The CAMLEAP logo in the side panel, with "Une plateforme de l'ONEFOP" / "A platform of ONEFOP" under it in words. One logo in the wizard (owner, 2026-10-15). |
-| **Working screens**: questionnaire header, respondent home | **CAMLEAP only**, small | The CAMLEAP logo top left, 20px tall. ONEFOP appears once, as a line of text: under the logo ("Une plateforme de l'ONEFOP") where the screen has no footer, as in the questionnaire header; otherwise in the footer ("Plateforme de l'ONEFOP · MINEFOP"). |
+| **Front door**: the public site | **Both, as one lockup** | ONEFOP emblem, a thin rule, the CAMLEAP wordmark and its full name (§The public site's header). |
+| **Sign-in family**: sign-in, password, e-mail, agent sign-up | **CAMLEAP alone** | The white masthead (below); « Une plateforme de l'ONEFOP » at the foot of the page. |
+| **Registration wizard** | **CAMLEAP alone** | As the sign-in family. The wordmark asks before leaving a part-filled form. |
+| **Working screens**: questionnaire header, respondent home | **CAMLEAP only** | The wordmark and its full name, top left. The respondent home has the white masthead; the questionnaire has the same mark, smaller, in its own header, without the full name below 600px, where the pinned header needs the room. |
 | **Official and legal moments**: the questionnaire start notice, submission receipt, emails | **ONEFOP leads** | The ONEFOP emblem heads the notice as the issuing authority. CAMLEAP appears only as the opening beat or as "transmitted via CAMLEAP". |
-| **Staff console** | **The State in the band, CAMLEAP in the bar** (owner, 2026-11-08; option D, 2026-11-11) | Masthead on every page: the official band (below), tightened to a 64px disc around the 56px ONEFOP emblem; below it the CAMLEAP logo (colour, on white) and « Console des agents ». The rail is the official navy and carries no logo. No coat of arms. |
+| **Staff console** | **CAMLEAP in the bar** (owner, 2026-11-25) | One white bar: the wordmark, its full name and « Console des agents », over the hairline with its short tricolour. The rail is the official navy and carries no logo. No coat of arms. |
 | **Browser tab, favicon** | **CAMLEAP** | Tab title "CAMLEAP". The favicon is a square CAMLEAP mark. |
 
-### The official band (option D, owner, 2026-11-11)
+### The white masthead (owner, 2026-11-25)
 
-One band heads the sign-in family (sign-in, registration, password, e-mail, agent sign-up) and the staff console: `OfficialBand.tsx`. Navy `--cam-official` (`#021f40`, the logo's navy) under the flag ribbon; on the left « République du Cameroun » and « Paix – Travail – Patrie » in the motto gold; in the centre the ONEFOP emblem at 56px on a white disc; on the right the ministry and ONEFOP in words. No coat of arms anywhere. Below 820px the disc and the ministry fold away and the band reads « MINEFOP · ONEFOP » in words. Variants: `slim` (one line of words, no emblem) on the respondent's working screens; `console` (64px disc, no ribbon of its own: the console pins the tricolour at the top of the window) in the staff console. Teal `--cam-primary` stays the only action colour; the navy is identity, never a button.
+One masthead heads the sign-in family, the registration wizard and the respondent home (`AppMasthead.tsx`; the owner's registration design of 2026-11-25): on white, the CAMLEAP wordmark in its own colours at the far left, a thin rule and its full name beside it on two lines (under it, without the rule, on a phone), the other language on the right, and underneath a hairline that opens with a short tricolour, 120px in three equal thirds. It is 78px tall, 89px on a phone, and pinned from 900px on the respondent home only, over the rail. The staff console and the questionnaire carry the same mark, smaller (`CamleapMark.tsx`, compact), in their own bars, with the name under the wordmark below 1360px, and the same foot (`MastheadRibbon.tsx`), its hairline the whole width. The tricolour line once pinned to the top of the console window is gone. No ONEFOP emblem and no coat of arms there: ONEFOP is named in words at the foot of the sign-in family. It replaced the navy band with the Republic, the emblem and the ministry (option D, 2026-11-11). Teal `--cam-primary` stays the only action colour; the navy is identity, never a button.
 
 ### The public site's header (owner, 2026-11-25)
 

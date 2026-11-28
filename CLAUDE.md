@@ -299,6 +299,14 @@ decision, 2026-11-06). « Unnecessary cards » still rules out decorative boxes
 there, and every card on respondent screens (forms, wizards, Mon espace, the
 public portal). §9's rule on radio and checkbox options applies everywhere.
 
+The registration wizard (`/register`) is the second exception (owner's
+design, 2026-11-25): on a wide screen it is two white panels on the grey page
+ground, the title, progress and steps on the left and the section in hand on
+the right; below 1024px the form panel alone, and none on a phone. Nothing
+inside them is a card. Short fields may share a row there (`FormRow`'s
+`size`), which replaces the one column of 2026-10-10 for that wizard only;
+the questionnaires are unchanged.
+
 Phones are the third exception (owner's decision, 2026-11-28): « no cards »
 was meant for tables, above all on desktop. Below 600px the respondent
 screens use cards (`CamHomeSection` and `CamCardList` in
