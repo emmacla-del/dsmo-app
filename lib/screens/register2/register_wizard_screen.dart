@@ -12,20 +12,26 @@
 // « Il y a un problème » notice; a step not yet reached says
 // « Terminez cette étape pour accéder à la suivante. ».
 //
-// Done so far: the frame and steps 1–5 (Type d'organisation, Répondant,
-// Organisation, Localisation, Sécurité). The review comes next; until then
-// it shows its header.
+// All six steps, then Soumettre and the receipt. Not yet ported: React's
+// on-device queue for a registration the server could not confirm (here a
+// connection failure says so and keeps the answers on screen).
 // ══════════════════════════════════════════════════════════════
 
 import 'dart:async';
+import 'dart:math';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/api_client.dart';
-import '../../ui/cam/cam_auth_widgets.dart' show CamPasswordToggle, CamTextLink;
+import '../../ui/cam/cam_auth_widgets.dart' show CamAuthMessageBox, CamPasswordToggle, CamTextLink;
 import '../../ui/cam/cam_masthead.dart';
 import '../../ui/cam/cam_tokens.dart';
 import 'register_activity.dart';
@@ -58,6 +64,25 @@ const _stepLabelKeys = {
 /// Choice fields, named « Choisissez une réponse. » when missing.
 const _choiceIds = {'reg-entity-type', 'reg-function', 'reg-region', 'reg-department', 'reg-subdivision', 'reg-area'};
 
+/// What the server answered (react-web `result`).
+class _RegResult {
+  final String? establishmentId;
+  final String companyName;
+  final bool active;
+  final DateTime registeredAt;
+  const _RegResult(this.establishmentId, this.companyName, this.active, this.registeredAt);
+}
+
+/// A v4 UUID: the registration's idempotency key (newClientRequestId).
+String _newClientRequestId() {
+  final r = Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+}
+
 class RegisterWizardScreen extends ConsumerStatefulWidget {
   /// Where the wordmark, « Se connecter » and the forgotten-password link go.
   final void Function(String route) onNavigate;
@@ -82,6 +107,12 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
   bool _obscurePassword = true, _obscureConfirm = true;
   // A restored draft never holds the password: step 5 says so.
   bool _draftRestored = false;
+
+  // The review and the submission.
+  bool _certified = false, _certifyFlagged = false, _submitting = false, _idCopied = false;
+  String? _submitError;
+  Map<String, String> _serverFieldErrors = {};
+  _RegResult? _result;
 
   // « Branche d'activité »: the bundled list until the API answers
   // (react-web register-reference.ts branchList).
@@ -334,9 +365,19 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
         _ => 'reg-$key',
       };
 
+  /// An edit clears the submission's message and that field's server error.
+  void _edited(String id) {
+    _submitError = null;
+    _serverFieldErrors.remove(id);
+  }
+
   void _setRespondent(RegRespondent next) {
     final emailChanged = next.email != _respondent.email;
     setState(() {
+      final before = _respondent.toJson(), after = next.toJson();
+      for (final k in after.keys) {
+        if (before[k] != after[k]) _edited(_respondentId(k));
+      }
       _respondent = next;
       _flagged = _flagged.where((id) => !_filledNow(id)).toSet();
     });
@@ -423,6 +464,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
 
   void _setEntityField(String key, String value) {
     setState(() {
+      _edited('reg-entity-$key');
       // A new sector drops a branch that belongs to another one.
       _entityData = dropUnofferedBranch({..._entityData, key: value}, _branches, _entityType);
       if (key == 'branchId') {
@@ -509,8 +551,10 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
   }
 
   /// The step's first format problem (react-web formatFailure).
-  (String message, String focusId)? _formatFailure() {
-    switch (_step) {
+  (String message, String focusId)? _formatFailure() => _formatFailureFor(_step);
+
+  (String message, String focusId)? _formatFailureFor(String step) {
+    switch (step) {
       case 'respondent':
         if (_emailAvailable == false) return (_t.t('errorEmailInUse'), 'reg-email');
         if (_respondent.email.trim().isNotEmpty && !isPlausibleEmail(_respondent.email)) {
@@ -598,6 +642,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
   }
 
   String? _fieldError(String id) {
+    if (_serverFieldErrors[id] != null) return _serverFieldErrors[id];
     if (_flagged.contains(id)) {
       return _t.t(_isChoice(id) ? 'missingChoiceError' : 'missingEntryError');
     }
@@ -669,6 +714,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_result != null) return _receipt(_result!);
     final t = _t;
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= 1024;
@@ -788,6 +834,9 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
             ),
           if (_draftNoticeIndex == _current) _draftNotice(),
           if (_formatFlagId != null) _formatNotice(),
+          // Above the section: a failure sends the respondent to the
+          // section that failed, and the message travels with them.
+          if (_submitError != null) CamAuthMessageBox(_submitError!),
           _section(),
           _dock(),
         ],
@@ -984,20 +1033,35 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
                 style: CamType.style(size: 16, weight: FontWeight.w700, color: CamColors.surface)),
           )
         : null;
+    final submit = _current == _last
+        ? FilledButton(
+            onPressed: _submitting ? null : _handleSubmitPress,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(264, 50),
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              backgroundColor: CamColors.green,
+              disabledBackgroundColor: CamColors.green.withValues(alpha: 0.6),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+            ),
+            child: Text(_submitting ? t.t('submittingLabel') : t.t('submitButton'),
+                style: CamType.style(size: 16, weight: FontWeight.w700, color: CamColors.surface)),
+          )
+        : null;
+    final primary = forward ?? submit;
     return Container(
       margin: EdgeInsets.only(top: MediaQuery.sizeOf(context).width <= 640 ? CamSpace.s6 : CamSpace.s7),
       padding: EdgeInsets.only(top: narrow ? CamSpace.s5 : 28),
       decoration: const BoxDecoration(border: Border(top: BorderSide(color: CamColors.border))),
       child: narrow
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (forward != null) forward,
-              if (forward != null && back != null) const SizedBox(height: CamSpace.s3),
+              if (primary != null) primary,
+              if (primary != null && back != null) const SizedBox(height: CamSpace.s3),
               if (back != null) back,
             ])
           : Row(children: [
               if (back != null) back,
               const Spacer(),
-              if (forward != null) forward,
+              if (primary != null) primary,
             ]),
     );
   }
@@ -1038,15 +1102,757 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
         return _locationSection(eyebrow);
       case 'security':
         return _securitySection(eyebrow);
+      case 'review':
+        return _reviewSection(eyebrow);
       default:
         return RegStepHeader(eyebrow: eyebrow, title: t.t(_stepLabelKeys[step]!));
     }
+  }
+
+  // ── Step 6: the review, Soumettre and the receipt ──
+
+  static const _summarisedSteps = ['entityType', 'respondent', 'entityInfo', 'location', 'security'];
+
+  /// The chosen names, read from the lists when the draft did not keep them.
+  RegNames get _resolvedNames {
+    String find(List<RegPlace> items, String id) {
+      for (final p in items) {
+        if (p.id == id) return p.name;
+      }
+      return '';
+    }
+
+    final branchId = _entityData['branchId'] ?? '';
+    RegBranch? picked;
+    for (final b in _branches) {
+      if (b.id == branchId) picked = b;
+    }
+    return RegNames(
+      regionName: _names.regionName.isNotEmpty ? _names.regionName : find(_regions, _regionId),
+      departmentName: _names.departmentName.isNotEmpty ? _names.departmentName : find(_departments, _departmentId),
+      subdivisionName:
+          _names.subdivisionName.isNotEmpty ? _names.subdivisionName : find(_subdivisions, _subdivisionId),
+      branchName: branchId.isEmpty ? '' : (picked?.name ?? _names.branchName),
+      branchNameEn: branchId.isEmpty ? null : (picked?.nameEn ?? _names.branchNameEn),
+    );
+  }
+
+  /// The one validation pass, run on Soumettre (firstFailure).
+  (int, String, String?)? _firstFailure() {
+    final t = _t;
+    int at(String step) => kRegistrationSteps.indexOf(step);
+    if (_entityType == null) return (at('entityType'), t.t('errorEntityTypeRequired'), null);
+
+    final r = _respondent;
+    for (final (id, v) in [
+      ('reg-first-name', r.firstName),
+      ('reg-last-name', r.lastName),
+      ('reg-function', r.function),
+      if (r.function == kRespondentFunctionOther) ('reg-function-other', r.functionOther),
+      ('reg-email', r.email),
+      ('reg-phone1', r.phone1),
+    ]) {
+      if (v.trim().isEmpty) return (at('respondent'), t.t('errorRequiredFields'), id);
+    }
+    final respondentFormat = _formatFailureFor('respondent');
+    if (respondentFormat != null) return (at('respondent'), respondentFormat.$1, respondentFormat.$2);
+
+    final fields = kEntityConfigs[_entityType]!.fields;
+    for (final f in fields) {
+      if (f.required && isFieldVisible(f, _entityData, fields) && (_entityData[f.key] ?? '').trim().isEmpty) {
+        return (at('entityInfo'), t.t('errorRequiredFields'), 'reg-entity-${f.key}');
+      }
+    }
+    final entityFormat = _formatFailureFor('entityInfo');
+    if (entityFormat != null) return (at('entityInfo'), entityFormat.$1, entityFormat.$2);
+
+    final loc = at('location');
+    if (_regionId.isEmpty) return (loc, t.t('errorSelectRegion'), 'reg-region');
+    if (_departmentId.isEmpty) return (loc, t.t('errorSelectDepartment'), 'reg-department');
+    if (_subdivisionId.isEmpty) {
+      final noList = _formatFailureFor('location');
+      return noList != null ? (loc, noList.$1, noList.$2) : (loc, t.t('errorSelectSubdivision'), 'reg-subdivision');
+    }
+    if (_area.isEmpty) return (loc, t.t('errorSelectArea'), 'reg-area');
+
+    final security = _formatFailureFor('security');
+    if (security != null) return (at('security'), security.$1, security.$2);
+    return null;
+  }
+
+  void _focusLater(String? id) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (id != null) _focus[id]?.requestFocus();
+    });
+  }
+
+  Future<void> _handleSubmitPress() async {
+    setState(() => _submitError = null);
+    final failure = _firstFailure();
+    if (failure != null) {
+      final (index, message, focusId) = failure;
+      setState(() {
+        _flagged = {
+          for (final step in kRegistrationSteps)
+            for (final m in missingFieldsToReport(step, _form, _t.t, (f) => entityFieldLabel(f, _entityData).of(_en)))
+              m.id,
+        };
+        _formatFlagId = focusId;
+        if (focusId != null) _left.add(focusId);
+        _submitError = message;
+        if (index > _reached) _reached = index;
+        _current = index;
+        final f = focusId == null ? null : _entityFieldById(focusId);
+        if (f != null && !f.required) _optionalOpen = true;
+      });
+      _scrollTop();
+      _focusLater(focusId ?? 'reg-entity-type');
+      return;
+    }
+    if (!_certified) {
+      setState(() => _certifyFlagged = true);
+      return;
+    }
+    await _submit();
+  }
+
+  /// Maps the server's validation fields to the controls (react-web aliases).
+  static const _entityNameField = {
+    'enterprise': 'companyName',
+    'cooperative': 'cooperativeName',
+    'ong': 'ngoName',
+    'administration': 'administrationName',
+    'ctd': 'ctdName',
+    'projectProgram': 'projectProgramName',
+    'vocationalTraining': 'centerName',
+  };
+
+  bool _controlExists(String id) {
+    const fixed = {
+      'reg-entity-type', 'reg-first-name', 'reg-last-name', 'reg-function', 'reg-function-other', 'reg-email',
+      'reg-phone1', 'reg-phone2', 'reg-region', 'reg-department', 'reg-subdivision', 'reg-area', 'reg-password',
+      'reg-confirm-password',
+    };
+    return fixed.contains(id) || _entityFieldById(id) != null;
+  }
+
+  String _stepOfControl(String id) {
+    if (id == 'reg-entity-type') return 'entityType';
+    if (id.startsWith('reg-entity-')) return 'entityInfo';
+    if (const ['reg-region', 'reg-department', 'reg-subdivision', 'reg-area'].contains(id)) return 'location';
+    if (id == 'reg-password') return 'security';
+    return 'respondent';
+  }
+
+  Future<void> _submit() async {
+    final t = _t;
+    final type = _entityType;
+    if (type == null) {
+      setState(() => _submitError = t.t('errorEntityTypeMissing'));
+      return;
+    }
+    final names = _resolvedNames;
+    if (names.regionName.isEmpty || names.departmentName.isEmpty || names.subdivisionName.isEmpty) {
+      setState(() => _submitError = t.t('errorLocationNamesMissing'));
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _submitError = null;
+      _serverFieldErrors = {};
+    });
+
+    // Hidden dependent fields never reach the payload.
+    final v = visibleEntityDataForType(_entityData, type);
+    final r = _respondent;
+    final companyName = resolveCompanyName(v, '${r.firstName} ${r.lastName}');
+    String? phone(String? raw) => raw == null || raw.isEmpty ? raw : normalizeCameroonPhone(raw);
+    final payload = <String, Object?>{
+      'clientRequestId': _newClientRequestId(),
+      'email': r.email.trim(),
+      'password': _password,
+      'firstName': r.firstName.trim(),
+      'lastName': r.lastName.trim(),
+      'role': 'COMPANY',
+      'region': names.regionName,
+      'department': names.departmentName,
+      'subdivision': names.subdivisionName,
+      'regionId': _regionId.isEmpty ? null : _regionId,
+      'departmentId': _departmentId.isEmpty ? null : _departmentId,
+      'subdivisionId': _subdivisionId.isEmpty ? null : _subdivisionId,
+      'area': _area,
+      'entityType': entityApiValue(type),
+      'companyName': companyName,
+      'taxNumber': v['taxNumber'],
+      'mainActivity': resolveMainActivity(v, type),
+      'address': resolveAddress(v),
+      'parentCompany': v['parentCompany'],
+      'secondaryActivity': v['secondaryActivity'],
+      'cnpsNumber': v['cnpsNumber'],
+      'socialCapital': (v['socialCapital'] ?? '').isEmpty ? null : num.tryParse(v['socialCapital']!),
+      'legalStatus': v['legalStatus'],
+      'cooperativeType': v['cooperativeType'],
+      'yearOfCreation': v['yearOfCreation'],
+      'ctdType': v['ctdType'],
+      'projectNature': v['projectNature'],
+      'mainMission': v['mainMission'],
+      'registrationNumber': v['registrationNumber'],
+      // The branch twice: its id (sectorId) and its French name (branch).
+      'branch': (v['branchId'] ?? '').isNotEmpty && names.branchName.isNotEmpty ? names.branchName : null,
+      'poBox': v['poBox'],
+      'phone': phone(v['phone']),
+      'phone2': phone(v['phone2']),
+      'sigle': v['sigle'],
+      'cfpType': v['cfpType'],
+      'educationSystem': v['educationSystem'],
+      'functionalStatus': v['functionalStatus'],
+      'authorizationStatus': v['authorizationStatus'],
+      'authorizationYear': v['authorizationYear'],
+      'authorizationOrderNumber': v['authorizationOrderNumber'],
+      'authorizationOrderDate': v['authorizationOrderDate'],
+      'nonFunctionalReason': v['nonFunctionalReason'],
+      'nonFunctionalReasonOther': v['nonFunctionalReasonOther'],
+      'promoterName': v['promoterName'],
+      'promoterSex': v['promoterSex'],
+      'promoterPhone1': phone(v['promoterPhone1']),
+      'promoterPhone2': phone(v['promoterPhone2']),
+      'sectorId': (v['branchId'] ?? '').isEmpty ? null : v['branchId'],
+      'respondentFunction': r.function == kRespondentFunctionOther ? r.functionOther.trim() : r.function,
+      'respondentPhone': normalizeCameroonPhone(r.phone1),
+      'respondentPhone2': r.phone2.isEmpty ? null : normalizeCameroonPhone(r.phone2),
+    }..removeWhere((_, value) => value == null);
+
+    try {
+      final response = await ref.read(apiClientProvider).dio.post('/auth/register-company', data: payload);
+      final data = response.data is Map ? response.data as Map : const {};
+      final company = data['company'] is Map ? data['company'] as Map : const {};
+      final user = data['user'] is Map ? data['user'] as Map : const {};
+      await clearStoredDraft();
+      if (!mounted) return;
+      setState(() {
+        _result = _RegResult(
+          company['establishmentId'] as String?,
+          (company['name'] as String?) ?? companyName,
+          user['status'] == 'ACTIVE',
+          DateTime.now(),
+        );
+      });
+      _scrollTop();
+    } on DioException catch (e) {
+      if (!mounted) return;
+      final status = e.response?.statusCode;
+      final body = e.response?.data;
+      final code = body is Map ? body['code'] : null;
+      setState(() {
+        if (status == 400 && code == 'VALIDATION_FAILED') {
+          final aliases = {
+            'entityType': 'reg-entity-type',
+            'companyName': 'reg-entity-${_entityNameField[type] ?? 'companyName'}',
+            'address': type == 'cooperative' ? 'reg-entity-cooperativeHeadOffice' : 'reg-entity-address',
+            'firstName': 'reg-first-name',
+            'lastName': 'reg-last-name',
+            'respondentFirstName': 'reg-first-name',
+            'respondentLastName': 'reg-last-name',
+            'respondentFunction': 'reg-function',
+            'respondentPhone': 'reg-phone1',
+            'respondentPhone2': 'reg-phone2',
+            'phone': 'reg-entity-phone',
+            'phone2': 'reg-entity-phone2',
+            'promoterPhone1': 'reg-entity-promoterPhone1',
+            'promoterPhone2': 'reg-entity-promoterPhone2',
+            'region': 'reg-region',
+            'regionId': 'reg-region',
+            'department': 'reg-department',
+            'departmentId': 'reg-department',
+            'subdivision': 'reg-subdivision',
+            'subdivisionId': 'reg-subdivision',
+            'area': 'reg-area',
+            'email': 'reg-email',
+            'password': 'reg-password',
+          };
+          final errors = <String, String>{};
+          final fields = body is Map && body['fields'] is List ? body['fields'] as List : const [];
+          for (final field in fields.whereType<Map>()) {
+            final property = field['property'];
+            final constraints = field['constraints'];
+            if (property is! String || constraints is! List) continue;
+            final id = [aliases[property], 'reg-entity-$property', 'reg-$property']
+                .whereType<String>()
+                .firstWhere(_controlExists, orElse: () => '');
+            if (id.isEmpty) continue;
+            final lower = constraints.map((c) => '$c'.toLowerCase()).toList();
+            final isRequired = lower.contains('isdefined') || lower.contains('isnotempty');
+            errors[id] = property.toLowerCase().contains('phone')
+                ? t.t(isRequired ? 'errorPhoneRequired' : 'errorPhoneFormat')
+                : property == 'email'
+                    ? t.t('errorEmailFormat')
+                    : property == 'password'
+                        ? t.t('errorPasswordRequired')
+                        : isRequired
+                            ? t.t(_isChoice(id) ? 'missingChoiceError' : 'missingEntryError')
+                            : t.t('serverFieldInvalid');
+          }
+          _serverFieldErrors = errors;
+          _submitError = t.t('serverValidationSummary');
+          if (errors.isNotEmpty) {
+            final first = errors.keys.first;
+            _current = kRegistrationSteps.indexOf(_stepOfControl(first));
+            _focusLater(first);
+          }
+        } else if (status == 409 && code == 'EMAIL_EXISTS') {
+          _emailAvailable = false;
+          _submitError = null;
+          _current = kRegistrationSteps.indexOf('respondent');
+          _focusLater('reg-email');
+        } else if (status != null && status >= 400 && status < 500) {
+          final message = body is Map ? body['message'] : null;
+          _submitError = message is String
+              ? message
+              : message is List
+                  ? message.join(' ')
+                  : t.t('submitConnectionError');
+        } else {
+          _submitError = t.t('submitConnectionError');
+        }
+      });
+      _scrollTop();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _submitError = t.t('submitConnectionError'));
+        _scrollTop();
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Widget _reviewSection(String eyebrow) {
+    final t = _t;
+    final form = _form;
+    final names = _resolvedNames;
+    final stacked = MediaQuery.sizeOf(context).width <= 480;
+    const border = BorderSide(color: CamColors.border);
+    final blocks = <Widget>[];
+    for (final step in _summarisedSteps) {
+      final rows = summaryRows(step, form, names, t.t, _en);
+      if (rows.isEmpty) continue;
+      final index = kRegistrationSteps.indexOf(step);
+      final name = _stepName(index);
+      blocks.add(Container(
+        margin: EdgeInsets.only(top: blocks.isEmpty ? 0 : CamSpace.s5),
+        padding: const EdgeInsets.symmetric(vertical: CamSpace.s2, horizontal: CamSpace.s3),
+        decoration: const BoxDecoration(
+          color: CamColors.surface,
+          border: Border(top: border, right: border, left: BorderSide(color: CamColors.green, width: 3)),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text('${index + 1}. $name',
+                  style: CamType.style(size: CamType.sizeBase, weight: FontWeight.w700)),
+            ),
+          ),
+          const SizedBox(width: CamSpace.s3),
+          Semantics(
+            button: true,
+            label: '${t.t('editSectionButton')} — $name',
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: () => _goTo(index),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: CamSpace.s1),
+                child: Text(t.t('editSectionButton'),
+                    style: CamType.style(
+                        size: CamType.sizeSm,
+                        weight: FontWeight.w600,
+                        color: CamColors.greenDark,
+                        decoration: TextDecoration.underline)),
+              ),
+            ),
+          ),
+        ]),
+      ));
+      final labelStyle = CamType.style(size: CamType.sizeSm, weight: FontWeight.w600, height: CamType.lineUi);
+      final valueStyle = CamType.style(size: CamType.sizeSm, height: CamType.lineUi);
+      const pad = EdgeInsets.symmetric(vertical: CamSpace.s2, horizontal: CamSpace.s3);
+      blocks.add(Container(
+        decoration: BoxDecoration(color: CamColors.surface, border: Border.all(color: CamColors.border)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < rows.length; i++)
+            Container(
+              decoration: BoxDecoration(border: i == 0 ? null : const Border(top: border)),
+              child: stacked
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Container(
+                        color: CamColors.surfaceSubtle,
+                        padding: pad,
+                        child: Text(rows[i].label, style: labelStyle),
+                      ),
+                      Container(
+                        decoration: const BoxDecoration(border: Border(top: border)),
+                        padding: pad,
+                        child: Text(rows[i].value, style: valueStyle),
+                      ),
+                    ])
+                  : IntrinsicHeight(
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Expanded(
+                          flex: 40,
+                          child: Container(
+                            color: CamColors.surfaceSubtle,
+                            padding: pad,
+                            child: Text(rows[i].label, style: labelStyle),
+                          ),
+                        ),
+                        const VerticalDivider(width: 1, thickness: 1, color: CamColors.border),
+                        Expanded(flex: 60, child: Padding(padding: pad, child: Text(rows[i].value, style: valueStyle))),
+                      ]),
+                    ),
+            ),
+        ]),
+      ));
+    }
+
+    final showCertifyError = _certifyFlagged && !_certified;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      RegStepHeader(eyebrow: eyebrow, title: t.t('reviewTitle'), subtitle: t.t('reviewSubtitle')),
+      Padding(
+        padding: const EdgeInsets.only(top: CamSpace.s3),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks),
+      ),
+      // The wait, repeated where the respondent certifies and sends.
+      Container(
+        margin: const EdgeInsets.only(top: CamSpace.s5),
+        padding: const EdgeInsets.fromLTRB(CamSpace.s3, CamSpace.s1, 0, CamSpace.s1),
+        decoration: const BoxDecoration(border: Border(left: BorderSide(color: CamColors.border, width: 4))),
+        child: Text(t.t('approvalWaitNotice'),
+            style: CamType.style(size: CamType.sizeSm, height: CamType.lineCopy)),
+      ),
+      // The certification, made once by ticking the box.
+      Padding(
+        padding: const EdgeInsets.only(top: CamSpace.s5, bottom: CamSpace.s4),
+        child: InkWell(
+          onTap: () => setState(() => _certified = !_certified),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(
+              width: CamSpace.choiceSize,
+              height: CamSpace.choiceSize + 4,
+              child: Checkbox(
+                value: _certified,
+                activeColor: CamColors.green,
+                side: BorderSide(color: showCertifyError ? CamColors.error : CamColors.slate600, width: 1.5),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                onChanged: (v) => setState(() => _certified = v ?? false),
+              ),
+            ),
+            const SizedBox(width: CamSpace.s3),
+            Expanded(
+              child: Text(t.t('certifyLabel'),
+                  style: CamType.style(size: CamType.sizeBase, height: CamType.lineCopy)),
+            ),
+          ]),
+        ),
+      ),
+      if (showCertifyError)
+        Padding(
+          padding: const EdgeInsets.only(left: CamSpace.choiceSize + CamSpace.s3),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(t.t('certifyRequiredError'),
+                style: CamType.style(size: 13, weight: FontWeight.w600, color: CamColors.error)),
+          ),
+        ),
+    ]);
+  }
+
+  String _dateTimeLabel(DateTime d) {
+    final lang = _en ? 'en' : 'fr';
+    final date = DateFormat.yMMMMd(lang).format(d);
+    final time = _en ? DateFormat.jm('en').format(d) : DateFormat.Hm('fr').format(d);
+    return _en ? '$date at $time' : '$date à $time';
+  }
+
+  /// « Imprimer cette page »: the receipt as a printable document.
+  Future<void> _printReceipt(_RegResult result) async {
+    final t = _t;
+    final r = _respondent;
+    final config = kEntityConfigs[_entityType];
+    final rows = <(String, String)>[
+      (t.t('receiptCompanyLabel'), '${result.companyName}${config == null ? '' : ' — ${config.title.of(_en)}'}'),
+      (t.t('receiptRespondentLabel'), '${r.firstName} ${r.lastName}\n${r.email}'),
+      (t.t('receiptDateLabel'), _dateTimeLabel(result.registeredAt)),
+      (t.t('receiptStatusLabel'), result.active ? t.t('receiptStatusActive') : t.t('receiptStatusPending')),
+    ];
+    final title = result.active ? t.t('successTitle') : t.t('pendingTitle');
+    final doc = pw.Document();
+    doc.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+        pw.Container(
+          color: const PdfColor.fromInt(0xFF00766C),
+          padding: const pw.EdgeInsets.all(24),
+          child: pw.Column(children: [
+            pw.Text(title, style: pw.TextStyle(fontSize: 22, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
+            if (result.establishmentId != null) ...[
+              pw.SizedBox(height: 12),
+              pw.Text(t.t('receiptEstablishmentIdLabel'), style: const pw.TextStyle(color: PdfColors.white)),
+              pw.SizedBox(height: 4),
+              pw.Text(result.establishmentId!,
+                  style: pw.TextStyle(fontSize: 26, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
+            ],
+          ]),
+        ),
+        pw.SizedBox(height: 20),
+        pw.Table(
+          border: pw.TableBorder.all(color: PdfColors.grey400),
+          columnWidths: const {0: pw.FixedColumnWidth(150), 1: pw.FlexColumnWidth()},
+          children: [
+            for (final (l, v) in rows)
+              pw.TableRow(children: [
+                pw.Container(
+                    color: PdfColors.grey100,
+                    padding: const pw.EdgeInsets.all(8),
+                    child: pw.Text(l, style: pw.TextStyle(fontWeight: pw.FontWeight.bold))),
+                pw.Padding(padding: const pw.EdgeInsets.all(8), child: pw.Text(v)),
+              ]),
+          ],
+        ),
+        pw.SizedBox(height: 20),
+        pw.Text(t.t('receiptNextTitle'), style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 6),
+        pw.Text(result.active
+            ? t.t('receiptActiveAttestationNote')
+            : t.t('receiptPendingNote', {'email': r.email.trim()})),
+        pw.Spacer(),
+        pw.Text(t.t('receiptPrintFooter', {'date': _dateTimeLabel(DateTime.now())}),
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+      ]),
+    ));
+    await Printing.layoutPdf(onLayout: (_) async => doc.save(), name: 'CAMLEAP-${result.establishmentId ?? 'inscription'}');
+  }
+
+  /// The confirmation page (react-web `if (result)`).
+  Widget _receipt(_RegResult result) {
+    final t = _t;
+    final r = _respondent;
+    final narrow = MediaQuery.sizeOf(context).width <= 480;
+    final config = kEntityConfigs[_entityType];
+    final id = result.establishmentId;
+    final linkStyle = CamType.style(
+        size: CamType.sizeBase, color: CamColors.greenDark, decoration: TextDecoration.underline);
+
+    Widget row(String label, Widget value, bool last) {
+      final dt = Container(
+        color: CamColors.surfaceSubtle,
+        padding: const EdgeInsets.all(CamSpace.s3),
+        child: Text(label, style: CamType.style(size: CamType.sizeBase, weight: FontWeight.w600)),
+      );
+      final dd = Padding(padding: const EdgeInsets.all(CamSpace.s3), child: value);
+      return Container(
+        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: CamColors.border))),
+        child: narrow
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                dt,
+                const Divider(height: 1, thickness: 1, color: CamColors.border),
+                dd,
+              ])
+            : IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  SizedBox(width: 176, child: dt),
+                  const VerticalDivider(width: 1, thickness: 1, color: CamColors.border),
+                  Expanded(child: dd),
+                ]),
+              ),
+      );
+    }
+
+    final valueStyle = CamType.style(size: CamType.sizeBase);
+    final mutedStyle = CamType.style(size: CamType.sizeBase, color: CamColors.textMuted);
+    final follow = FilledButton(
+      onPressed: () => widget.onNavigate('/login'),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(vertical: CamSpace.s3, horizontal: CamSpace.s5),
+        backgroundColor: CamColors.green,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      ),
+      child: Text(result.active ? t.t('signInLink') : t.t('receiptFollowButton'),
+          style: CamType.style(size: 16, weight: FontWeight.w700, color: CamColors.surface)),
+    );
+
+    return Scaffold(
+      backgroundColor: CamColors.surface,
+      body: CustomScrollView(controller: _scroll, slivers: [
+        SliverToBoxAdapter(child: AppMasthead(onHomeTap: () => widget.onNavigate('/login'))),
+        SliverToBoxAdapter(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(CamSpace.s4, CamSpace.s6, CamSpace.s4, CamSpace.s6),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // One solid panel: the title and the ID, the value to keep.
+                  Container(
+                    color: CamColors.green,
+                    padding: narrow
+                        ? const EdgeInsets.symmetric(vertical: CamSpace.s5, horizontal: CamSpace.s4)
+                        : const EdgeInsets.symmetric(vertical: CamSpace.s6, horizontal: CamSpace.s5),
+                    child: Column(children: [
+                      Semantics(
+                        header: true,
+                        child: Text(result.active ? t.t('successTitle') : t.t('pendingTitle'),
+                            textAlign: TextAlign.center,
+                            style: CamType.style(
+                                size: narrow ? 20 : 24,
+                                weight: FontWeight.w600,
+                                height: CamType.lineTitle,
+                                color: CamColors.surface)),
+                      ),
+                      if (id != null) ...[
+                        const SizedBox(height: CamSpace.s4),
+                        Text(t.t('receiptEstablishmentIdLabel'),
+                            textAlign: TextAlign.center,
+                            style: CamType.style(size: CamType.sizeBase, color: CamColors.primaryTint)),
+                        const SizedBox(height: CamSpace.s1),
+                        SelectableText(id,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: narrow ? 20 : 30,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: (narrow ? 20 : 30) * 0.06,
+                                height: 1.2,
+                                color: CamColors.surface)),
+                      ],
+                    ]),
+                  ),
+                  if (id != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: CamSpace.s3),
+                      child: Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: '${t.t('receiptKeepIdNote')} '),
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.baseline,
+                            baseline: TextBaseline.alphabetic,
+                            child: InkWell(
+                              onTap: () async {
+                                await Clipboard.setData(ClipboardData(text: id));
+                                if (!mounted) return;
+                                setState(() => _idCopied = true);
+                                Timer(const Duration(seconds: 3), () {
+                                  if (mounted) setState(() => _idCopied = false);
+                                });
+                              },
+                              child: Text(_idCopied ? t.t('receiptIdCopied') : t.t('receiptCopyId'),
+                                  style: linkStyle),
+                            ),
+                          ),
+                        ]),
+                        style: CamType.style(
+                            size: CamType.sizeBase, height: CamType.lineCopy, color: CamColors.textMuted),
+                      ),
+                    ),
+                  const SizedBox(height: CamSpace.s6),
+                  Container(
+                    decoration: BoxDecoration(border: Border.all(color: CamColors.border)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      row(
+                          t.t('receiptCompanyLabel'),
+                          Text.rich(TextSpan(children: [
+                            TextSpan(text: result.companyName),
+                            if (config != null)
+                              TextSpan(text: ' — ${config.title.of(_en)}', style: mutedStyle),
+                          ]), style: valueStyle),
+                          false),
+                      row(
+                          t.t('receiptRespondentLabel'),
+                          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('${r.firstName} ${r.lastName}', style: valueStyle),
+                            Text(r.email, style: mutedStyle),
+                          ]),
+                          false),
+                      row(t.t('receiptDateLabel'), Text(_dateTimeLabel(result.registeredAt), style: valueStyle),
+                          false),
+                      row(
+                          t.t('receiptStatusLabel'),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 2, horizontal: CamSpace.s2),
+                              color: result.active ? CamColors.primaryTint : const Color(0xFFFEF3C7),
+                              child: Text(
+                                  result.active ? t.t('receiptStatusActive') : t.t('receiptStatusPending'),
+                                  style: CamType.style(
+                                      size: CamType.sizeSm,
+                                      weight: FontWeight.w500,
+                                      color: result.active ? CamColors.greenDark : CamColors.amberText)),
+                            ),
+                          ),
+                          true),
+                    ]),
+                  ),
+                  const SizedBox(height: CamSpace.s6),
+                  Semantics(
+                    header: true,
+                    child: Text(t.t('receiptNextTitle'),
+                        style: CamType.style(size: CamType.sizeLg, weight: FontWeight.w600)),
+                  ),
+                  const SizedBox(height: CamSpace.s2),
+                  Text(
+                      result.active
+                          ? t.t('receiptActiveAttestationNote')
+                          : t.t('receiptPendingNote', {'email': r.email.trim()}),
+                      style: CamType.style(size: CamType.sizeBase, height: CamType.lineCopy)),
+                  const SizedBox(height: CamSpace.s5),
+                  // The one way forward, and a printed copy.
+                  Wrap(
+                    spacing: CamSpace.s5,
+                    runSpacing: CamSpace.s3,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (narrow) SizedBox(width: double.infinity, child: follow) else follow,
+                      InkWell(
+                        onTap: () => _printReceipt(result),
+                        child: Text(t.t('receiptPrint'), style: linkStyle),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    margin: const EdgeInsets.only(top: CamSpace.s7),
+                    padding: const EdgeInsets.only(top: CamSpace.s4),
+                    decoration: const BoxDecoration(border: Border(top: BorderSide(color: CamColors.border))),
+                    child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      Text("${_en ? 'Need help?' : "Besoin d'aide ?"} ",
+                          style: CamType.style(size: CamType.sizeSm, color: CamColors.textMuted)),
+                      InkWell(
+                        onTap: () => launchUrl(Uri.parse('https://wa.me/237651965905'),
+                            mode: LaunchMode.externalApplication),
+                        child: Text('WhatsApp +237 6 51 96 59 05',
+                            style: CamType.style(
+                                size: CamType.sizeSm,
+                                color: CamColors.greenDark,
+                                decoration: TextDecoration.underline)),
+                      ),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
   }
 
   // ── Step 5: the password (renderSection "security") ──
 
   void _setPasswords({String? password, String? confirm}) {
     setState(() {
+      _edited(password != null ? 'reg-password' : 'reg-confirm-password');
       if (password != null) _password = password;
       if (confirm != null) _confirmPassword = confirm;
       _flagged = _flagged.where((id) => !_filledNow(id)).toSet();
@@ -1252,6 +2058,8 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
   }
 
   void _afterLocationChange() {
+    _submitError = null;
+    _serverFieldErrors.removeWhere((k, _) => const ['reg-region', 'reg-department', 'reg-subdivision', 'reg-area'].contains(k));
     _flagged = _flagged.where((id) => !_filledNow(id)).toSet();
   }
 

@@ -1,5 +1,5 @@
 // The registration wizard ported from react-web /register
-// (design/homepage-redesign): the frame and steps 1–5 at phone width.
+// (design/homepage-redesign): the frame and all six steps at phone width.
 // Captured into test/goldens/register/.
 import 'dart:io';
 
@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'package:dsmo_app/l10n/generated/app_localizations.dart';
-import 'package:dsmo_app/screens/register2/register_rules.dart' show RegForm;
+import 'package:dsmo_app/screens/register2/register_rules.dart' show RegForm, RegRespondent;
 import 'package:dsmo_app/screens/register2/register_summary.dart'
     show RegNames, RegisterDraft, clearStoredDraft, saveStoredDraft;
 import 'package:dsmo_app/screens/register2/register_wizard_screen.dart';
@@ -196,6 +196,58 @@ void main() {
     expect(find.text('✓ Les mots de passe correspondent'), findsOneWidget);
     expect(find.textContaining('Très fort'), findsOneWidget);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/register/step5_fr.png'));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('step 6: the review, and Soumettre asks for the certification', (tester) async {
+    // Every answer but the password, which a draft never keeps.
+    await saveStoredDraft(const RegisterDraft(
+      5,
+      RegForm(
+        entityType: 'enterprise',
+        respondent: RegRespondent(
+          firstName: 'Awa',
+          lastName: 'Ngono',
+          function: 'Directeur Général',
+          email: 'contact@exemple.cm',
+          phone1: '655000000',
+        ),
+        entityData: {
+          'companyName': 'Exemple SARL',
+          'legalStatus': 'SARL',
+          'taxNumber': 'M000000000000A',
+          'cnpsNumber': '000-0000000-000-0',
+          'mainActivity': 'Commerce de détail',
+          'activitySector': 'Tertiaire/ Tertiary',
+          'branchId': 'ec1b554a-91a5-4413-9566-ced775a7a8bd',
+          'address': 'Rue de la Joie, Akwa',
+          'phone': '677000000',
+        },
+        regionId: '20a54ba4-1ef5-467e-924f-02d09af36f78',
+        departmentId: '34d54bc4-a967-46f4-b284-014738f71a61',
+        subdivisionId: '9bf2bd55-b42f-43c8-82f0-2a54fd070246',
+        area: 'Urbain',
+      ),
+      RegNames(regionName: 'Littoral', departmentName: 'Wouri', subdivisionName: 'Douala 1',
+          branchName: 'Commerce de gros et de détail'),
+    ));
+    await _pump(tester, size: const Size(360, 3200));
+    expect(find.text('ÉTAPE 5 SUR 6'), findsOneWidget);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Example-test9!');
+    await tester.enterText(fields.at(1), 'Example-test9!');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuer vers Récapitulatif →'));
+    await tester.pumpAndSettle();
+    expect(find.text('ÉTAPE 6 SUR 6'), findsOneWidget);
+    expect(find.text('Exemple SARL'), findsOneWidget);
+    expect(find.text('Douala 1'), findsOneWidget);
+    expect(find.text('Modifier'), findsNWidgets(5));
+
+    await tester.tap(find.text('Soumettre'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cochez cette case pour soumettre votre inscription.'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/register/step6_fr.png'));
     await tester.pump(const Duration(seconds: 1));
   });
 }
