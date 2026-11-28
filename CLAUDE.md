@@ -299,6 +299,14 @@ decision, 2026-11-06). « Unnecessary cards » still rules out decorative boxes
 there, and every card on respondent screens (forms, wizards, Mon espace, the
 public portal). §9's rule on radio and checkbox options applies everywhere.
 
+Phones are the third exception (owner's decision, 2026-11-28): « no cards »
+was meant for tables, above all on desktop. Below 600px the respondent
+screens use cards (`CamHomeSection` and `CamCardList` in
+`lib/ui/cam/cam_home_widgets.dart`): white, 1px border, 12px radius on the
+grey page ground, the campaign card with the tricolour on top; and the
+phone has a bottom tab bar in place of the menu. Wider screens and every
+statistical table stay flat as above.
+
 ---
 
 # 9. FORM CONTROL RULES
