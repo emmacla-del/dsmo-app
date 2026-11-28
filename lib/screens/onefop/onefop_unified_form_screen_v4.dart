@@ -57,6 +57,7 @@ import 'onefop_table_engine.dart';
 import 'excel/onefop_excel_shell.dart';
 import 'simple_mode_shell.dart';
 import 'wizard/vt_wizard_shell.dart';
+import 'modern_jobs/modern_jobs_shell.dart';
 import 'wizard/vt_wizard_fields.dart' show vtWizardBuildField;
 import 'widgets/sovereign_masthead.dart';
 import 'widgets/gds_task_list.dart';
@@ -332,6 +333,14 @@ class _State extends State<OnefopUnifiedFormScreenV4> {
             ref.read(onefopModeProvider.notifier).setMode(m);
           }
         }
+        // The Modern Jobs wizard (react-web ModernJobsWizard) carries its own
+        // masthead, rail and bar, on a phone as on a wide screen. A phone has
+        // no mode menu: there it is the questionnaire of the seven non-VT
+        // entity types, as on the site (forceSimpleMode keeps the old one).
+        final modernJobs = _isModernJobsWizard(mode) ||
+            (!desktop &&
+                !widget.forceSimpleMode &&
+                widget.entityType != EntityType.vocationalTraining);
 
         // Both desktop modes now carry their own single title bar
         // (OnefopShellTitleBar — title, save status, mode switch, drafts,
@@ -366,7 +375,7 @@ class _State extends State<OnefopUnifiedFormScreenV4> {
             onSaveNow: () async => _ctrl.flushPendingSave(),
             onDelete: (draft) => _deleteDraft(draft.key),
           ),
-          appBar: desktop
+          appBar: desktop || modernJobs
               ? null
               : OnefopAppBar(
                   title: title,
@@ -379,7 +388,7 @@ class _State extends State<OnefopUnifiedFormScreenV4> {
                 ),
           body: Column(
             children: [
-              if (desktop)
+              if (desktop && !modernJobs)
                 SovereignMasthead(
                   metadata: widget.initialData,
                   entityTypeName: entityTypeString(widget.entityType),
@@ -394,9 +403,11 @@ class _State extends State<OnefopUnifiedFormScreenV4> {
                 ),
               if (widget.periodCheckedOffline) _offlinePeriodBanner(),
               Expanded(
-                child: desktop
-                    ? _desktopLayout(mode, onModeChanged)
-                    : _mobileLayout(),
+                child: modernJobs
+                    ? _modernJobsShell(mode, onModeChanged, desktop: desktop)
+                    : desktop
+                        ? _desktopLayout(mode, onModeChanged)
+                        : _mobileLayout(),
               ),
             ],
           ),
@@ -445,10 +456,73 @@ class _State extends State<OnefopUnifiedFormScreenV4> {
   // before this mode existed. Shared by build() (to coerce the raw,
   // device-global onefopModeProvider value before it's displayed) and
   // _desktopLayout (to build the dropdown's option list).
-  List<OnefopViewMode> get _availableModes =>
-      widget.entityType == EntityType.vocationalTraining
-          ? OnefopViewMode.values
-          : const [OnefopViewMode.simple, OnefopViewMode.spreadsheet];
+  // The seven other entity types offer the Modern Jobs wizard (react-web
+  // ModernJobsWizard) under the same Wizard value — see _modernJobsShell.
+  List<OnefopViewMode> get _availableModes => OnefopViewMode.values;
+
+  bool _isModernJobsWizard(OnefopViewMode mode) =>
+      mode == OnefopViewMode.wizard &&
+      widget.entityType != EntityType.vocationalTraining;
+
+  /// react-web's entityType names, which the wizard's wording keys on.
+  String get _reactEntityType => switch (widget.entityType) {
+        EntityType.enterprise => 'enterprise',
+        EntityType.cooperative => 'cooperative',
+        EntityType.ctd => 'ctd',
+        EntityType.ong => 'ong',
+        EntityType.administration => 'administration',
+        EntityType.projectProgram => 'projectProgram',
+        EntityType.vocationalTraining => 'vocationalTraining',
+      };
+
+  Widget _modernJobsShell(
+      OnefopViewMode mode, void Function(OnefopViewMode) onModeChanged,
+      {required bool desktop}) {
+    final meta = widget.initialData;
+    return ModernJobsShell(
+      ctrl: _ctrl,
+      entityTypeName: _reactEntityType,
+      establishmentName: (meta['__meta_establishment_name'] ??
+              meta['name'] ??
+              meta['enterpriseName'] ??
+              _ctrl.data['S1Q02'] ??
+              _ctrl.data['S0Q01'])
+          ?.toString(),
+      establishmentId: (widget.establishmentId ?? meta['__meta_establishment_id'])?.toString(),
+      quarterCode: widget.quarterCode ?? meta['__meta_quarter_code'] as String?,
+      buildUnits: _unitsFor,
+      buildField: _buildField,
+      guidedHandleFor: _guidedHandle,
+      quizApplies: _quizSlotPage() != null,
+      quizComplete: () =>
+          _isProjectProgram ? isPpQuizComplete(_ctrl) : isEmployerQuizComplete(_ctrl),
+      buildQuiz: (onComplete, onBack) => _isProjectProgram
+          ? ProjectProgramScopeQuiz(
+              key: const ValueKey('project_program_scope_quiz'),
+              ctrl: _ctrl,
+              onComplete: onComplete,
+              onBack: onBack,
+            )
+          : EmployerScopeQuiz(
+              key: const ValueKey('employer_scope_quiz'),
+              ctrl: _ctrl,
+              onComplete: onComplete,
+              onBack: onBack,
+            ),
+      onPreviewSubmit: _previewSubmit,
+      onExit: widget.onCancel,
+      onRetrySave: _ctrl.saveNow,
+      // While the wizard is offered beside Simple and Tableur, the choice
+      // stays reachable on a wide screen.
+      modeSwitch: desktop && !widget.forceSimpleMode
+          ? OnefopModeDropdown(
+              mode: mode,
+              onChanged: onModeChanged,
+              availableModes: _availableModes,
+            )
+          : null,
+    );
+  }
 
   Widget _desktopLayout(
       OnefopViewMode mode, void Function(OnefopViewMode) onModeChanged) {
@@ -736,10 +810,10 @@ class _State extends State<OnefopUnifiedFormScreenV4> {
   // One table/question-group at a time, mirroring the desktop excel
   // shell's ExcelSectionBody — see onefop_section_units.dart for the
   // shared unit model + advance/retreat/scroll-into-view logic.
-  Widget _sectionUnitBody(SectionSchema sec) {
+  List<SectionUnit> _unitsFor(SectionSchema sec) {
     final locale = context.loc;
     final quizGoverned = _quizSlotPage() != null;
-    final units = buildTableGroupUnits(
+    return buildTableGroupUnits(
       _ctrl,
       sec,
       locale,
@@ -764,6 +838,11 @@ class _State extends State<OnefopUnifiedFormScreenV4> {
           : null,
       hideStatusFields: quizGoverned,
     );
+  }
+
+  Widget _sectionUnitBody(SectionSchema sec) {
+    final quizGoverned = _quizSlotPage() != null;
+    final units = _unitsFor(sec);
     if (units.isEmpty) {
       // Every table of this section recorded as nothing to report by the
       // quiz: the section has nothing to show but its Précédent / Suivant.

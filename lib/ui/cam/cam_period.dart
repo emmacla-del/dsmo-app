@@ -42,6 +42,27 @@ String referencePeriodLabel(String? code, bool en) {
   return en ? 'Year ${p.year}' : 'Année ${p.year}';
 }
 
+/// « pour le 4e trimestre 2026 » / "for the 4th quarter of 2026": the period
+/// inside a sentence (react-web referencePeriodPhrases().forPeriod), or null
+/// for an unknown code, so the caller falls back to general wording.
+String? referencePeriodForPhrase(String? code, bool en) {
+  final p = _parsePeriod(code);
+  if (p == null) return null;
+  if (en) {
+    final noun = p.kind == 'quarter'
+        ? 'the ${_ordinalEn[p.n - 1]} quarter of ${p.year}'
+        : p.kind == 'semester'
+            ? 'the ${_ordinalEn[p.n - 1]} half of ${p.year}'
+            : 'the year ${p.year}';
+    return 'for $noun';
+  }
+  if (p.kind == 'annual') return "pour l'année ${p.year}";
+  final noun = p.kind == 'quarter'
+      ? '${_quarterFr[p.n - 1]} trimestre ${p.year}'
+      : '${_semesterFr[p.n - 1]} semestre ${p.year}';
+  return 'pour le $noun';
+}
+
 /// « Campagne du 4e trimestre 2026 » (react-web referencePeriodPhrases.campaign).
 String? _campaignOf(String? code, bool en) {
   final p = _parsePeriod(code);
