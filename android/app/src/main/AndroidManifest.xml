@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app talks to the CAMLEAP server (api_client.dart). Without this
+         a release build has no network at all; debug builds only worked
+         because src/debug/AndroidManifest.xml adds it for flutter run. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application
         android:label="CAMLEAP"
         android:name="${applicationName}"
