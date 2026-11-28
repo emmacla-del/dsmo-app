@@ -19,7 +19,7 @@ import 'screens/change_password_screen.dart';
 import 'screens/forgot_password_screen.dart';
 import 'screens/login_portal_screen.dart';
 import 'screens/registration_status_screen.dart';
-import 'screens/register_screen.dart';
+import 'screens/register2/register_wizard_screen.dart';
 import 'screens/reset_password_screen.dart';
 import 'screens/verify_email_screen.dart';
 import 'screens/home_screen.dart';
@@ -50,7 +50,8 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: '/register',
       name: 'register',
-      builder: (context, state) => const RegisterScreen(),
+      // The wizard ported from react-web /register (design/homepage-redesign).
+      builder: (context, state) => RegisterWizardScreen(onNavigate: context.go),
     ),
     GoRoute(
       path: '/change-password',
