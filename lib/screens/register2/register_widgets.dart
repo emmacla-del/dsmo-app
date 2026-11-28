@@ -6,6 +6,7 @@
 // and the Retour / Continuer foot.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show TextInputFormatter;
 
 import '../../ui/cam/cam_tokens.dart';
 
@@ -71,6 +72,8 @@ class RegFieldRow extends StatelessWidget {
   final String? hint;
   final String? error;
   final Widget child;
+  /// A cascade field whose parent is unanswered: the label greys.
+  final bool gated;
   const RegFieldRow({
     super.key,
     required this.label,
@@ -78,6 +81,7 @@ class RegFieldRow extends StatelessWidget {
     this.hint,
     this.error,
     required this.child,
+    this.gated = false,
   });
 
   @override
@@ -96,7 +100,10 @@ class RegFieldRow extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w400, color: CamColors.textMuted)),
             ]),
             style: CamType.style(
-                size: CamType.sizeSm, weight: FontWeight.w700, height: 1.3, color: CamColors.official),
+                size: CamType.sizeSm,
+                weight: FontWeight.w700,
+                height: 1.3,
+                color: gated ? CamColors.textMuted : CamColors.official),
           ),
         ),
         child,
@@ -158,6 +165,7 @@ class RegTextInput extends StatelessWidget {
   final FocusNode? focusNode;
   final bool obscure;
   final Widget? suffix;
+  final List<TextInputFormatter>? inputFormatters;
   const RegTextInput({
     super.key,
     required this.controller,
@@ -170,6 +178,7 @@ class RegTextInput extends StatelessWidget {
     this.focusNode,
     this.obscure = false,
     this.suffix,
+    this.inputFormatters,
   });
 
   @override
@@ -181,6 +190,7 @@ class RegTextInput extends StatelessWidget {
       obscureText: obscure,
       keyboardType: phone ? TextInputType.phone : keyboardType,
       autofillHints: autofillHints,
+      inputFormatters: inputFormatters,
       autocorrect: false,
       style: CamType.style(size: 16),
       cursorColor: CamColors.green,
@@ -256,6 +266,8 @@ class RegChoiceRow extends StatelessWidget {
   final bool selected;
   final bool invalid;
   final VoidCallback onTap;
+  /// As wide as its label (`.choice-list--inline`), not the whole row.
+  final bool compact;
   const RegChoiceRow({
     super.key,
     required this.label,
@@ -263,6 +275,7 @@ class RegChoiceRow extends StatelessWidget {
     required this.selected,
     this.invalid = false,
     required this.onTap,
+    this.compact = false,
   });
 
   @override
@@ -289,7 +302,7 @@ class RegChoiceRow extends StatelessWidget {
               width: selected ? 2 : 1,
             ),
           ),
-          child: Row(children: [
+          child: Row(mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max, children: [
             Container(
               width: CamSpace.choiceSize,
               height: CamSpace.choiceSize,
@@ -306,7 +319,8 @@ class RegChoiceRow extends StatelessWidget {
                   : null,
             ),
             const SizedBox(width: CamSpace.s3),
-            Expanded(
+            Flexible(
+              fit: compact ? FlexFit.loose : FlexFit.tight,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -492,4 +506,125 @@ class _StepRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// `.admin-section-header`: a group's title in step 3.
+class RegGroupHeader extends StatelessWidget {
+  final String title;
+  final bool first;
+  const RegGroupHeader(this.title, {super.key, this.first = false});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(top: first ? 0 : CamSpace.s4),
+        child: Semantics(
+          header: true,
+          child: Text(title,
+              style: CamType.style(
+                  size: CamType.sizeLg, weight: FontWeight.w700, height: CamType.lineTitle, color: CamColors.text)),
+        ),
+      );
+}
+
+/// `<details class="optional-details">`: one closed line, then its fields.
+class RegDisclosure extends StatelessWidget {
+  final String summary;
+  final bool open;
+  final ValueChanged<bool> onToggle;
+  final Widget child;
+  const RegDisclosure({
+    super.key,
+    required this.summary,
+    required this.open,
+    required this.onToggle,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: open,
+            child: InkWell(
+              onTap: () => onToggle(!open),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: CamSpace.s2),
+                child: Row(children: [
+                  Icon(open ? Icons.arrow_drop_down : Icons.arrow_right, size: 22, color: CamColors.text),
+                  const SizedBox(width: 2),
+                  Flexible(
+                    child: Text(summary,
+                        style: CamType.style(
+                            size: CamType.sizeSm, weight: FontWeight.w600, height: CamType.lineUi)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+          if (open)
+            Padding(
+              padding: const EdgeInsets.only(top: CamSpace.s2),
+              child: child,
+            ),
+        ],
+      );
+}
+
+/// A date answer (`input type="date"`): the stored DD/MM/YYYY, and the
+/// calendar on tap.
+class RegDateInput extends StatelessWidget {
+  final String value; // DD/MM/YYYY or ''
+  final ValueChanged<String> onChanged;
+  final bool invalid;
+  final FocusNode? focusNode;
+  final String placeholder;
+  const RegDateInput({
+    super.key,
+    required this.value,
+    required this.placeholder,
+    required this.onChanged,
+    this.invalid = false,
+    this.focusNode,
+  });
+
+  Future<void> _pick(BuildContext context) async {
+    final iso = dateForCalendarValue(value);
+    final now = DateTime.now();
+    final initial = iso ?? now;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial.isAfter(now) ? now : initial,
+      firstDate: DateTime(1900),
+      lastDate: now,
+    );
+    if (picked == null) return;
+    String two(int n) => n.toString().padLeft(2, '0');
+    onChanged('${two(picked.day)}/${two(picked.month)}/${picked.year}');
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        focusNode: focusNode,
+        child: InkWell(
+          onTap: () => _pick(context),
+          child: InputDecorator(
+            isEmpty: value.isEmpty,
+            decoration: regInputDecoration(
+              invalid: invalid,
+              placeholder: placeholder,
+              suffix: const Icon(Icons.calendar_today_outlined, size: 20, color: CamColors.slate600),
+            ),
+            child: Text(value, style: CamType.style(size: 16)),
+          ),
+        ),
+      );
+}
+
+/// DD/MM/YYYY as a date, or null.
+DateTime? dateForCalendarValue(String v) {
+  final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(v);
+  if (m == null) return null;
+  return DateTime(int.parse(m[3]!), int.parse(m[2]!), int.parse(m[1]!));
 }

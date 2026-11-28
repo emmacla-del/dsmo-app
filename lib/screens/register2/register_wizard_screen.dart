@@ -12,13 +12,14 @@
 // « Il y a un problème » notice; a step not yet reached says
 // « Terminez cette étape pour accéder à la suivante. ».
 //
-// This round: the frame and steps 1–2 (Type d'organisation, Répondant).
-// Steps 3–6 come next; until then they show their headers only.
+// Done so far: the frame and steps 1–3 (Type d'organisation, Répondant,
+// Organisation). Steps 4–6 come next; until then they show their headers.
 // ══════════════════════════════════════════════════════════════
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -26,7 +27,9 @@ import '../../data/api_client.dart';
 import '../../ui/cam/cam_auth_widgets.dart' show CamTextLink;
 import '../../ui/cam/cam_masthead.dart';
 import '../../ui/cam/cam_tokens.dart';
+import 'register_activity.dart';
 import 'register_data.dart';
+import 'register_reference.dart';
 import 'register_rules.dart';
 import 'register_summary.dart';
 import 'register_text.dart';
@@ -76,6 +79,14 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
   String _regionId = '', _departmentId = '', _subdivisionId = '', _area = '';
   final String _password = '', _confirmPassword = '';
 
+  // « Branche d'activité »: the bundled list until the API answers
+  // (react-web register-reference.ts branchList).
+  List<RegBranch> _branches = kSectorNomenclature;
+  bool _branchesLoading = false, _branchesFailed = false;
+  // The optional-fields disclosure: null follows the answers (open once one
+  // is given), true/false is the respondent's own choice.
+  bool? _optionalOpen;
+
   // Errors shown under fields, and the format notice.
   Set<String> _flagged = {};
   final Set<String> _left = {};
@@ -122,6 +133,31 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
   void initState() {
     super.initState();
     _restoreDraft();
+    _loadSectors();
+  }
+
+  Future<void> _loadSectors() async {
+    setState(() {
+      _branchesLoading = true;
+      _branchesFailed = false;
+    });
+    try {
+      final raw = await ref.read(apiClientProvider).getSectors();
+      final live = [
+        for (final m in raw.whereType<Map>()) RegBranch.fromJson(Map<String, dynamic>.from(m)),
+      ].where((b) => b.id.isNotEmpty).toList();
+      if (!mounted) return;
+      setState(() {
+        _branches = live;
+        _branchesLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _branchesLoading = false;
+        _branchesFailed = true;
+      });
+    }
   }
 
   @override
@@ -158,6 +194,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
       for (final e in _respondent.toJson().entries) {
         _ctl[_respondentId(e.key)]?.text = e.value;
       }
+      _syncEntityControllers();
     });
     _checkEmailSoon();
   }
@@ -192,6 +229,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
       _flagged = {};
       _left.clear();
       _formatFlagId = null;
+      _optionalOpen = null;
       for (final c in _ctl.values) {
         c.clear();
       }
@@ -271,6 +309,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
 
   void _applyEntityType(String next, bool clear) {
     setState(() {
+      _optionalOpen = null;
       if (clear) {
         _entityData = {};
         final info = kRegistrationSteps.indexOf('entityInfo');
@@ -278,8 +317,9 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
         _current = info;
         _snackbar = _t.t('entityChangeSnackbar', {'step': _t.t('stepEntityInfo')});
       } else {
-        _entityData = pruneEntityDataForType(_entityData, next);
+        _entityData = dropUnofferedBranch(pruneEntityDataForType(_entityData, next), _branches, next);
       }
+      _syncEntityControllers();
       _entityType = next;
       // A function the new type does not offer is cleared.
       final fn = _respondent.function;
@@ -292,6 +332,50 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
       _flagged = _flagged.where((id) => id != 'reg-entity-type').toSet();
     });
     _scheduleSave();
+  }
+
+  // ── The organisation's answers (setEntityField) ──
+
+  void _setEntityField(String key, String value) {
+    setState(() {
+      // A new sector drops a branch that belongs to another one.
+      _entityData = dropUnofferedBranch({..._entityData, key: value}, _branches, _entityType);
+      if (key == 'branchId') {
+        RegBranch? picked;
+        for (final b in _branches) {
+          if (b.id == value) picked = b;
+        }
+        _names = RegNames(
+          regionName: _names.regionName,
+          departmentName: _names.departmentName,
+          subdivisionName: _names.subdivisionName,
+          branchName: picked?.name ?? '',
+          branchNameEn: picked?.nameEn,
+        );
+      }
+      _flagged = _flagged.where((id) => !_filledNow(id)).toSet();
+    });
+    _scheduleSave();
+  }
+
+  /// The text boxes follow the answers when these change from outside
+  /// (a draft, a type change).
+  void _syncEntityControllers() {
+    for (final e in _ctl.entries) {
+      if (!e.key.startsWith('reg-entity-')) continue;
+      final v = _entityData[e.key.substring('reg-entity-'.length)] ?? '';
+      if (e.value.text != v) e.value.text = v;
+    }
+  }
+
+  RegField? _entityFieldById(String id) {
+    final type = _entityType;
+    if (type == null || !id.startsWith('reg-entity-')) return null;
+    final key = id.substring('reg-entity-'.length);
+    for (final f in kEntityConfigs[type]!.fields) {
+      if (f.key == key) return f;
+    }
+    return null;
   }
 
   // ── Moving between steps (goToSection / advanceFrom / tryContinue) ──
@@ -351,6 +435,19 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
           if (v.trim().isNotEmpty && !isValidCameroonPhone(v)) return (_t.t('errorPhoneFormat'), id);
         }
         return null;
+      case 'entityInfo':
+        final type = _entityType;
+        if (type == null) return null;
+        final fields = kEntityConfigs[type]!.fields;
+        for (final f in fields) {
+          final v = (_entityData[f.key] ?? '').trim();
+          if (v.isEmpty || !isFieldVisible(f, _entityData, fields)) continue;
+          if (f.kind == 'tel' && !isValidCameroonPhone(v)) return (_t.t('errorPhoneFormat'), 'reg-entity-${f.key}');
+          if (f.key == 'authorizationOrderDate' && !isValidDayMonthYear(v)) {
+            return (_t.t('errorAuthorizationDateFormat'), 'reg-entity-${f.key}');
+          }
+        }
+        return null;
     }
     return null;
   }
@@ -359,7 +456,12 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
     if (_promptMissing()) return;
     final failure = _formatFailure();
     if (failure != null && !isSectionComplete(_step, _form)) {
-      setState(() => _formatFlagId = failure.$2);
+      setState(() {
+        _formatFlagId = failure.$2;
+        // An answer in the closed disclosure is opened to be seen.
+        final f = _entityFieldById(failure.$2);
+        if (f != null && !f.required) _optionalOpen = true;
+      });
       _focus[failure.$2]?.requestFocus();
       return;
     }
@@ -377,20 +479,30 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
       final e = _respondent.email.trim();
       return e.isNotEmpty && !isPlausibleEmail(e) ? _t.t('errorEmailFormat') : null;
     }
+    final entity = _entityFieldById(id);
     final phone = id == 'reg-phone1'
         ? _respondent.phone1
         : id == 'reg-phone2'
             ? _respondent.phone2
-            : null;
+            : entity != null && entity.kind == 'tel'
+                ? _entityData[entity.key] ?? ''
+                : null;
     if (phone == null || phone.trim().isEmpty) return null;
     return isValidCameroonPhone(phone) ? null : _t.t('errorPhoneFormat');
   }
 
   String? _fieldError(String id) {
     if (_flagged.contains(id)) {
-      return _t.t(_choiceIds.contains(id) ? 'missingChoiceError' : 'missingEntryError');
+      return _t.t(_isChoice(id) ? 'missingChoiceError' : 'missingEntryError');
     }
     return _left.contains(id) ? _fieldFormatError(id) : null;
+  }
+
+  /// Picked, not typed (react-web isChoiceField).
+  bool _isChoice(String id) {
+    if (_choiceIds.contains(id)) return true;
+    final f = _entityFieldById(id);
+    return f != null && const ['select', 'radio', 'year', 'branch'].contains(f.kind);
   }
 
   bool _invalid(String id) => _fieldError(id) != null || _formatFlagId == id;
@@ -814,9 +926,247 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
         ]);
       case 'respondent':
         return _respondentSection(eyebrow);
+      case 'entityInfo':
+        return _entitySection(eyebrow);
       default:
         return RegStepHeader(eyebrow: eyebrow, title: t.t(_stepLabelKeys[step]!));
     }
+  }
+
+  // ── Step 3: the organisation (renderSection "entityInfo") ──
+
+  /// Codes long enough to need the middle width (CODE_FIELD_KEYS).
+  static const _codeFieldKeys = {'taxNumber', 'cnpsNumber', 'registrationNumber'};
+
+  /// Shares a row with its neighbour when the form is two columns wide.
+  bool _isNarrowField(RegField f) {
+    if (_codeFieldKeys.contains(f.key)) return true;
+    if (f.kind == 'tel' || f.kind == 'number' || f.kind == 'year') return !_asRadios(f);
+    return false;
+  }
+
+  bool _asRadios(RegField f) =>
+      f.kind == 'radio' || (f.kind == 'select' && !f.dropdown && f.options.length <= 5);
+
+  /// The column's rows: 28px apart, two narrow fields side by side from
+  /// 570px of form width (`.form-single-column` grid).
+  Widget _flow(List<(Widget, bool)> items) {
+    final two = MediaQuery.sizeOf(context).width >= 570 + 32 + 2 * CamSpace.s6;
+    final rows = <Widget>[];
+    Widget? pending;
+    void flush() {
+      if (pending == null) return;
+      rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: pending!),
+        const SizedBox(width: 24),
+        const Expanded(child: SizedBox.shrink()),
+      ]));
+      pending = null;
+    }
+
+    for (final (w, narrow) in items) {
+      if (two && narrow) {
+        if (pending == null) {
+          pending = w;
+        } else {
+          rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: pending!),
+            const SizedBox(width: 24),
+            Expanded(child: w),
+          ]));
+          pending = null;
+        }
+        continue;
+      }
+      flush();
+      rows.add(w);
+    }
+    flush();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (var i = 0; i < rows.length; i++) ...[
+        if (i > 0) const SizedBox(height: 28),
+        rows[i],
+      ],
+    ]);
+  }
+
+  Widget _entitySection(String eyebrow) {
+    final t = _t;
+    final type = _entityType;
+    final config = type == null ? null : kEntityConfigs[type];
+    if (type == null || config == null) {
+      return RegStepHeader(eyebrow: eyebrow, title: t.t('stepEntityInfo'));
+    }
+    final groups = requiredEntityGroups(type, _entityData);
+    final optional = optionalEntityFields(type, _entityData);
+    final anyOptional = optional.any((f) => (_entityData[f.key] ?? '').trim().isNotEmpty);
+    final open = _optionalOpen ?? anyOptional;
+
+    // Required groups first, then one closed disclosure for the optional
+    // fields, so Continuer follows the last required field.
+    final items = <(Widget, bool)>[
+      for (var i = 0; i < groups.length; i++) ...[
+        (RegGroupHeader(groups[i].title.of(_en), first: i == 0), false),
+        for (final f in groups[i].fields) (_entityField(f), _isNarrowField(f)),
+      ],
+      if (optional.isNotEmpty)
+        (
+          RegDisclosure(
+            summary: t.t('optionalDetailsSummary'),
+            open: open,
+            onToggle: (v) => setState(() => _optionalOpen = v),
+            child: _flow([for (final f in optional) (_entityField(f), _isNarrowField(f))]),
+          ),
+          false,
+        ),
+    ];
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      RegStepHeader(eyebrow: eyebrow, title: t.t('stepEntityInfo'), subtitle: config.identification.of(_en)),
+      _flow(items),
+    ]);
+  }
+
+  /// One renderer for every kind of step-3 field (renderEntityField).
+  Widget _entityField(RegField f) {
+    final t = _t;
+    final id = 'reg-entity-${f.key}';
+    final value = _entityData[f.key] ?? '';
+    final optionalLabel = f.required ? null : t.t('optionalLabel');
+
+    // One choice among a few options: radio rows, none pre-selected.
+    if (_asRadios(f)) {
+      final inline = f.options.length <= 2;
+      final rows = [
+        for (final o in f.options)
+          RegChoiceRow(
+            label: o.label(_en),
+            selected: value == o.value,
+            invalid: _invalid(id),
+            compact: inline,
+            onTap: () => _setEntityField(f.key, o.value),
+          ),
+      ];
+      return RegFieldRow(
+        label: f.label.of(_en),
+        optionalLabel: optionalLabel,
+        error: _fieldError(id),
+        child: Focus(
+          focusNode: _f(id),
+          child: inline
+              ? Wrap(spacing: CamSpace.s3, runSpacing: CamSpace.s2, children: rows)
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (var i = 0; i < rows.length; i++) ...[
+                    if (i > 0) const SizedBox(height: CamSpace.s2),
+                    rows[i],
+                  ],
+                ]),
+        ),
+      );
+    }
+
+    final isTel = f.kind == 'tel';
+    final hint = isTel ? t.t('phoneHint') : f.hint?.of(_en);
+    Widget control;
+    Widget? below;
+    switch (f.kind) {
+      case 'year':
+        control = Focus(
+          focusNode: _f(id),
+          child: RegSelect(
+            value: value,
+            placeholder: '',
+            invalid: _invalid(id),
+            options: [for (final y in yearOptions(value)) (y, y)],
+            onChanged: (v) => _setEntityField(f.key, v),
+          ),
+        );
+      case 'branch':
+        // Disabled until a sector is chosen: the list is that sector's.
+        final sector = _entityData['activitySector'] ?? '';
+        final offered = branchesFor(_branches, sector, _entityType);
+        final status = sector.isEmpty || offered.isNotEmpty
+            ? ''
+            : _branchesLoading
+                ? t.t('loadingOptions')
+                : _branchesFailed
+                    ? t.t('loadErrorOptions')
+                    : t.t('noOptions');
+        control = Focus(
+          focusNode: _f(id),
+          child: RegSelect(
+            value: value,
+            placeholder: status,
+            invalid: _invalid(id),
+            enabled: sector.isNotEmpty,
+            options: [for (final b in offered) (b.id, b.label(_en))],
+            onChanged: (v) => _setEntityField(f.key, v),
+          ),
+        );
+        if (_branches.isEmpty && _branchesFailed && !_branchesLoading) {
+          below = Padding(
+            padding: const EdgeInsets.only(top: CamSpace.s1),
+            child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+              Text(t.t('loadErrorHint'), style: CamType.style(size: CamType.sizeXs, color: CamColors.textMuted)),
+              CamTextLink(
+                label: t.t('retryButton'),
+                onTap: _loadSectors,
+                style: CamType.style(
+                    size: CamType.sizeXs,
+                    weight: FontWeight.w600,
+                    color: CamColors.green,
+                    decoration: TextDecoration.underline),
+              ),
+            ]),
+          );
+        }
+      case 'select':
+        control = Focus(
+          focusNode: _f(id),
+          child: RegSelect(
+            value: value,
+            placeholder: '',
+            invalid: _invalid(id),
+            options: [for (final o in f.options) (o.value, o.label(_en))],
+            onChanged: (v) => _setEntityField(f.key, v),
+          ),
+        );
+      case 'date':
+        control = RegDateInput(
+          value: value,
+          placeholder: _en ? 'dd/mm/yyyy' : 'jj/mm/aaaa',
+          focusNode: _f(id),
+          invalid: _invalid(id),
+          onChanged: (v) => _setEntityField(f.key, v),
+        );
+      default:
+        final digitsOnly = f.kind == 'number';
+        control = RegTextInput(
+          controller: _c(id, value),
+          focusNode: _f(id),
+          invalid: _invalid(id),
+          phone: isTel,
+          placeholder: isTel ? t.t('phonePlaceholder') : null,
+          keyboardType: digitsOnly ? TextInputType.number : null,
+          inputFormatters: digitsOnly ? [FilteringTextInputFormatter.digitsOnly] : null,
+          autofillHints: switch (f.key) {
+            'companyName' => const [AutofillHints.organizationName],
+            'address' => const [AutofillHints.fullStreetAddress],
+            _ => null,
+          },
+          onChanged: (v) => _setEntityField(f.key, v),
+        );
+    }
+
+    return RegFieldRow(
+      label: entityFieldLabel(f, _entityData).of(_en),
+      optionalLabel: optionalLabel,
+      hint: hint,
+      error: _fieldError(id),
+      child: below == null
+          ? control
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [control, below]),
+    );
   }
 
   Widget _respondentSection(String eyebrow) {

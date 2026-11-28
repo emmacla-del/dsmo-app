@@ -1,12 +1,17 @@
 // The registration wizard ported from react-web /register
-// (design/homepage-redesign): the frame and steps 1–2 at phone width.
+// (design/homepage-redesign): the frame and steps 1–3 at phone width.
 // Captured into test/goldens/register/.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import 'package:dsmo_app/l10n/generated/app_localizations.dart';
-import 'package:dsmo_app/screens/register2/register_summary.dart' show clearStoredDraft;
+import 'package:dsmo_app/screens/register2/register_rules.dart' show RegForm;
+import 'package:dsmo_app/screens/register2/register_summary.dart'
+    show RegNames, RegisterDraft, clearStoredDraft, saveStoredDraft;
 import 'package:dsmo_app/screens/register2/register_wizard_screen.dart';
 import 'package:dsmo_app/ui/cam/cam_masthead.dart' show kCamleapWordmarkAsset;
 
@@ -29,6 +34,22 @@ Future<void> _pump(WidgetTester tester, {Size size = const Size(360, 1200)}) asy
 }
 
 void main() {
+  // The screen asks for the branch list through the reference cache, which
+  // needs a folder; the bundled list is what the tests see.
+  late Directory hiveDir;
+  setUpAll(() {
+    hiveDir = Directory.systemTemp.createTempSync('register_wizard_test');
+    Hive.init(hiveDir.path);
+  });
+  tearDownAll(() async {
+    await Hive.close();
+    try {
+      hiveDir.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Windows may still hold the box file; the temp folder is cleaned later.
+    }
+  });
+
   // The draft lives as long as the app does; each test starts a fresh one.
   setUp(clearStoredDraft);
 
@@ -76,6 +97,34 @@ void main() {
     expect(find.text('1 sur 6 terminées'), findsOneWidget);
     expect(find.text('Récapitulatif'), findsOneWidget);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/register/steps_sheet_fr.png'));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('step 3: the organisation, required groups then the optional ones', (tester) async {
+    // A draft that has reached step 3 with the type chosen; the step list
+    // opens it without typing the respondent (and without the email check).
+    await saveStoredDraft(const RegisterDraft(2, RegForm(entityType: 'enterprise'), RegNames()));
+    await _pump(tester, size: const Size(360, 2300));
+    await tester.tap(find.textContaining('Sommaire'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Organisation').last);
+    await tester.pumpAndSettle();
+    expect(find.text('ÉTAPE 3 SUR 6'), findsOneWidget);
+    expect(find.text('Raison sociale'), findsOneWidget);
+    expect(find.text("Branche d'activité"), findsOneWidget);
+    expect(find.text('Informations facultatives'), findsOneWidget);
+    expect(find.textContaining('Maison mère'), findsNothing);
+
+    await tester.tap(find.text('Continuer vers Localisation →'));
+    await tester.pumpAndSettle();
+    expect(find.text('Renseignez ce champ.'), findsWidgets);
+    expect(find.text('Choisissez une réponse.'), findsWidgets);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/register/step3_fr.png'));
+
+    // The disclosure opens on the optional fields.
+    await tester.tap(find.text('Informations facultatives'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Maison mère (facultatif)'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
   });
 }
