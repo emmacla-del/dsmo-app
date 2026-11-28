@@ -8,7 +8,7 @@
 // the registration receipt, the password and email pages, and any bookmark.
 //
 // Port of lib/screens/login_portal_screen.dart.
-// Standard focused administrative authentication card using AuthHeader and cam-auth-page.
+// Standard focused administrative authentication card (cam-auth-page) under AuthFrame's masthead.
 // Two-tab layout: "Connexion" (sign in) | "Retrouver mon identifiant" (Forgot ID).
 // Also adds "Pas de compte ? Créer un compte →" link matching Flutter's register prompt.
 
@@ -19,7 +19,6 @@ import { useTranslations } from "next-intl";
 import { useAuthStore } from "@/lib/auth-store";
 import { findIdentifier } from "@/lib/api-client";
 import { takeLoginIdentifier } from "@/lib/login-handoff";
-import { AuthHeader } from "@/components/auth/AuthHeader";
 import { PasswordVisibilityToggle } from "@/components/auth/PasswordVisibilityToggle";
 import { adminHomeFor } from "@/lib/nav-profiles";
 import { ADMIN_ROLES, hasRole } from "@/lib/roles";
@@ -103,7 +102,6 @@ export default function LoginPage() {
     return (
       <main className="cam-auth-page">
         <div className="wrap">
-          <AuthHeader wordmarkAs="h1" showEndorsement={false} />
           <div className="card">
             <div className="card-body">
               <h1 className="brand-name" style={{ fontSize: "var(--cam-font-size-lg)", marginBottom: "var(--cam-space-2)", textAlign: "center" }}>
@@ -214,7 +212,7 @@ export default function LoginPage() {
     <main className="cam-auth-page cam-auth-page--split">
       <div className="auth-split">
       <div className="wrap">
-        <AuthHeader wordmarkAs="h1" title={t("loginPage.portalHeading")} showEndorsement={false} />
+        <h1 className="auth-title">{t("loginPage.portalHeading")}</h1>
         <div className="card">
           <div className="card-body">
             {/* Tab bar */}

@@ -489,6 +489,10 @@
     "vocationalTrainingLabel": "VOCATIONAL TRAINING"
   },
   "registerPage": {
+    "progressLabel": "Progress",
+    "progressCount": "{done} of {total} completed",
+    "helpPrefix": "Questions?",
+    "functionPlaceholder": "Select your function",
     "formTitle": "Register an organisation",
     "formIntro": "Complete the form below, review your answers, then submit your registration.",
     "errorEntityTypeRequired": "Choose your organization type.",
@@ -670,7 +674,7 @@
     "firstNamePlaceholder": "E.g. Marie",
     "lastNamePlaceholder": "E.g. Ngono",
     "emailPlaceholder": "E.g. contact@organisation.cm",
-    "phonePlaceholder": "E.g. 655000000",
+    "phonePlaceholder": "6XX XXX XXX",
     "noSubdivisionHint": "No subdivision is listed for this department. Check the department, or contact support.",
     "summaryEntityTypeLabel": "Organisation type",
     "summaryFullNameLabel": "Full name",
@@ -4376,11 +4380,6 @@
     "portalAction": "Help"
   },
   "site": {
-    "officialRepublic": "Republic of Cameroon",
-    "officialMotto": "Peace – Work – Fatherland",
-    "officialMinistry": "Ministry of Employment and Vocational Training",
-    "officialObservatory": "National Observatory of Employment and Vocational Training",
-    "officialShort": "MINEFOP · ONEFOP",
     "officialOnefopAlt": "ONEFOP, National Observatory of Employment and Vocational Training",
     "platformOf": "A platform of ONEFOP",
     "platformName": "Cameroon Labour and Employment Analytical Platform",

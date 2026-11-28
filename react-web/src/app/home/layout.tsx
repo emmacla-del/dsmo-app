@@ -10,8 +10,7 @@ import { useAuthStore } from "@/lib/auth-store";
 import { useRequireAuth } from "@/lib/use-require-auth";
 import { navItemsForRole, resolveEffectiveRole, roleLabelKey } from "@/lib/role-navigation";
 import { respondentRailItems } from "@/lib/respondent-rail";
-import { LanguageLink } from "@/components/LanguageLink";
-import { OfficialBand } from "@/components/brand/OfficialBand";
+import { AppMasthead } from "@/components/brand/AppMasthead";
 import { AuthLoadingSplash } from "@/components/auth/AuthLoadingSplash";
 import { NewDeclarationDialog } from "@/components/NewDeclarationDialog";
 import {
@@ -192,26 +191,23 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-    {/* The State in words above the workspace (owner, 2026-11-11). */}
-    <OfficialBand slim />
+    {/* The same masthead as the sign-in page (owner, 2026-11-25). It
+        carries the logo and the language, and the drawer's opener below
+        900px, so the rail repeats none of them. */}
+    <AppMasthead workspace>
+      <button
+        type="button"
+        className="cam-home-menu-button"
+        aria-label={t("adminLayout.openMenuAriaLabel")}
+        aria-expanded={menuOpen}
+        aria-controls="cam-home-rail"
+        onClick={() => setMenuOpen(true)}
+      >
+        <span aria-hidden="true">☰</span>
+        <span aria-hidden="true">{t("homeLayout.menuLabel")}</span>
+      </button>
+    </AppMasthead>
     <div className={`cam-home${menuOpen ? " is-menu-open" : ""}`}>
-      <div className="cam-home-mobilebar">
-        <button
-          type="button"
-          className="cam-home-menu-button"
-          aria-label={t("adminLayout.openMenuAriaLabel")}
-          aria-expanded={menuOpen}
-          aria-controls="cam-home-rail"
-          onClick={() => setMenuOpen(true)}
-        >
-          <span aria-hidden="true">☰</span>
-          <span aria-hidden="true">{t("homeLayout.menuLabel")}</span>
-        </button>
-        <Link href="/" title={t("homeLayout.backToPublicPortal")}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/camleap-logo.svg" alt="CAMLEAP" width={270} height={38} style={{ display: "block", width: 120, height: "auto" }} />
-        </Link>
-      </div>
       <div className="cam-home-backdrop" aria-hidden="true" onClick={() => setMenuOpen(false)} />
       <aside
         id="cam-home-rail"
@@ -219,13 +215,6 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
         className="cam-home-rail"
         {...(menuOpen ? { role: "dialog", "aria-modal": true, "aria-label": t("homeLayout.menuLabel") } : {})}
       >
-        <div className="cam-home-rail-brand">
-          <Link href="/" title={t("homeLayout.backToPublicPortal")}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/camleap-logo.svg" alt="CAMLEAP" width={270} height={38} style={{ display: "block", width: 120, height: "auto" }} />
-          </Link>
-        </div>
-
         {/* Survey state action button: follows state (Take the survey, Resume, Correct), disappears once submitted */}
         {showSurveyButton && (
           <div className="cam-home-rail-action">
@@ -291,7 +280,7 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
           {awaitingApproval && <p className="cam-home-rail-note">{t("homeLayout.pendingNavHint")}</p>}
         </nav>
 
-        {/* Footer: Establishment identity + language switcher and Logout */}
+        {/* Footer: Establishment identity and Logout */}
         <div className="cam-home-rail-foot">
           {user && (
             <div>
@@ -308,7 +297,6 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
           )}
 
           <div className="cam-home-rail-tools">
-            <LanguageLink />
             <button
               type="button"
               onClick={() => {

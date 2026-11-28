@@ -1,19 +1,18 @@
 import type { ReactNode } from "react";
 
-// How wide a field's control (and its hint) may grow.
+// How much of the form's two-column row a field takes (globals.css; owner's
+// design, 2026-11-25). On a narrow form every field is the full width.
 //
-// A 9-digit phone number in a 400px box is not a form, it is a box with a
-// phone number lost in it: the width of a field is a readability cue about
-// what belongs in it, and every field being full width throws that cue away.
-// Three steps rather than a free number, so the page has three alignments
-// instead of fourteen.
+//   half   one column: a person's first and last name
+//   short  one column: phone, year, capital, any count
+//   medium one column: NIU, CNPS, registration numbers
+//   full   both columns: addresses, emails, missions, selects, passwords
 //
-//   short  (220px) phone, year, capital, any count
-//   medium (280px) NIU, CNPS, registration numbers -- long codes, but codes
-//   full          names, addresses, emails, missions, selects, passwords
-export type FieldSize = "short" | "medium" | "full";
+// The three one-column sizes differ only in what they say about the answer.
+export type FieldSize = "half" | "short" | "medium" | "full";
 
 const SIZE_CLASS: Record<FieldSize, string> = {
+  half: "field--half",
   short: "field--short",
   medium: "field--medium",
   full: "",
@@ -21,12 +20,11 @@ const SIZE_CLASS: Record<FieldSize, string> = {
 
 // The single label/field layout for the registration wizard's sections.
 //
-// Layout lives in CSS (.field in globals.css): ONE column at every width --
-// the label above its control, left-aligned, and the hint directly under the
-// control. Owner's decision, 2026-10-10: there is no side-by-side layout and
-// no right-aligned label column at any width (the @container cam-form rule
-// that did that from 560px was removed); do not reintroduce one. Nothing here
-// measures anything -- no window.innerWidth, no ResizeObserver.
+// Layout lives in CSS (.field in globals.css): the label above its control,
+// left-aligned, and the hint directly under the control. Two short fields
+// share a row where they fit (owner's design, 2026-11-25, replacing the one
+// column of 2026-10-10); a right-aligned label column stays ruled out.
+// Nothing here measures anything -- no window.innerWidth, no ResizeObserver.
 //
 // No required marker (owner, 2026-10-15): every field is required unless
 // its label says "(facultatif)", so a red star on most labels repeated what
@@ -74,8 +72,7 @@ export function FormRow({
   // Continuer, or in the wrong shape once the field has been left.
   error?: ReactNode;
   //
-  // Caps everything under the label -- the control and its hint together,
-  // so the two stay the same width and keep one right edge.
+  // How much of the row the field takes (FieldSize above).
   size?: FieldSize;
   // Decoration before the label text -- the location step's cascade arrow.
   // Decorative only, so the caller is expected to mark it aria-hidden.

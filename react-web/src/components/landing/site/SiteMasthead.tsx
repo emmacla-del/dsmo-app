@@ -11,8 +11,9 @@
 // navy outlined button. Under the row, the tricolour
 // in three equal thirds. The row and its ribbon are sticky.
 //
-// The sign-in family and the staff console keep OfficialBand; this header
-// is the public site's only.
+// The other screens carry CAMLEAP and its full name without the emblem
+// (CamleapMark): AppMasthead for the sign-in family and the respondent's
+// space, and the bars of the staff console and the questionnaire.
 //
 // The current tab comes from the pathname. On a phone (2026-10-21) the tabs
 // fold behind a "Menu" button and open as a list under the bar, pushing the

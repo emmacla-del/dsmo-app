@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ApiError, verifyEmailToken } from "@/lib/api-client";
-import { AuthHeader } from "@/components/auth/AuthHeader";
 
 // Ported from lib/screens/verify_email_screen.dart. Flutter routes a
 // successful verification to '/home'.
@@ -41,7 +40,6 @@ function VerifyEmailContent() {
   return (
     <main className="cam-auth-page">
       <div className="wrap">
-        <AuthHeader />
         <div className="card">
           <div className="card-body">
             {loading ? (

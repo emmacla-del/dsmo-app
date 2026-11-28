@@ -4,8 +4,9 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { asUiLocale } from "@/lib/register-i18n";
 import { referencePeriodPhrases } from "@/lib/onefop-period-label";
+import { CamleapMark } from "@/components/brand/CamleapMark";
+import { MastheadRibbon } from "@/components/brand/MastheadRibbon";
 import type { ServerSaveState } from "@/lib/use-onefop-server-save";
-
 export interface ModernJobsHeaderProps {
   entityType: string;
   establishmentName?: string;
@@ -43,7 +44,7 @@ export interface ModernJobsHeaderProps {
 
 /**
  * The sticky masthead of both respondent wizards (Modern Jobs and VT), on
- * white: the ONEFOP wordmark on the left; the establishment, the survey
+ * white: CAMLEAP and its full name on the left; the establishment, the survey
  * and the campaign centred between them; the auto-save status, PDF preview and workspace on
  * the right. Saving on demand lives in each wizard's footer, and the
  * language is chosen before the wizard (login page, or the browser's
@@ -63,7 +64,6 @@ export function ModernJobsHeader({
 }: ModernJobsHeaderProps) {
   const locale = useLocale();
   const t = useTranslations("modernJobs.header");
-  const tLanding = useTranslations("landingPage");
 
   const isVt = ["vt", "vocationaltraining", "vocational_training"].includes(entityType.toLowerCase());
 
@@ -151,7 +151,6 @@ export function ModernJobsHeader({
       className="cam-masthead"
       style={{
         background: "var(--cam-surface)",
-        borderBottom: "1px solid var(--cam-border)",
       }}
     >
       <style>{`
@@ -160,6 +159,7 @@ export function ModernJobsHeader({
           position: sticky;
           top: 0;
           z-index: 50;
+          --masthead-gutter: 24px;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
           text-rendering: optimizeLegibility;
@@ -174,22 +174,11 @@ export function ModernJobsHeader({
           grid-template-areas: "brand title actions";
           align-items: center;
           gap: 24px;
-          padding: 10px 24px;
+          padding: 10px var(--masthead-gutter);
         }
         .cam-masthead-brand {
           grid-area: brand;
           justify-self: start;
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          gap: var(--cam-space-1);
-        }
-        .cam-masthead-brand img { display: block; width: 120px; height: auto; }
-        .cam-masthead-brand span {
-          font-size: var(--cam-font-size-2xs);
-          line-height: var(--cam-line-height-ui);
-          color: var(--cam-text-muted);
-          white-space: nowrap;
         }
         /* Centred in the room between wordmark and actions (owner,
            2026-10-22), not on the bar's own centre: that needs equal side
@@ -203,11 +192,12 @@ export function ModernJobsHeader({
         .cam-masthead-actions { grid-area: actions; justify-self: end; }
         /* Narrow viewports: wordmark and actions on the first line, the centre block below. */
         @media (max-width: 899px) {
+          .cam-masthead { --masthead-gutter: 16px; }
           .cam-masthead-row {
             grid-template-columns: auto 1fr;
             grid-template-areas: "brand actions" "title title";
             gap: 8px 16px;
-            padding: 8px 16px;
+            padding: 8px var(--masthead-gutter);
           }
           .cam-masthead-actions { flex-wrap: wrap; justify-content: flex-end; }
         }
@@ -216,12 +206,9 @@ export function ModernJobsHeader({
           buttons. The name is
           semibold, not bold: the page's own title is the one bold anchor. */}
       <div className="cam-masthead-row">
-        {/* A working screen: the CAMLEAP logo alone, ONEFOP as a line of
-            text under it, not a second logo (docs/standards/brand.md). */}
+        {/* CAMLEAP and its full name, as on every screen (owner, 2026-11-25). */}
         <div className="cam-masthead-brand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/camleap-logo.svg" alt="CAMLEAP" width={270} height={38} />
-          <span>{tLanding("endorsement")}</span>
+          <CamleapMark compact shortOnPhone />
         </div>
 
         {/* After the wordmark: who is declaring, in which survey, for which round */}
@@ -316,6 +303,7 @@ export function ModernJobsHeader({
           </button>
         </div>
       </div>
+      <MastheadRibbon flush />
     </header>
   );
 }

@@ -59,20 +59,16 @@
   --cam-portal-foot-muted: var(--cam-portal-closing-muted);
   --cam-portal-flow: #cbd5e1;
 
-  /* ── Official band (owner, 2026-11-11: masthead option D) ──
-     The public portal's top band: « République du Cameroun / Paix – Travail –
-     Patrie » on the left, the ONEFOP emblem centred on a white disc, the
-     ministry and ONEFOP on the right. Navy is the logo's own navy
-     (--cam-logo-navy): the band is the State's ground, not a UI colour.
-     Gold is the motto only (7.1:1 on the navy). */
+  /* ── Official navy (owner, 2026-11-11) ──
+     The logo's own navy (--cam-logo-navy): the wordmark and its full name in
+     every masthead, the public footer and the console rail. It is identity,
+     not a UI colour. Gold marks focus and the current page on the navy
+     (7.1:1). The navy band is gone (2026-11-25: white masthead, AppMasthead). */
   --cam-official: var(--cam-logo-navy, #021f40);
   --cam-on-official: var(--cam-white);
   --cam-on-official-muted: color-mix(in srgb, var(--cam-white) 80%, transparent);
   --cam-official-motto: var(--cam-gold);
   --cam-official-rule: color-mix(in srgb, var(--cam-white) 18%, transparent);
-  --cam-official-disc: 72px;
-  /* The staff console's band: the smallest disc around the 56px emblem. */
-  --cam-official-disc-console: 64px;
   /* The navy console rail (option D): white washes on --cam-official. */
   --cam-official-hover: color-mix(in srgb, var(--cam-white) 8%, transparent);
   --cam-official-active: color-mix(in srgb, var(--cam-white) 14%, transparent);
@@ -114,6 +110,9 @@
      --cam-border-strong to it (globals.css), so every control inside them
      takes the same edge. */
   --cam-field-border: #475569;
+  /* The registration form's controls (owner's design, 2026-11-25): lighter
+     than every other form's, and no lighter than 3:1 on white (WCAG 1.4.11). */
+  --cam-register-field-border: #8592a3;
 
   /* ── Shadows ──
      Mixed from the named --cam-shadow-black, so this file has no rgba() left
@@ -422,9 +421,10 @@
   --cam-admin-rail-icon-size: 30px;
   /* Institutional masthead (admin-console-standard.css, owner 2026-11-08).
      The coat of arms is never drawn smaller than its height here. */
-  --cam-admin-flag-height: 4px;
+  /* The white masthead with its ribbon (components/brand/AppMasthead.tsx). */
+  --cam-app-masthead-height: 78px;
   --cam-admin-masthead-gov-height: 52px;
-  --cam-admin-masthead-bar-height: 56px;
+  --cam-admin-masthead-bar-height: 72px;
   --cam-coat-of-arms-height: 40px;
   --cam-wizard-rail-bar-height: 6px;
   --cam-container-form: 640px;

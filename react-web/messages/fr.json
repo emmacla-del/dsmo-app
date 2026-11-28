@@ -489,6 +489,10 @@
     "vocationalTrainingLabel": "FORMATION PROFESSIONNELLE"
   },
   "registerPage": {
+    "progressLabel": "Progression",
+    "progressCount": "{done} sur {total} terminées",
+    "helpPrefix": "Des questions ?",
+    "functionPlaceholder": "Sélectionnez votre fonction",
     "formTitle": "Inscrire une organisation",
     "formIntro": "Remplissez le formulaire ci-dessous, vérifiez vos réponses, puis envoyez l'inscription.",
     "errorEntityTypeRequired": "Choisissez le type de votre structure.",
@@ -670,7 +674,7 @@
     "firstNamePlaceholder": "Ex : Marie",
     "lastNamePlaceholder": "Ex : Ngono",
     "emailPlaceholder": "Ex : contact@organisation.cm",
-    "phonePlaceholder": "Ex : 655000000",
+    "phonePlaceholder": "6XX XXX XXX",
     "noSubdivisionHint": "Aucun arrondissement n'est répertorié pour ce département. Vérifiez le département ou contactez l'assistance.",
     "summaryEntityTypeLabel": "Type d'organisation",
     "summaryFullNameLabel": "Nom et prénom",
@@ -4376,11 +4380,6 @@
     "portalAction": "Assistance"
   },
   "site": {
-    "officialRepublic": "République du Cameroun",
-    "officialMotto": "Paix – Travail – Patrie",
-    "officialMinistry": "Ministère de l'Emploi et de la Formation Professionnelle",
-    "officialObservatory": "Observatoire National de l'Emploi et de la Formation Professionnelle",
-    "officialShort": "MINEFOP · ONEFOP",
     "officialOnefopAlt": "ONEFOP, Observatoire National de l'Emploi et de la Formation Professionnelle",
     "platformOf": "Une plateforme de l'ONEFOP",
     "platformName": "Plateforme camerounaise d'analyse de l'emploi et du travail",
