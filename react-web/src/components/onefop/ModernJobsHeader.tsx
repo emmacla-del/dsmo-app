@@ -7,6 +7,12 @@ import { referencePeriodPhrases } from "@/lib/onefop-period-label";
 import { CamleapMark } from "@/components/brand/CamleapMark";
 import { MastheadRibbon } from "@/components/brand/MastheadRibbon";
 import type { ServerSaveState } from "@/lib/use-onefop-server-save";
+import { useTextEntryFocus } from "@/lib/use-text-entry-focus";
+
+/** Where the masthead lets go while the keyboard is up: phones and tablets,
+ * the widths at which the Flutter wizard does the same. */
+const UNPIN_QUERY = "(max-width: 1023px)";
+
 export interface ModernJobsHeaderProps {
   entityType: string;
   establishmentName?: string;
@@ -92,24 +98,43 @@ export function ModernJobsHeader({
   // Publish the header height so the rail and subsection headings stay pinned
   // directly below it, and so focus/scroll targets remain visible.
   const headerRef = useRef<HTMLElement | null>(null);
+  // The wizard the masthead heads: its parent, which also receives the
+  // published height.
+  const rootRef = useRef<HTMLElement | null>(null);
+  // Below 1024px, while a text field of the wizard has focus — that is,
+  // while the phone's keyboard is up — the masthead stops being pinned and
+  // scrolls away with the page, so the questions get the room above the
+  // keyboard (owner, 2026-11-28, as in the Flutter wizard). Pinned again as
+  // soon as the field loses focus. Wide screens keep it pinned throughout.
+  const typing = useTextEntryFocus(rootRef);
   useEffect(() => {
     const header = headerRef.current;
     const root = header?.parentElement;
     if (!header || !root) return;
+    rootRef.current = root;
+    const narrow =
+      typeof window.matchMedia === "function" ? window.matchMedia(UNPIN_QUERY) : null;
     const publish = () => {
-      const height = `${header.offsetHeight}px`;
+      // Unpinned, it covers nothing: the rail, the section headings and the
+      // focus margins that sit under it move to the top.
+      const unpinned = typing && (narrow?.matches ?? false);
+      const height = unpinned ? "0px" : `${header.offsetHeight}px`;
       root.style.setProperty("--mj-header-h", height);
       root.style.setProperty("--mj-header-block", height);
       root.style.setProperty("--cam-wizard-rail-top", height);
     };
     publish();
-    if (typeof ResizeObserver === "undefined") return;
+    narrow?.addEventListener?.("change", publish);
+    if (typeof ResizeObserver === "undefined") {
+      return () => narrow?.removeEventListener?.("change", publish);
+    }
     const observer = new ResizeObserver(publish);
     observer.observe(header);
     return () => {
       observer.disconnect();
+      narrow?.removeEventListener?.("change", publish);
     };
-  }, []);
+  }, [typing]);
 
   const isEn = locale.startsWith("en");
   // One sentence names the declaration: "Recensement emplois modernes des
@@ -149,6 +174,7 @@ export function ModernJobsHeader({
     <header
       ref={headerRef}
       className="cam-masthead"
+      data-typing={typing ? "" : undefined}
       style={{
         background: "var(--cam-surface)",
       }}
@@ -190,6 +216,10 @@ export function ModernJobsHeader({
           .cam-masthead-workspace-label { display: none; }
         }
         .cam-masthead-actions { grid-area: actions; justify-self: end; }
+        /* Keyboard up on a phone or tablet: the masthead scrolls away. */
+        @media (max-width: 1023px) {
+          .cam-masthead[data-typing] { position: relative; }
+        }
         /* Narrow viewports: wordmark and actions on the first line, the centre block below. */
         @media (max-width: 899px) {
           .cam-masthead { --masthead-gutter: 16px; }

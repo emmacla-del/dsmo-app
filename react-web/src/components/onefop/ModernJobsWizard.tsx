@@ -12,6 +12,7 @@ import { useEntryMode } from "@/lib/use-entry-mode";
 import { ModernJobsSidebar, getSectionProgressSummary } from "./ModernJobsSidebar";
 import { SectionProgressText } from "./SectionProgress";
 import { ModernJobsNavigation } from "./ModernJobsNavigation";
+import { WizardPhoneProgress } from "./WizardPhoneProgress";
 import { SectionRenderer, type SectionTableNavState } from "./SectionRenderer";
 import { EventFactInterview } from "@/components/modern-jobs";
 import { ProjectProgramScopeQuiz } from "@/components/modern-jobs/scope/ProjectProgramScopeQuiz";
@@ -129,6 +130,7 @@ export function ModernJobsWizard({
   const tRail = useTranslations("wizardRail");
   const viewportWidth = useViewportSize() ?? 1024;
   const isDesktop = viewportWidth >= 1024;
+  const isPhone = viewportWidth < 600;
 
   const effectiveEstablishment =
     establishmentName ||
@@ -725,7 +727,29 @@ export function ModernJobsWizard({
             {/* Phone sections drawer: the same opener, sheet and title as the
                 VT wizard's (WizardShell, .cam-sheet*), named as the rail it
                 opens ("Sommaire"): one name for one list. */}
-            {!isDesktop && (
+            {/* On a phone, a section opens under a progress card that also
+                opens the sheet (owner, 2026-11-28, as in the Flutter wizard). */}
+            {isPhone && !isScopeStage && !isValidationStage ? (
+              <WizardPhoneProgress
+                current={clampedSectionIndex}
+                statuses={sections.map(
+                  (sec) => getSectionProgressSummary(sec, data, validationIssues, false).status,
+                )}
+                sectionName={
+                  (sections[clampedSectionIndex]?.title &&
+                    sectionNavTitle(
+                      sections[clampedSectionIndex].id,
+                      localized(sections[clampedSectionIndex].title, locale),
+                      clampedSectionIndex,
+                      locale,
+                      data,
+                    )) ||
+                  sections[clampedSectionIndex]?.id ||
+                  ""
+                }
+                onOpen={() => setMobileMenuOpen(true)}
+              />
+            ) : !isDesktop && (
               <div className="cam-sheet-opener">
                 <button
                   type="button"

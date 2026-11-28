@@ -3553,6 +3553,88 @@ html:has(.cam-auth-page--wizard) {
   margin-bottom: var(--cam-space-4);
 }
 
+/* The phone's progress card in a Modern Jobs section (WizardPhoneProgress,
+   owner 2026-11-28, as in the Flutter wizard): a card is the phone's
+   container (CLAUDE.md §8, third exception). The whole card opens the sheet. */
+.cam-phone-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cam-space-3);
+  width: 100%;
+  margin: 0 0 var(--cam-space-4);
+  padding: var(--cam-space-3) var(--cam-space-3) var(--cam-space-3) var(--cam-space-4);
+  background: var(--cam-surface);
+  border: 1px solid var(--cam-border);
+  border-radius: var(--cam-radius-lg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cam-phone-progress:focus-visible {
+  outline: 2px solid var(--cam-primary);
+  outline-offset: 2px;
+}
+
+.cam-phone-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cam-space-2);
+  font-size: var(--cam-font-size-sm);
+  font-weight: var(--cam-font-weight-semibold);
+  color: var(--cam-text);
+}
+
+.cam-phone-progress-open {
+  display: inline-flex;
+  align-items: center;
+  color: var(--cam-green);
+}
+
+.cam-phone-progress-bar {
+  display: flex;
+  gap: 3px;
+}
+
+.cam-phone-progress-bar > span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+}
+
+/* Modern Jobs on a phone: Précédent and Continuer fill the bar, Continuer
+   the wider (2 : 3), both thumb-sized (WizardNavigation fillOnPhone). The
+   inline-flex the buttons carry is overridden by width, not display. */
+@media (max-width: 599px) {
+  .cam-wizard-nav-fill .cam-wizard-nav-previous {
+    flex: 2 1 0;
+    min-width: 0;
+    min-height: 48px;
+    justify-content: center;
+    height: auto;
+    padding-block: var(--cam-space-2);
+    text-align: center;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .cam-wizard-nav-fill .cam-wizard-nav-forward {
+    flex: 3 1 0;
+    min-width: 0;
+  }
+  .cam-wizard-nav-fill .cam-wizard-nav-next {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    justify-content: center;
+    height: auto;
+    padding-block: var(--cam-space-2);
+    text-align: center;
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+
 .cam-sheet-scrim {
   position: fixed;
   inset: 0;
@@ -5427,6 +5509,128 @@ textarea.sovereign-text-input {
   }
 }
 
+/* The respondent's bottom tab bar below 900px (RespondentTabBar, owner
+   2026-11-28, as in the Flutter respondent area): it replaces the « Menu »
+   drawer for an approved respondent. Hidden at every other width. */
+.cam-home-tabbar,
+.cam-home-account-foot {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .cam-home.has-tabs .cam-home-rail,
+  .cam-home-menu-button.is-tabbed {
+    display: none;
+  }
+
+  /* The page's last line clears the bar. */
+  .cam-home.has-tabs .cam-home-main {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px) + var(--cam-space-5));
+  }
+
+  .cam-home-account-foot {
+    display: block;
+  }
+
+  .cam-home-account-foot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cam-space-2);
+  }
+
+  .cam-home-tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: var(--cam-z-nav);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--cam-surface);
+    border-top: var(--cam-border-width) solid var(--cam-border);
+  }
+
+  .cam-home-tabbar-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 68px;
+    padding: 0 2px;
+    color: var(--cam-text-muted);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cam-home-tabbar-item[aria-current="page"] {
+    color: var(--cam-green-dark);
+  }
+
+  .cam-home-tabbar-item:focus-visible {
+    outline: 2px solid var(--cam-primary);
+    outline-offset: -4px;
+  }
+
+  /* The selected tab's icon sits in a tinted pill. */
+  .cam-home-tabbar-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 32px;
+    border-radius: 16px;
+  }
+
+  .cam-home-tabbar-item[aria-current="page"] .cam-home-tabbar-icon {
+    background: var(--cam-primary-tint);
+  }
+
+  .cam-home-tabbar-label {
+    font-size: 12px;
+    font-weight: var(--cam-font-weight-semibold);
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  /* Surveys to complete: a number, amber. Unread messages: a red dot. */
+  .cam-home-tabbar-badge,
+  .cam-home-tabbar-dot {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+    border-radius: 999px;
+  }
+
+  .cam-home-tabbar-badge {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    background: var(--cam-warning);
+    color: var(--cam-surface);
+    font-size: 11px;
+    font-weight: var(--cam-font-weight-semibold);
+    line-height: 16px;
+    text-align: center;
+  }
+
+  .cam-home-tabbar-dot {
+    width: 9px;
+    height: 9px;
+    top: 4px;
+    background: var(--cam-error);
+  }
+
+  .cam-home-tabbar-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
 /* A quiet text link to the other official language (LanguageLink.tsx):
    small, grey, underlined, no box. A button, styled as the link it reads as. */
 .cam-language-link {
@@ -5601,10 +5805,196 @@ textarea.sovereign-text-input {
   color: var(--cam-text-muted);
 }
 
+.cam-home-track-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cam-space-1);
+  min-width: 0;
+}
+
+.cam-home-track-disc {
+  display: none;
+}
+
+/* Below 561px, a vertical stepper read top to bottom (owner, 2026-11-28, as
+   in the Flutter home): a disc per step joined by a rail, the step's name
+   and its state beside it. It replaced two steps per row. */
 @media (max-width: 560px) {
   .cam-home-track {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: var(--cam-space-4);
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .cam-home-track-step {
+    position: relative;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--cam-space-3);
+    padding-bottom: var(--cam-space-4);
+  }
+
+  .cam-home-track-step:last-child {
+    padding-bottom: 0;
+  }
+
+  .cam-home-track-bar {
+    display: none;
+  }
+
+  /* The rail from this disc down to the next one. */
+  .cam-home-track-step:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 32px;
+    bottom: 4px;
+    left: 13px;
+    width: 2px;
+    background: var(--cam-border);
+  }
+
+  .cam-home-track-step.is-done:not(:last-child)::before {
+    background: var(--cam-green);
+  }
+
+  .cam-home-track-disc {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1.5px solid var(--cam-slate-300);
+    background: var(--cam-surface);
+    color: var(--cam-text-muted);
+    font-size: var(--cam-font-size-xs);
+    font-weight: var(--cam-font-weight-semibold);
+  }
+
+  .cam-home-track-step.is-done .cam-home-track-disc {
+    border: 2px solid var(--cam-green);
+    background: var(--cam-green);
+    color: var(--cam-surface);
+  }
+
+  .cam-home-track-step.is-current .cam-home-track-disc,
+  .cam-home-track-step.is-ready .cam-home-track-disc {
+    border: 2px solid var(--cam-green);
+    background: var(--cam-primary-tint);
+    color: var(--cam-green-dark);
+  }
+
+  .cam-home-track-step.is-correction .cam-home-track-disc {
+    border: 2px solid var(--cam-warning);
+    background: var(--cam-warning-bg);
+    color: var(--cam-amber-text);
+  }
+
+  .cam-home-track-step.is-rejected .cam-home-track-disc {
+    border: 2px solid var(--cam-error);
+    background: var(--cam-error-bg);
+    color: var(--cam-error);
+  }
+
+  .cam-home-track-text {
+    gap: 2px;
+    padding-top: 3px;
+  }
+
+  .cam-home-track-name {
+    font-size: var(--cam-font-size-base);
+  }
+
+  .cam-home-track-step[aria-current="step"] .cam-home-track-name {
+    font-weight: var(--cam-font-weight-bold);
+  }
+
+  .cam-home-track-step[aria-current="step"] .cam-home-track-state {
+    font-weight: var(--cam-font-weight-semibold);
+  }
+
+  .cam-home-track-step.is-current .cam-home-track-state,
+  .cam-home-track-step.is-ready .cam-home-track-state {
+    color: var(--cam-green-dark);
+  }
+
+  .cam-home-track-step.is-correction .cam-home-track-state {
+    color: var(--cam-amber-text);
+  }
+
+  .cam-home-track-step.is-rejected .cam-home-track-state {
+    color: var(--cam-error);
+  }
+}
+
+/* Days left to file, on the campaign's survey (owner, 2026-11-28, as in the
+   Flutter home): the number in the serif face, green, amber in the last week. */
+.cam-home-days-left {
+  margin: 0 0 var(--cam-space-3);
+}
+
+.cam-home-days-left-count {
+  font-family: var(--cam-font-serif);
+  font-size: 34px;
+  line-height: 1.05;
+  font-weight: var(--cam-font-weight-semibold);
+  color: var(--cam-green-dark);
+}
+
+.cam-home-days-left.is-soon .cam-home-days-left-count {
+  color: var(--cam-amber-text);
+}
+
+/* Phones (owner, 2026-11-28, CLAUDE.md §8, third exception): below 600px an
+   approved respondent's sections are white cards on the grey page ground,
+   the campaign's with the tricolour across its top, and a list that stands
+   on the page (Mes enquêtes, Messages) is one card with hairlines between
+   its rows. Wider screens stay flat. */
+@media (max-width: 599px) {
+  .cam-home.has-tabs .cam-home-section {
+    margin: 0 0 var(--cam-space-4);
+    padding: var(--cam-space-4) var(--cam-space-4) var(--cam-space-3);
+    background: var(--cam-surface);
+    border: var(--cam-border-width) solid var(--cam-border);
+    border-radius: var(--cam-radius-lg);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+  }
+
+  .cam-home.has-tabs .cam-home-section.is-campaign {
+    padding-top: calc(4px + var(--cam-space-4));
+    background-image: linear-gradient(
+      90deg,
+      var(--cam-flag-green) 0 33.333%,
+      var(--cam-flag-red) 33.333% 66.666%,
+      var(--cam-flag-yellow) 66.666% 100%
+    );
+    background-size: 100% 4px;
+    background-repeat: no-repeat;
+    background-position: top;
+  }
+
+  /* The campaign's main action runs the card's width, thumb-sized. */
+  .cam-home.has-tabs .cam-home-section.is-campaign .cam-home-actions .cam-button-primary {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+
+  .cam-home.has-tabs .cam-home-page > .cam-home-list {
+    margin: 0 0 var(--cam-space-4);
+    padding: 0 var(--cam-space-4);
+    background: var(--cam-surface);
+    border: var(--cam-border-width) solid var(--cam-border);
+    border-radius: var(--cam-radius-lg);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+  }
+
+  .cam-home.has-tabs .cam-home-page > .cam-home-list > .cam-home-row {
+    padding-block: var(--cam-space-4);
+  }
+
+  .cam-home.has-tabs .cam-home-page > .cam-home-list > .cam-home-row:first-child {
+    border-top: 0;
   }
 }
 

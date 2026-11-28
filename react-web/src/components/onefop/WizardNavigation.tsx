@@ -12,6 +12,9 @@ interface WizardNavigationProps {
   saving?: boolean;
   desktopSidebar?: boolean;
   contentMaxWidth?: string;
+  /** Below 600px the two buttons fill the bar, Continue the wider, both
+   * 48px tall (owner, 2026-11-28, as in the Flutter Modern Jobs wizard). */
+  fillOnPhone?: boolean;
 }
 
 /** Shared in-flow navigation frame and actions for every declaration wizard. */
@@ -29,10 +32,12 @@ export function WizardNavigation({
   saving = false,
   desktopSidebar = false,
   contentMaxWidth = "var(--vt-content-max, 940px)",
+  fillOnPhone = false,
 }: WizardNavigationProps) {
   return (
     <nav
       aria-label={ariaLabel}
+      className={fillOnPhone ? "cam-wizard-nav-fill" : undefined}
       style={{
         position: "static",
         background: "var(--cam-surface)",
@@ -81,7 +86,7 @@ export function WizardNavigation({
                 type="button"
                 onClick={onPrevious}
                 disabled={previousDisabled}
-                className="cam-button cam-button-secondary"
+                className="cam-button cam-button-secondary cam-wizard-nav-previous"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -93,7 +98,7 @@ export function WizardNavigation({
                 <span>{previousLabel}</span>
               </button>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div className="cam-wizard-nav-forward" style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 {onSaveAndExit && saveAndExitLabel && (
                   <button
                     type="button"
@@ -108,7 +113,7 @@ export function WizardNavigation({
                   type="button"
                   onClick={onNext}
                   disabled={nextDisabled}
-                  className="cam-button cam-button-primary"
+                  className="cam-button cam-button-primary cam-wizard-nav-next"
                   style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
                 >
                   <span>{nextLabel}</span>

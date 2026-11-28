@@ -169,3 +169,44 @@ test("every form type reads one sentence naming its survey, entity and round", (
     unmount();
   }
 });
+
+// Owner, 2026-11-28: on a phone the masthead lets go while the keyboard is up
+// for a field of the wizard, as the Flutter wizard does, and is pinned again
+// once the field loses focus. A radio brings up no keyboard and changes nothing.
+test("the masthead unpins while a text field of the wizard has focus", async () => {
+  const { act } = await import("react");
+  const tick = () => act(() => new Promise((r) => setTimeout(r, 0)));
+  renderWithProviders(
+    <div data-testid="wizard">
+      <ModernJobsHeader entityType="enterprise" quarterCode="QUARTERLY_2026_T4_001" />
+      <input aria-label="Effectif" />
+      <input type="radio" aria-label="Oui" />
+    </div>,
+  );
+  const header = document.querySelector(".cam-masthead") as HTMLElement;
+  assert.equal(header.hasAttribute("data-typing"), false);
+
+  await act(async () => (screen.getByLabelText("Effectif") as HTMLInputElement).focus());
+  await tick();
+  assert.equal(header.hasAttribute("data-typing"), true);
+
+  await act(async () => (screen.getByLabelText("Oui") as HTMLInputElement).focus());
+  await tick();
+  assert.equal(header.hasAttribute("data-typing"), false);
+});
+
+test("only fields that bring up a keyboard count as text entry", async () => {
+  const { isTextEntry } = await import("@/lib/use-text-entry-focus");
+  const input = (type: string) => Object.assign(document.createElement("input"), { type });
+  for (const type of ["text", "number", "tel", "email", "search", "date"]) {
+    assert.equal(isTextEntry(input(type)), true, type);
+  }
+  for (const type of ["radio", "checkbox", "button", "submit", "file", "range"]) {
+    assert.equal(isTextEntry(input(type)), false, type);
+  }
+  assert.equal(isTextEntry(document.createElement("textarea")), true);
+  assert.equal(isTextEntry(document.createElement("select")), false);
+  assert.equal(isTextEntry(Object.assign(input("text"), { readOnly: true })), false);
+  assert.equal(isTextEntry(Object.assign(input("text"), { disabled: true })), false);
+  assert.equal(isTextEntry(null), false);
+});

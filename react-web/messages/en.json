@@ -221,6 +221,8 @@
     "pageTitle": "Notifications"
   },
   "homeLandingPage": {
+    "daysLeft": "{days, plural, =0 {Last day} one {# day} other {# days}}",
+    "daysLeftTail": "to file your survey",
     "trackReady": "Not started",
     "trackLabel": "Survey steps",
     "trackRegistration": "Registration",
@@ -3827,6 +3829,13 @@
     "scopeQuestionnaire": "Questionnaire: {value}"
   },
   "homeNav": {
+    "tab": {
+      "ariaLabel": "Main navigation",
+      "establishment": "Establishment",
+      "toDo": "{count, plural, one {# survey to complete} other {# surveys to complete}}",
+      "unread": "{count, plural, one {# unread message} other {# unread messages}}",
+      "helpOpen": "Open help"
+    },
     "role": {
       "COMPANY": "Company",
       "DIVISIONAL_ADMIN": "Labour Division",
@@ -4370,7 +4379,9 @@
     "review": "Review and submission",
     "tableCount": "{total, plural, one {# table} other {# tables}}",
     "tableProgress": "Table {current} of {total}",
-    "outlineLabel": "Section outline"
+    "outlineLabel": "Section outline",
+    "stepOf": "Step {current} of {total}",
+    "openOutline": "{step}, {section}. Open the outline"
   },
   "notFoundPage": {
     "eyebrow": "404",

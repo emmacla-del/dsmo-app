@@ -221,6 +221,8 @@
     "pageTitle": "Notifications"
   },
   "homeLandingPage": {
+    "daysLeft": "{days, plural, =0 {Dernier jour} one {# jour} other {# jours}}",
+    "daysLeftTail": "pour déposer votre enquête",
     "trackReady": "À commencer",
     "trackLabel": "Étapes de l'enquête",
     "trackRegistration": "Inscription",
@@ -3827,6 +3829,13 @@
     "scopeQuestionnaire": "Questionnaire : {value}"
   },
   "homeNav": {
+    "tab": {
+      "ariaLabel": "Navigation principale",
+      "establishment": "Établissement",
+      "toDo": "{count, plural, one {# enquête à traiter} other {# enquêtes à traiter}}",
+      "unread": "{count, plural, one {# message non lu} other {# messages non lus}}",
+      "helpOpen": "Ouvrir l'aide"
+    },
     "role": {
       "COMPANY": "Entreprise",
       "DIVISIONAL_ADMIN": "Division du Travail",
@@ -4370,7 +4379,9 @@
     "review": "Récapitulatif et dépôt",
     "tableCount": "{total, plural, one {# tableau} other {# tableaux}}",
     "tableProgress": "Tableau {current} sur {total}",
-    "outlineLabel": "Plan de la section"
+    "outlineLabel": "Plan de la section",
+    "stepOf": "Étape {current} sur {total}",
+    "openOutline": "{step}, {section}. Ouvrir le sommaire"
   },
   "notFoundPage": {
     "eyebrow": "404",
