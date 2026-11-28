@@ -12,9 +12,9 @@
 // « Il y a un problème » notice; a step not yet reached says
 // « Terminez cette étape pour accéder à la suivante. ».
 //
-// Done so far: the frame and steps 1–4 (Type d'organisation, Répondant,
-// Organisation, Localisation). Steps 5–6 come next; until then they show
-// their headers.
+// Done so far: the frame and steps 1–5 (Type d'organisation, Répondant,
+// Organisation, Localisation, Sécurité). The review comes next; until then
+// it shows its header.
 // ══════════════════════════════════════════════════════════════
 
 import 'dart:async';
@@ -25,7 +25,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/api_client.dart';
-import '../../ui/cam/cam_auth_widgets.dart' show CamTextLink;
+import '../../ui/cam/cam_auth_widgets.dart' show CamPasswordToggle, CamTextLink;
 import '../../ui/cam/cam_masthead.dart';
 import '../../ui/cam/cam_tokens.dart';
 import 'register_activity.dart';
@@ -78,7 +78,10 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
   Map<String, String> _entityData = {};
   RegNames _names = const RegNames();
   String _regionId = '', _departmentId = '', _subdivisionId = '', _area = '';
-  final String _password = '', _confirmPassword = '';
+  String _password = '', _confirmPassword = '';
+  bool _obscurePassword = true, _obscureConfirm = true;
+  // A restored draft never holds the password: step 5 says so.
+  bool _draftRestored = false;
 
   // « Branche d'activité »: the bundled list until the API answers
   // (react-web register-reference.ts branchList).
@@ -268,6 +271,7 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
       _reached = restoredReached(d.step, _form);
       _current = firstIncompleteWithin(_reached, (s) => isSectionComplete(s, _form));
       _draftNoticeIndex = _current;
+      _draftRestored = true;
       for (final e in _respondent.toJson().entries) {
         _ctl[_respondentId(e.key)]?.text = e.value;
       }
@@ -305,6 +309,8 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
       _names = const RegNames();
       _regionId = _departmentId = _subdivisionId = _area = '';
       _draftNoticeIndex = null;
+      _draftRestored = false;
+      _password = _confirmPassword = '';
       _flagged = {};
       _left.clear();
       _formatFlagId = null;
@@ -513,6 +519,20 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
         for (final (id, v) in [('reg-phone1', _respondent.phone1), ('reg-phone2', _respondent.phone2)]) {
           if (v.trim().isNotEmpty && !isValidCameroonPhone(v)) return (_t.t('errorPhoneFormat'), id);
         }
+        return null;
+      case 'security':
+        final code = validatePassword(_password);
+        if (code != null) {
+          return (
+            _t.t(switch (code) {
+              'tooShort' => 'errorPasswordTooShort',
+              'tooWeak' => 'errorPasswordTooWeak',
+              _ => 'errorPasswordRequired',
+            }),
+            'reg-password'
+          );
+        }
+        if (_password != _confirmPassword) return (_t.t('errorPasswordMismatch'), 'reg-confirm-password');
         return null;
       case 'location':
         // The server needs an arrondissement and this department has none;
@@ -1016,9 +1036,149 @@ class _RegisterWizardScreenState extends ConsumerState<RegisterWizardScreen> {
         return _entitySection(eyebrow);
       case 'location':
         return _locationSection(eyebrow);
+      case 'security':
+        return _securitySection(eyebrow);
       default:
         return RegStepHeader(eyebrow: eyebrow, title: t.t(_stepLabelKeys[step]!));
     }
+  }
+
+  // ── Step 5: the password (renderSection "security") ──
+
+  void _setPasswords({String? password, String? confirm}) {
+    setState(() {
+      if (password != null) _password = password;
+      if (confirm != null) _confirmPassword = confirm;
+      _flagged = _flagged.where((id) => !_filledNow(id)).toSet();
+    });
+  }
+
+  Widget _securitySection(String eyebrow) {
+    final t = _t;
+    final score = passwordStrength(_password);
+    final segments = _password.isEmpty
+        ? 0
+        : score >= 0.9
+            ? 4
+            : score >= 0.65
+                ? 3
+                : score >= 0.35
+                    ? 2
+                    : 1;
+    final segColor = switch (segments) {
+      1 => CamColors.error,
+      2 => RegColors.gold,
+      _ => CamColors.green,
+    };
+    final code = _password.isEmpty ? null : validatePassword(_password);
+    final requirement = code == 'tooShort'
+        ? t.t('passwordHintTooShort')
+        : code == 'tooWeak'
+            ? t.t('passwordHintTooWeak')
+            : null;
+
+    Widget toggle(bool obscured, VoidCallback onToggle) => CamPasswordToggle(
+          obscured: obscured,
+          onToggle: onToggle,
+          showLabel: t.t('showPasswordButton'),
+          hideLabel: t.t('hidePasswordButton'),
+        );
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // After a restored draft, the reminder takes the subtitle's place.
+      RegStepHeader(
+        eyebrow: eyebrow,
+        title: t.t('stepSecurity'),
+        subtitle: _draftRestored ? t.t('draftPasswordReminder') : t.t('securitySubtitle'),
+      ),
+      RegFieldRow(
+        label: t.t('passwordLabel'),
+        error: _fieldError('reg-password'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          RegTextInput(
+            controller: _c('reg-password', _password),
+            focusNode: _f('reg-password'),
+            invalid: _invalid('reg-password'),
+            obscure: _obscurePassword,
+            autofillHints: const [AutofillHints.newPassword],
+            suffix: toggle(_obscurePassword, () => setState(() => _obscurePassword = !_obscurePassword)),
+            onChanged: (v) => _setPasswords(password: v),
+          ),
+          // The segmented strength meter belongs to the value.
+          if (_password.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: CamSpace.s2),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: CamSpace.fieldStackGap),
+                  child: Row(children: [
+                    for (var seg = 1; seg <= 4; seg++) ...[
+                      if (seg > 1) const SizedBox(width: CamSpace.s1),
+                      Expanded(
+                        child: Container(
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: seg <= segments ? segColor : CamColors.border,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: CamSpace.s1),
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: '${t.t('passwordStrengthPrefix')} '),
+                      TextSpan(
+                        text: t.t(switch (passwordStrengthBand(score)) {
+                          'weak' => 'passwordStrengthWeak',
+                          'medium' => 'passwordStrengthMedium',
+                          'strong' => 'passwordStrengthStrong',
+                          _ => 'passwordStrengthVeryStrong',
+                        }),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ]),
+                    style: CamType.style(size: CamType.size3xs, color: CamColors.textMuted),
+                  ),
+                ),
+              ]),
+            ),
+          // What is still missing, said only while it is missing.
+          if (requirement != null)
+            Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: CamSpace.s1),
+                child: Text(requirement,
+                    style: CamType.style(size: CamType.sizeXs, height: CamType.lineUi, color: CamColors.textMuted)),
+              ),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 28),
+      RegFieldRow(
+        label: t.t('confirmPasswordLabel'),
+        error: _fieldError('reg-confirm-password'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          RegTextInput(
+            controller: _c('reg-confirm-password', _confirmPassword),
+            focusNode: _f('reg-confirm-password'),
+            invalid: _invalid('reg-confirm-password'),
+            obscure: _obscureConfirm,
+            autofillHints: const [AutofillHints.newPassword],
+            suffix: toggle(_obscureConfirm, () => setState(() => _obscureConfirm = !_obscureConfirm)),
+            onChanged: (v) => _setPasswords(confirm: v),
+          ),
+          if (_confirmPassword.isNotEmpty)
+            _password == _confirmPassword
+                ? RegFieldStatus('✓ ${t.t('passwordsMatch')}', color: CamColors.green)
+                : RegFieldStatus('⚠ ${t.t('passwordsDoNotMatch')}', color: CamColors.error),
+        ]),
+      ),
+    ]);
   }
 
   // ── Step 4: the location (renderSection "location") ──

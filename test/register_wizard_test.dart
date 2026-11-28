@@ -1,5 +1,5 @@
 // The registration wizard ported from react-web /register
-// (design/homepage-redesign): the frame and steps 1–4 at phone width.
+// (design/homepage-redesign): the frame and steps 1–5 at phone width.
 // Captured into test/goldens/register/.
 import 'dart:io';
 
@@ -164,5 +164,38 @@ void main() {
     expect(find.text('Choisissez une réponse.'), findsNothing);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/register/step4_filled_fr.png'));
     await tester.pump(const Duration(seconds: 7));
+  });
+
+  testWidgets('step 5: the password, with its strength and the match', (tester) async {
+    await saveStoredDraft(const RegisterDraft(4, RegForm(entityType: 'enterprise'), RegNames()));
+    await _pump(tester, size: const Size(360, 1200));
+    await tester.tap(find.textContaining('Sommaire'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sécurité').last);
+    await tester.pumpAndSettle();
+    expect(find.text('ÉTAPE 5 SUR 6'), findsOneWidget);
+    // A restored draft never holds the password; the subtitle says so.
+    expect(find.textContaining('jamais enregistré'), findsOneWidget);
+
+    await tester.tap(find.text('Continuer vers Récapitulatif →'));
+    await tester.pumpAndSettle();
+    expect(find.text('Renseignez ce champ.'), findsNWidgets(2));
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'abc');
+    await tester.pumpAndSettle();
+    expect(find.text('Utilisez au moins 8 caractères.'), findsOneWidget);
+    expect(find.textContaining('Faible'), findsOneWidget);
+
+    await tester.enterText(fields.at(0), 'Example-test9!');
+    await tester.enterText(fields.at(1), 'Example-test9');
+    await tester.pumpAndSettle();
+    expect(find.text('⚠ Les mots de passe ne correspondent pas'), findsOneWidget);
+    await tester.enterText(fields.at(1), 'Example-test9!');
+    await tester.pumpAndSettle();
+    expect(find.text('✓ Les mots de passe correspondent'), findsOneWidget);
+    expect(find.textContaining('Très fort'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/register/step5_fr.png'));
+    await tester.pump(const Duration(seconds: 1));
   });
 }
