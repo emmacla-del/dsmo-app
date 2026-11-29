@@ -454,28 +454,27 @@ export function ModernJobsWizard({
       return;
     }
 
-    // If current section has validation issues, mark attemptedContinue and touch all section fields
-    if (!isScopeStage && !isValidationStage && sectionIssues.length > 0) {
+    // Try table-level navigation within active section first. It must stay
+    // free even while the section has errors: the respondent reaches the
+    // later tables and guided questions that fix them by moving forward.
+    // Errors are not shown for such a step: in Guidé, going to the next
+    // question of a table is not leaving it unfinished (2026-11-29).
+    if (sectionNavRef.current) {
+      const handled = sectionNavRef.current.onNext();
+      if (handled) return;
+    }
+
+    // Leaving the section is blocked while it still has errors; Continue
+    // shows them and takes the respondent to the first one. Coherence
+    // warnings are not validation issues, so they stay advisory and never
+    // block here.
+    if (!isValidationStage && sectionIssues.length > 0) {
       setAttemptedContinue(true);
       setTouchedFields((prev) => {
         const next = new Set(prev);
         currentSectionFieldIds.forEach((id) => next.add(id));
         return next;
       });
-    }
-
-    // Try table-level navigation within active section first. It must stay
-    // free even while the section has errors: the respondent reaches the
-    // later tables and guided questions that fix them by moving forward.
-    if (sectionNavRef.current) {
-      const handled = sectionNavRef.current.onNext();
-      if (handled) return;
-    }
-
-    // Leaving the section is blocked while it still has errors; Continue takes
-    // the respondent to the first one instead. Coherence warnings are not
-    // validation issues, so they stay advisory and never block here.
-    if (!isValidationStage && sectionIssues.length > 0) {
       revealFirstSectionIssue();
       return;
     }

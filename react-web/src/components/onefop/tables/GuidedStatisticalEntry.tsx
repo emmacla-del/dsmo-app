@@ -9,6 +9,7 @@ import type {
 import { resolveGuidedScope, type GuidedQuestionItem } from "./resolveGuidedScope";
 import { useGuidedReviewGate } from "./GuidedReviewGate";
 import { parseCountInput, wholeNumberMessage } from "@/lib/onefop-validation";
+import { useIsPhoneViewport } from "@/lib/use-entry-mode";
 
 export interface GuidedStatisticalEntryProps {
   definition: FixedMatrixDefinition;
@@ -72,6 +73,9 @@ export function GuidedStatisticalEntry({
   const baseId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const reviewRegistry = useGuidedReviewGate();
+  // On a phone, Continuer on the last question goes straight to the next
+  // table: no per-table summary (owner, 2026-11-29).
+  const isPhone = useIsPhoneViewport();
 
   // Scope-pruned conversational questions (rows/age bands already filtered
   // by the quiz answers in resolveTableScope).
@@ -484,6 +488,9 @@ export function GuidedStatisticalEntry({
     }
     if (safeIdx < questions.length - 1) {
       goTo(safeIdx + 1);
+    } else if (isPhone) {
+      // Not handled here: the section opens the next table.
+      return false;
     } else {
       focusAfterStepRef.current = true;
       openReview();
@@ -545,7 +552,9 @@ export function GuidedStatisticalEntry({
       next.select();
       return;
     }
-    advance();
+    // On a phone the last question has no summary to open: close the
+    // keyboard instead, so the pinned Continuer comes back into view.
+    if (!advance()) e.currentTarget.blur();
   };
 
   // ── EMPTY STATE: Scope completely excludes this table ──

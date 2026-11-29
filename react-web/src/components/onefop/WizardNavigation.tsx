@@ -85,6 +85,10 @@ export function WizardNavigation({
               <button
                 type="button"
                 onClick={onPrevious}
+                // Keep focus where it is: tapping here must not first blur a
+                // text box, which unpins the bar mid-tap (the masthead's
+                // typing state) so the tap lands on nothing (2026-11-29).
+                onMouseDown={(e) => e.preventDefault()}
                 disabled={previousDisabled}
                 className="cam-button cam-button-secondary cam-wizard-nav-previous"
                 style={{
@@ -112,6 +116,10 @@ export function WizardNavigation({
                 <button
                   type="button"
                   onClick={onNext}
+                  // Keep focus where it is: tapping here must not first blur a
+                  // text box, which unpins the bar mid-tap (the masthead's
+                  // typing state) so the tap lands on nothing (2026-11-29).
+                  onMouseDown={(e) => e.preventDefault()}
                   disabled={nextDisabled}
                   className="cam-button cam-button-primary cam-wizard-nav-next"
                   style={{ display: "inline-flex", alignItems: "center", gap: 8 }}

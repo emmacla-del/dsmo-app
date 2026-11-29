@@ -195,6 +195,30 @@ test("the masthead unpins while a text field of the wizard has focus", async () 
   assert.equal(header.hasAttribute("data-typing"), false);
 });
 
+// A mouse brings up no keyboard: a narrow desktop window keeps the chrome
+// pinned, or the Continuer bar moves away from under the pointer (2026-11-29).
+test("the masthead stays pinned while typing with a mouse as the pointer", async () => {
+  const { act } = await import("react");
+  const tick = () => act(() => new Promise((r) => setTimeout(r, 0)));
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) =>
+    ({ ...original(query), matches: query === "(pointer: fine)" }) as MediaQueryList) as typeof window.matchMedia;
+  try {
+    renderWithProviders(
+      <div>
+        <ModernJobsHeader entityType="enterprise" quarterCode="QUARTERLY_2026_T4_001" />
+        <input aria-label="Effectif souris" />
+      </div>,
+    );
+    const header = document.querySelector(".cam-masthead") as HTMLElement;
+    await act(async () => (screen.getByLabelText("Effectif souris") as HTMLInputElement).focus());
+    await tick();
+    assert.equal(header.hasAttribute("data-typing"), false);
+  } finally {
+    window.matchMedia = original;
+  }
+});
+
 test("only fields that bring up a keyboard count as text entry", async () => {
   const { isTextEntry } = await import("@/lib/use-text-entry-focus");
   const input = (type: string) => Object.assign(document.createElement("input"), { type });

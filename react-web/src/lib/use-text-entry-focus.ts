@@ -43,7 +43,13 @@ export function useTextEntryFocus(root: RefObject<HTMLElement | null>): boolean 
     const read = () => {
       const scope = root.current;
       const active = document.activeElement;
-      setTyping(!!scope && !!active && scope.contains(active) && isTextEntry(active));
+      // A mouse as the main pointer means no on-screen keyboard: a narrow
+      // desktop window keeps its chrome pinned, or the Continuer bar would
+      // jump away from under the pointer as soon as a box is clicked
+      // (2026-11-29).
+      const mouse =
+        typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
+      setTyping(!mouse && !!scope && !!active && scope.contains(active) && isTextEntry(active));
     };
     // focusout fires before the next field's focusin: read after both, so
     // moving from one field to the next does not drop the chrome back in.
