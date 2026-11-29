@@ -337,7 +337,22 @@ tables are not shown at all (owner, same day: no rows for them either),
 and Continuer / Précédent move
 to the next or previous table before the next or previous part
 (`phoneOneTable` in `SectionRenderer.tsx`). Tableau mode and wider screens
-still stack a part's tables in one column.
+still stack a part's tables in one column. In Guidé, at every width, the
+table's question is quiet context — 15px, regular, muted — above the cell's
+bold question, the one being answered (owner, same day; `globals.css`,
+`[data-view-mode="guided"] .cam-table-question`); Tableau keeps it as the
+screen's heading. Below 600px the preliminary quiz keeps the sections'
+frame (owner, same day): the progress card, reading « Quiz préalable »,
+and Précédent/Continuer fixed to the bottom of the screen, where they no
+longer move with each question's length; every question opens at the top
+of the page, without a scrolling glide (`ScopeConfigurationWizard.tsx`).
+Also below 600px (owner, same day, « only the safe ones »): the section's
+topic count and keyboard-shortcuts button are hidden, the part heading ends
+with « Tableau n sur N » instead of a line of its own, « 0 is a valid
+answer » shows on a table's first question only, and « Nombre total » over
+a lone box is kept for screen readers only. NOT done, left for a decision:
+the survey sentence on later screens, and the « Cadres · 15 à 24 » line
+above each cell question.
 
 ---
 
