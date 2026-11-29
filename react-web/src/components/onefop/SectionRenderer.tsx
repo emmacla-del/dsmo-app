@@ -8,6 +8,7 @@ import type { ValidationIssue } from "@/lib/onefop-validation";
 import { EntryModeSwitchSlot } from "./EntryModeSwitch";
 import { FieldRenderer } from "./FieldRenderer";
 import { PhoneTableHeadingContext } from "./table/TableQuestionHeading";
+import { PhoneTopicChips } from "./phone/PhoneTopicChips";
 import { FormGrid, FormCol } from "./ui/FormGrid";
 import { FormSectionCard } from "./ui/FormSectionCard";
 import { RequiredQuestionsInfo } from "./ui/OptionalSuffix";
@@ -743,11 +744,17 @@ export function SectionRenderer({
     // long question, with « Tableau n sur N » when the part holds several
     // (owner, 2026-11-29). The table shows it (NamedTableHeading) and the
     // heading over the card and the step line are hidden (globals.css).
+    // Since step 2 of the phone wizard (phone-wizard-phase1.md, owner
+    // 2026-11-29) the table opens on its QuestionBlock instead: the topic
+    // chips name the part, the block says « Tableau n sur N ».
     const phoneTableHeading =
-      phoneGuided && index === clampedIndex && cardTitle
-        ? phoneOneTable
-          ? `${cardTitle} · ${t("phoneTableOf", { current: phoneTableCurrent + 1, total: phoneTables.length })}`
-          : cardTitle
+      phoneGuided && index === clampedIndex
+        ? {
+            name: cardTitle ?? "",
+            tableOf: phoneOneTable
+              ? t("phoneTableOf", { current: phoneTableCurrent + 1, total: phoneTables.length })
+              : null,
+          }
         : null;
 
     return (
@@ -1293,6 +1300,27 @@ export function SectionRenderer({
                   gap: 0,
                 }}
               >
+                {phoneGuided && isMultiTableSection && deckMode === "focus" && validChunks.length > 1 && (
+                  <PhoneTopicChips
+                    topics={validChunks.map((chunk, i) => ({
+                      key: chunk.headingId || String(i),
+                      label:
+                        chunk.pillLabel ??
+                        (chunk.title ? formatCleanTitle(chunk.title) : t("phoneTableOf", { current: i + 1, total: validChunks.length })),
+                      state:
+                        i === clampedIndex
+                          ? "current"
+                          : !chunk.fields.some((f) => issueByFieldId.has(f.id)) && chunk.fields.every(isFieldSatisfied)
+                            ? "done"
+                            : "todo",
+                    }))}
+                    onSelect={(i) => {
+                      if (i === clampedIndex) return;
+                      handleSelectDeckIndex(i);
+                      resetScroll(80);
+                    }}
+                  />
+                )}
                 {isMultiTableSection && deckMode === "focus" ? (
                   activeDeckChunk && renderChunkCard(activeDeckChunk, clampedIndex, true)
                 ) : (

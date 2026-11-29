@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useId, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type KeyboardEvent } from "react";
+import React, { useState, useId, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type KeyboardEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { FormData } from "@/lib/onefop-schema";
 import type {
@@ -10,6 +10,9 @@ import { resolveGuidedScope, type GuidedQuestionItem } from "./resolveGuidedScop
 import { useGuidedReviewGate } from "./GuidedReviewGate";
 import { parseCountInput, wholeNumberMessage } from "@/lib/onefop-validation";
 import { useIsPhoneViewport } from "@/lib/use-entry-mode";
+import { QuestionBlock } from "../table/TableQuestionHeading";
+import { KeyboardAccessory } from "../phone/KeyboardAccessory";
+import { usePhoneNextCaption } from "@/lib/phone-next-caption";
 
 export interface GuidedStatisticalEntryProps {
   definition: FixedMatrixDefinition;
@@ -25,6 +28,15 @@ export interface GuidedStatisticalEntryProps {
   missingFieldKeys?: string[];
   /** Bumped when the respondent taps that message: open the first question with one. */
   missingJump?: number;
+  /**
+   * Phone, one screen per category (phone-wizard-phase1.md D): the table's
+   * question for the QuestionBlock, « Tableau n sur N », and the blocking
+   * message and advisory chip drawn under the category name. Given only
+   * for a table the category card can show (isPhoneCardTable).
+   */
+  phoneHeader?: { question: string; tableOf: string | null; extras: ReactNode };
+  /** S22Q03: the staff category in hand, one per screen, and the way to the next. */
+  cspStep?: { index: number; total: number; label: string; nextLabel: string | null; next: () => void; prev: () => void };
 }
 
 type Gender = "female" | "male";
@@ -40,6 +52,31 @@ function findGenderBreakdowns(q: GuidedQuestionItem) {
   );
   const isGenderSplit = Boolean(maleB && femaleB && q.breakdowns.length === 2);
   return { maleB, femaleB, isGenderSplit };
+}
+
+/**
+ * Whether the phone's category card can show a table (D): every question a
+ * count, alone or split by sex, with no written answer beside it. Other
+ * shapes keep one question per screen.
+ */
+export function isPhoneCardTable(questions: GuidedQuestionItem[]): boolean {
+  return (
+    questions.length > 0 &&
+    questions.every((q) => !q.textField && (q.breakdowns.length === 1 || findGenderBreakdowns(q).isGenderSplit))
+  );
+}
+
+/** « 15 à 24 » → « 15 à 24 ans », as the summary reads an age band. */
+/** The first open box of a phone card's row. */
+function rowInput(root: ParentNode | null, qid: string): HTMLInputElement | null {
+  const row = Array.from(root?.querySelectorAll<HTMLElement>("[data-qid]") ?? []).find((el) => el.dataset.qid === qid);
+  return row?.querySelector<HTMLInputElement>("input:not([disabled])") ?? null;
+}
+
+function ageText(d: string | undefined, isEn: boolean): string | undefined {
+  if (!d || !/^\d/.test(d)) return d;
+  if (isEn) return /^\d+ to \d+$/.test(d) ? `${d} years` : d;
+  return d.replace(/^(\d+) à (\d+)$/, "$1 à $2 ans").replace(/^(\d+) et \+$/, "$1 ans et +");
 }
 
 /**
@@ -66,10 +103,13 @@ export function GuidedStatisticalEntry({
   onOpenScope,
   missingFieldKeys,
   missingJump = 0,
+  phoneHeader,
+  cspStep,
 }: GuidedStatisticalEntryProps) {
   const locale = useLocale().startsWith("en") ? "en" : "fr";
   const isEn = locale === "en";
   const t = useTranslations("modernJobs.guided");
+  const tp = useTranslations("phoneWizard");
   const baseId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const reviewRegistry = useGuidedReviewGate();
@@ -140,6 +180,42 @@ export function GuidedStatisticalEntry({
   const q: GuidedQuestionItem | undefined = questions[safeIdx];
 
   const answeredCount = questions.length - unansweredQuestions.length;
+
+  // ── Phone: one screen per category (owner, 2026-11-29,
+  // phone-wizard-phase1.md D). A category's age bands share one card, each
+  // a Total and a « dont femmes », the men deduced as before. The diploma
+  // table (S22Q03, one staff category per screen) lists its diplomas, one
+  // open at a time. Same handlers, same keys and values as one question per
+  // screen: only how the cells are reached changes.
+  const phoneCards = isPhone && !!phoneHeader && isPhoneCardTable(questions);
+  const isAccordion = phoneCards && definition.activeCsp != null;
+  const groups = useMemo(() => {
+    const out: { key: string; title: string; items: { q: GuidedQuestionItem; idx: number }[] }[] = [];
+    questions.forEach((qq, idx) => {
+      const last = out[out.length - 1];
+      if (last && last.key === qq.rowId) last.items.push({ q: qq, idx });
+      else out.push({ key: qq.rowId, title: qq.categoryTag || qq.rowLabel, items: [{ q: qq, idx }] });
+    });
+    return out;
+  }, [questions]);
+  const currentGroup = Math.max(0, groups.findIndex((g) => g.items.some((it) => it.idx === safeIdx)));
+  const screenItems = isAccordion ? groups.flatMap((g) => g.items) : (groups[currentGroup]?.items ?? []);
+  const screenKey = `${resetKey}|${isAccordion ? "all" : currentGroup}`;
+  // Continuer was refused on this screen: its rows say why.
+  const [attemptedScreen, setAttemptedScreen] = useState<string | null>(null);
+
+  // « Suivant » names what comes next, under the bottom bar's button.
+  const setNextCaption = usePhoneNextCaption();
+  const nextCaption = !phoneCards || isReviewStage
+    ? null
+    : isAccordion
+      ? (cspStep && cspStep.index < cspStep.total - 1 ? cspStep.nextLabel : null)
+      : (groups[currentGroup + 1]?.title ?? null);
+  useEffect(() => {
+    if (!setNextCaption) return;
+    setNextCaption(nextCaption);
+    return () => setNextCaption(null);
+  }, [setNextCaption, nextCaption]);
 
   // ── Commit helpers (same writes as before) ──
   const handleCommitUpdates = (updates: Record<string, unknown>) => {
@@ -428,7 +504,11 @@ export function GuidedStatisticalEntry({
       return;
     }
     root.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    const input = root.querySelector<HTMLInputElement>("input:not([disabled])");
+    const rowId = questions[safeIdx]?.id;
+    const input =
+      (phoneCards && rowId
+        ? rowInput(root, rowId)
+        : null) ?? root.querySelector<HTMLInputElement>("input:not([disabled])");
     if (input) {
       input.focus();
       input.select();
@@ -476,8 +556,39 @@ export function GuidedStatisticalEntry({
     setIsReviewStage(false);
   }, []);
 
+  // A phone's row, checked as Continuer checks a question; an empty total
+  // asks for a number, there being no « Aucun (0) » button on the card.
+  const phoneRowError = (qq: GuidedQuestionItem): string | null =>
+    displayTotalFor(qq) === "" ? tp("enterNumber") : validateQuestion(qq);
+
+  const advancePhoneCards = (): boolean => {
+    const bad = screenItems.find(({ q: qq }) => phoneRowError(qq));
+    if (bad) {
+      setAttemptedScreen(screenKey);
+      if (isAccordion) setCurrentIdx(bad.idx);
+      requestAnimationFrame(() => {
+        rowInput(containerRef.current, bad.q.id)?.focus();
+      });
+      return true;
+    }
+    setAttemptedScreen(null);
+    if (isAccordion) {
+      if (cspStep && cspStep.index < cspStep.total - 1) {
+        cspStep.next();
+        return true;
+      }
+      return false;
+    }
+    if (currentGroup < groups.length - 1) {
+      goTo(groups[currentGroup + 1].items[0].idx);
+      return true;
+    }
+    return false;
+  };
+
   const advance = (): boolean => {
     if (questions.length === 0 || isReviewStage || !q) return false;
+    if (phoneCards) return advancePhoneCards();
     const err = validateQuestion(q);
     if (err) {
       setError(err);
@@ -504,6 +615,21 @@ export function GuidedStatisticalEntry({
     if (isReviewStage) {
       goTo(questions.length - 1);
       return true;
+    }
+    if (phoneCards) {
+      setAttemptedScreen(null);
+      if (isAccordion) {
+        if (cspStep && cspStep.index > 0) {
+          cspStep.prev();
+          return true;
+        }
+        return false;
+      }
+      if (currentGroup > 0) {
+        goTo(groups[currentGroup - 1].items[0].idx);
+        return true;
+      }
+      return false;
     }
     if (safeIdx > 0) {
       goTo(safeIdx - 1);
@@ -556,6 +682,218 @@ export function GuidedStatisticalEntry({
     // keyboard instead, so the pinned Continuer comes back into view.
     if (!advance()) e.currentTarget.blur();
   };
+
+  // Enter goes to the next box in reading order; on the last it closes the
+  // keyboard and leaves the screen as it is (phone-wizard-phase1.md E).
+  const handlePhoneKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const inputs = Array.from(
+      containerRef.current?.querySelectorAll<HTMLInputElement>(".cam-cat-input:not([disabled])") ?? [],
+    );
+    const next = inputs[inputs.indexOf(e.currentTarget) + 1];
+    if (next) {
+      next.focus();
+      next.select();
+    } else {
+      e.currentTarget.blur();
+    }
+  };
+  // The box being typed in stays in the middle of what the keyboard leaves.
+  const keepInView = (el: HTMLElement) => {
+    window.setTimeout(() => {
+      if (document.activeElement === el) el.scrollIntoView?.({ block: "center" });
+    }, 300);
+  };
+
+  function renderPhoneRow(qq: GuidedQuestionItem, category: string, isLastRow: boolean) {
+    const { femaleB, isGenderSplit } = findGenderBreakdowns(qq);
+    const totalStr = displayTotalFor(qq);
+    const totalIn = parseCountInput(totalStr);
+    const target = totalIn.kind === "count" ? totalIn.value : null;
+    const draft = splitDrafts[qq.id];
+    const womenCommitted = readNum(femaleB?.fieldKey);
+    const womenShown =
+      target === 0 ? "0" : draft !== undefined ? draft : womenCommitted != null ? String(womenCommitted) : "";
+    const womenIn = parseCountInput(womenShown);
+    const men =
+      isGenderSplit && target != null && target > 0 && womenIn.kind === "count" && womenIn.value <= target
+        ? target - womenIn.value
+        : null;
+    const live =
+      totalIn.kind === "invalid" || womenIn.kind === "invalid"
+        ? wholeNumberMessage(locale)
+        : target != null && womenIn.kind === "count" && womenIn.value > target
+          ? t("cannotExceedTotal", { total: target })
+          : null;
+    const err = live ?? (attemptedScreen === screenKey ? phoneRowError(qq) : null);
+    const label = ageText(qq.dimensionTag, isEn) ?? qq.rowLabel;
+    const errId = `${baseId}-${qq.id}-err`;
+    const common = {
+      type: "text" as const,
+      inputMode: "numeric" as const,
+      pattern: "[0-9]*",
+      autoComplete: "off",
+      className: "cam-cat-input",
+      "aria-invalid": err ? true : undefined,
+      "aria-describedby": err ? errId : undefined,
+      onKeyDown: handlePhoneKeyDown,
+      onFocus: (e: React.FocusEvent<HTMLInputElement>) => keepInView(e.currentTarget),
+    };
+    return (
+      <div key={qq.id} className="cam-cat-row" data-qid={qq.id} data-split={isGenderSplit ? "" : undefined}>
+        <div className="cam-cat-label">
+          <span>{label}</span>
+          {men != null && <span className="cam-cat-men">{tp("menDeduced", { n: men })}</span>}
+        </div>
+        <input
+          {...common}
+          value={totalStr}
+          disabled={disabled}
+          enterKeyHint={isLastRow && !isGenderSplit ? "done" : "next"}
+          aria-label={`${category}, ${label}, ${tp("cellTotal")}`}
+          data-cell-name={`${label} · ${tp("cellTotal")}`}
+          onChange={(e) => handleTargetTotalChange(qq, e.target.value)}
+        />
+        {isGenderSplit && (
+          <input
+            {...common}
+            value={womenShown}
+            disabled={disabled || target == null || target === 0}
+            enterKeyHint={isLastRow ? "done" : "next"}
+            aria-label={`${category}, ${label}, ${tp("cellWomen")}`}
+            data-cell-name={`${label} · ${tp("cellWomen")}`}
+            onChange={(e) => handleGenderSplitChange(qq, "female", e.target.value, target ?? 0)}
+          />
+        )}
+        {/* A line kept for the message, so one appearing moves nothing. */}
+        <p id={errId} className="cam-cat-error" role={err ? "alert" : undefined}>
+          {err ?? ""}
+        </p>
+      </div>
+    );
+  }
+
+  function phoneTotals(items: { q: GuidedQuestionItem }[]) {
+    let total = 0;
+    let women = 0;
+    let men = 0;
+    let split = false;
+    // A row whose total is typed but whose women are not yet: its total
+    // counts, but the sexes cannot be summed until it is answered.
+    let pending = false;
+    let typed = false;
+    for (const { q: qq } of items) {
+      if (!isQuestionAnswered(qq)) {
+        const shown = parseCountInput(displayTotalFor(qq));
+        if (shown.kind === "count") {
+          total += shown.value;
+          typed = true;
+          pending = true;
+        }
+        continue;
+      }
+      typed = true;
+      total += qq.getCurrentTotal(data);
+      const { maleB, femaleB, isGenderSplit } = findGenderBreakdowns(qq);
+      if (isGenderSplit) {
+        split = true;
+        women += readNum(femaleB?.fieldKey) ?? 0;
+        men += readNum(maleB?.fieldKey) ?? 0;
+      }
+    }
+    return { total, women, men, split: split && !pending, typed };
+  }
+
+  function phoneTotalLine(category: string, items: { q: GuidedQuestionItem }[]) {
+    const { total, women, men, split } = phoneTotals(items);
+    const name = isEn ? category : category.charAt(0).toLocaleLowerCase("fr") + category.slice(1);
+    return split
+      ? tp("categoryTotal", { category: name, total, women, men })
+      : tp("categoryTotalPlain", { category: name, total });
+  }
+
+  function renderPhoneGrid(items: { q: GuidedQuestionItem }[], category: string) {
+    const split = items.some(({ q: qq }) => findGenderBreakdowns(qq).isGenderSplit);
+    const ages = items.every(({ q: qq }) => /^\d/.test(qq.dimensionTag ?? ""));
+    return (
+      <>
+        <div className="cam-cat-head" data-split={split ? "" : undefined} aria-hidden="true">
+          <span>{ages ? tp("ageCol") : ""}</span>
+          <span>{tp("totalCol")}</span>
+          {split && <span>{tp("womenCol")}</span>}
+        </div>
+        {items.map(({ q: qq }, i) => renderPhoneRow(qq, category, i === items.length - 1))}
+      </>
+    );
+  }
+
+  function renderPhoneCards(header: NonNullable<GuidedStatisticalEntryProps["phoneHeader"]>) {
+    const category = isAccordion ? (cspStep?.label ?? "") : (groups[currentGroup]?.title ?? "");
+    const position = isAccordion
+      ? cspStep && cspStep.total > 1
+        ? tp("categoryOf", { n: cspStep.index + 1, total: cspStep.total })
+        : null
+      : groups.length > 1
+        ? tp("categoryOf", { n: currentGroup + 1, total: groups.length })
+        : null;
+    const meta = [header.tableOf, position].filter(Boolean).join(" · ") || null;
+    return (
+      <div
+        ref={containerRef}
+        id={`guided-table-${definition.id}`}
+        className={`cam-cat-entry ${className}`}
+        data-testid={`guided-table-${definition.id}`}
+      >
+        <QuestionBlock question={header.question} howTo={tp("byCategory")} meta={meta} />
+        <h3 className="cam-cat-title">{category}</h3>
+        {header.extras}
+        <div className="cam-cat-card">
+          {isAccordion
+            ? groups.map((g, gi) => {
+                const open = gi === currentGroup;
+                const sum = phoneTotals(g.items);
+                const answered = sum.typed;
+                const bodyId = `${baseId}-dip-${g.key}`;
+                return (
+                  <div key={g.key} className="cam-dip" data-open={open ? "" : undefined}>
+                    <button
+                      type="button"
+                      className="cam-dip-head"
+                      aria-expanded={open}
+                      aria-controls={bodyId}
+                      onClick={() => {
+                        if (!open) setCurrentIdx(g.items[0].idx);
+                      }}
+                    >
+                      <span className="cam-dip-name">{g.title}</span>
+                      <span className="cam-dip-sum">
+                        {answered
+                          ? sum.split
+                            ? tp("womenShort", { total: sum.total, women: sum.women })
+                            : String(sum.total)
+                          : tp("toFill")}
+                      </span>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
+                      </svg>
+                    </button>
+                    {open && (
+                      <div id={bodyId} className="cam-dip-body">
+                        {renderPhoneGrid(g.items, `${category}, ${g.title}`)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            : renderPhoneGrid(screenItems, category)}
+          <p className="cam-cat-footer">{phoneTotalLine(category, screenItems)}</p>
+        </div>
+        <p className="cam-cat-zero">{tp("zeroHint")}</p>
+        <KeyboardAccessory containerRef={containerRef} />
+      </div>
+    );
+  }
 
   // ── EMPTY STATE: Scope completely excludes this table ──
   if (questions.length === 0) {
@@ -718,6 +1056,10 @@ export function GuidedStatisticalEntry({
         </div>
       </div>
     );
+  }
+
+  if (phoneCards && phoneHeader) {
+    return renderPhoneCards(phoneHeader);
   }
 
   // ── ONE QUESTION PER SCREEN ──

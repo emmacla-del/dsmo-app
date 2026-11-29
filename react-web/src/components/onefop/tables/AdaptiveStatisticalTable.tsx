@@ -5,7 +5,7 @@ import { TableHeadingShownContext } from "../table-heading-context";
 import { useLocale, useTranslations } from "next-intl";
 import type { FormData, LocalizedText } from "@/lib/onefop-schema";
 import { localized } from "@/lib/onefop-schema";
-import { NamedTableHeading, PhoneTableHeadingContext, TableErrorContext, TableQuestionHeading } from "../table/TableQuestionHeading";
+import { PhoneTableHeadingContext, QuestionBlock, TableErrorContext, TableQuestionHeading } from "../table/TableQuestionHeading";
 import { isComputedCspCell } from "@/lib/onefop-formulas";
 import { CSP_ROW_LABELS } from "@/lib/onefop-tables";
 import {
@@ -16,7 +16,8 @@ import {
   resolveAdaptiveStrategy,
 } from "./StatisticalTableDefinition";
 import { StatisticalGridRenderer, matrixDataColumnWidthsPx } from "./StatisticalGridRenderer";
-import { GuidedStatisticalEntry } from "./GuidedStatisticalEntry";
+import { GuidedStatisticalEntry, isPhoneCardTable } from "./GuidedStatisticalEntry";
+import { resolveGuidedScope } from "./resolveGuidedScope";
 import { NominalRosterRenderer } from "./NominalRosterRenderer";
 import { missingQuizFieldKeys } from "./quizRequired";
 import {
@@ -465,6 +466,50 @@ export function AdaptiveStatisticalTable({
   const tableError = useContext(TableErrorContext);
   const [missingJump, setMissingJump] = useState(0);
 
+  // Phone, Guidé: the category card (GuidedStatisticalEntry, phone-wizard-
+  // phase1.md D) when every question of the table fits it. The card then
+  // draws the question block, and the blocking message and advisory chip
+  // under the category name; other tables get them here, under the block.
+  const phoneCards = useMemo(
+    () =>
+      phoneHeading != null &&
+      viewMode !== "grid" &&
+      effectiveDefinition.type === "fixed-matrix" &&
+      isPhoneCardTable(resolveGuidedScope(effectiveDefinition, data, locale).questions),
+    [phoneHeading, viewMode, effectiveDefinition, data, locale],
+  );
+  const phoneExtras = (
+    <>
+      {tableError && (
+        <div role="alert" className="cam-table-error-inline">
+          <button
+            type="button"
+            onClick={() => setMissingJump((n) => n + 1)}
+            disabled={missingFieldKeys.length === 0}
+          >
+            {tableError}
+          </button>
+        </div>
+      )}
+      <CoherenceChip tableFieldId={tableFieldId} />
+    </>
+  );
+  // S22Q03 on a phone: one staff category per screen, in the quiz's order.
+  const cspSlices = isMultiCsp && definition.type === "fixed-matrix" ? (definition.cspSlices ?? []) : [];
+  const cspIndex = activeCsp ? cspSlices.indexOf(activeCsp) : -1;
+  const cspLabel = (key: string | undefined) => (key ? localized(CSP_ROW_LABELS[key] ?? { fr: key, en: key }, locale) : "");
+  const cspStep =
+    phoneCards && cspIndex >= 0
+      ? {
+          index: cspIndex,
+          total: cspSlices.length,
+          label: cspLabel(cspSlices[cspIndex]),
+          nextLabel: cspIndex < cspSlices.length - 1 ? cspLabel(cspSlices[cspIndex + 1]) : null,
+          next: () => setSelectedCsp(cspSlices[cspIndex + 1]),
+          prev: () => setSelectedCsp(cspSlices[cspIndex - 1]),
+        }
+      : undefined;
+
   const handleGuidedAdvance = () => {
     if (isMultiCsp && definition.type === "fixed-matrix" && definition.cspSlices) {
       const curIdx = definition.cspSlices.indexOf(activeCsp!);
@@ -505,25 +550,17 @@ export function AdaptiveStatisticalTable({
             <CoherenceChip tableFieldId={tableFieldId} />
           </div>
         </div>
-      ) : (
+      ) : phoneCards && phoneHeading && !headingShown ? null : (
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
           {phoneHeading && !headingShown ? (
-            // Phone: the name on a line of its own, then the status lines.
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
-              <NamedTableHeading heading={phoneHeading} question={tableHeadingText(definition, locale)} />
-              {tableError && (
-                <div role="alert" className="cam-table-error-inline">
-                  <button
-                    type="button"
-                    onClick={() => setMissingJump((n) => n + 1)}
-                    disabled={missingFieldKeys.length === 0}
-                  >
-                    {tableError}
-                  </button>
-                </div>
-              )}
-              <CoherenceChip tableFieldId={tableFieldId} />
-            </div>
+            // Phone: the question block, then the status lines — drawn by
+            // the category card itself when it shows the table.
+            phoneCards ? null : (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
+                <QuestionBlock question={tableHeadingText(definition, locale)} meta={phoneHeading.tableOf} />
+                {phoneExtras}
+              </div>
+            )
           ) : (
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
               {!headingShown && (
@@ -658,6 +695,12 @@ export function AdaptiveStatisticalTable({
           onAdvanceTable={handleGuidedAdvance}
           missingFieldKeys={missingFieldKeys}
           missingJump={missingJump}
+          phoneHeader={
+            phoneCards && phoneHeading && !headingShown
+              ? { question: tableHeadingText(definition, locale), tableOf: phoneHeading.tableOf, extras: phoneExtras }
+              : undefined
+          }
+          cspStep={cspStep}
         />
       )}
     </div>

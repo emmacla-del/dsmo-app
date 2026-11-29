@@ -15,6 +15,8 @@ interface WizardNavigationProps {
   /** Below 600px the two buttons fill the bar, Continue the wider, both
    * 48px tall (owner, 2026-11-28, as in the Flutter Modern Jobs wizard). */
   fillOnPhone?: boolean;
+  /** Below 600px, under Continue: what it leads to (« Agents de maîtrise »). */
+  nextCaption?: string | null;
 }
 
 /** Shared in-flow navigation frame and actions for every declaration wizard. */
@@ -33,6 +35,7 @@ export function WizardNavigation({
   desktopSidebar = false,
   contentMaxWidth = "var(--vt-content-max, 940px)",
   fillOnPhone = false,
+  nextCaption = null,
 }: WizardNavigationProps) {
   return (
     <nav
@@ -126,6 +129,7 @@ export function WizardNavigation({
                 >
                   <span>{nextLabel}</span>
                   <span aria-hidden="true">{nextIcon}</span>
+                  {nextCaption && <span className="cam-wizard-nav-caption">{nextCaption}</span>}
                 </button>
               </div>
             </div>

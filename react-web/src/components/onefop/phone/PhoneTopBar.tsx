@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTextEntryFocus } from "@/lib/use-text-entry-focus";
 import { useTranslations } from "next-intl";
 import type { SectionProgressStatus } from "@/lib/section-progress";
 import type { ServerSaveState } from "@/lib/use-onefop-server-save";
@@ -102,10 +103,17 @@ export function PhoneTopBar({ stepLine, title, statuses, current, saveStatus, on
   // Published like the masthead's height, so pinned headings and focus
   // margins sit under the bar.
   const barRef = useRef<HTMLElement | null>(null);
+  // While a text field of the wizard has focus (the keyboard is up), the bar
+  // shrinks to 44px — ✕, the title, the save icon — and the section's
+  // Continuer bar goes back into the page (globals.css, data-typing), as
+  // the masthead does on wider screens (phone-wizard-phase1.md E).
+  const rootRef = useRef<HTMLElement | null>(null);
+  const typing = useTextEntryFocus(rootRef);
   useEffect(() => {
     const bar = barRef.current;
     const root = bar?.parentElement;
     if (!bar || !root) return;
+    rootRef.current = root;
     const publish = () => {
       const height = `${bar.offsetHeight}px`;
       root.style.setProperty("--mj-header-h", height);
@@ -122,7 +130,7 @@ export function PhoneTopBar({ stepLine, title, statuses, current, saveStatus, on
   const announcement = isAnnouncedSaveState(chip) ? t(chip === "offline" ? "saveOffline" : "saveFailedLong") : "";
 
   return (
-    <header ref={barRef} className="cam-phone-bar" data-testid="mj-phone-bar">
+    <header ref={barRef} className="cam-phone-bar" data-testid="mj-phone-bar" data-typing={typing ? "" : undefined}>
       <div className="cam-phone-bar-row">
         <button type="button" className="cam-phone-bar-close" onClick={onClose} aria-label={t("close")}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

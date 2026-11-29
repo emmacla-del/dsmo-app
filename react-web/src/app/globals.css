@@ -3629,7 +3629,8 @@ html:has(.cam-auth-page--wizard) {
     z-index: 40;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  body:has(.cam-masthead[data-typing]) .cam-wizard-nav-fill {
+  body:has(.cam-masthead[data-typing]) .cam-wizard-nav-fill,
+  body:has(.cam-phone-bar[data-typing]) .cam-wizard-nav-fill {
     position: static !important;
   }
 
@@ -3712,7 +3713,8 @@ html:has(.cam-auth-page--wizard) {
   [data-mj-root] main:has(.cam-wizard-actions) {
     padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
   }
-  body:has(.cam-masthead[data-typing]) [data-mj-root] .cam-wizard-actions {
+  body:has(.cam-masthead[data-typing]) [data-mj-root] .cam-wizard-actions,
+  body:has(.cam-phone-bar[data-typing]) [data-mj-root] .cam-wizard-actions {
     position: static;
     margin-top: var(--cam-space-6);
   }
@@ -4053,7 +4055,8 @@ html:has(.cam-auth-page--wizard) {
    they kept 60-100px of the few hundred left above the keyboard pinned over
    the field being typed in (2026-11-29). */
 @media (max-width: 1023px) {
-  body:has(.cam-masthead[data-typing]) .cam-pinned-head {
+  body:has(.cam-masthead[data-typing]) .cam-pinned-head,
+  body:has(.cam-phone-bar[data-typing]) .cam-pinned-head {
     position: relative !important;
   }
 }
@@ -6836,3 +6839,244 @@ button.cam-save-chip { cursor: pointer; }
 @media (max-width: 599px) {
   [data-mj-root] .cam-quiz-prev-icon { display: inline-flex; }
 }
+
+/* ── Phone questionnaire: topic chips, question block, entry by category,
+   keyboard ─────────────────────────────────────────────────────────────────
+   Owner, 2026-11-29 (docs/design/phone-wizard-phase1.md, topic chips,
+   question block, D and E). Below 600px in Guidé; wider screens and Tableau
+   are unchanged. */
+.cam-wizard-nav-caption { display: none; }
+@media (max-width: 599px) {
+  [data-mj-root] .cam-wizard-nav-next:has(.cam-wizard-nav-caption) {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0 !important;
+  }
+  [data-mj-root] .cam-wizard-nav-caption {
+    display: block;
+    flex-basis: 100%;
+    font-size: 12px;
+    font-weight: var(--cam-font-weight-medium);
+    opacity: 0.85;
+  }
+
+  /* The top bar while the keyboard is up: 44px, the title alone. */
+  .cam-phone-bar[data-typing] .cam-phone-bar-row { height: 44px; }
+  .cam-phone-bar[data-typing] :is(.cam-phone-bar-step, .cam-phone-bar-segments) { display: none; }
+
+  /* Topic chips: one row, scrolling sideways on its own. */
+  [data-mj-root] .cam-phone-topics { margin: 0 -16px var(--cam-space-2); }
+  [data-mj-root] .cam-phone-topics-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 16px 4px;
+    scrollbar-width: none;
+  }
+  [data-mj-root] .cam-phone-topics-row::-webkit-scrollbar { display: none; }
+  [data-mj-root] .cam-phone-topic {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--cam-border-strong);
+    border-radius: var(--cam-radius-full);
+    background: var(--cam-surface);
+    color: var(--cam-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: var(--cam-font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  [data-mj-root] .cam-phone-topic[data-state="current"] {
+    border-color: var(--cam-green-dark);
+    background: var(--cam-green-dark);
+    color: var(--cam-surface);
+    font-weight: var(--cam-font-weight-semibold);
+  }
+  [data-mj-root] .cam-phone-topic[data-state="done"] {
+    border-color: var(--cam-green-tint);
+    background: var(--cam-green-tint);
+    color: var(--cam-green-dark);
+  }
+  [data-mj-root] .cam-phone-topic:focus-visible { outline: 2px solid var(--cam-green); outline-offset: 2px; }
+
+  /* Entry by category: the category, then one card of its age bands. */
+  [data-mj-root] .cam-cat-entry { display: flex; flex-direction: column; gap: 10px; }
+  [data-mj-root] .cam-cat-title {
+    margin: 8px 0 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--cam-text);
+  }
+  [data-mj-root] .cam-cat-card {
+    background: var(--cam-surface);
+    border: 1px solid var(--cam-border);
+    border-radius: var(--cam-radius-lg);
+    overflow: hidden;
+  }
+  [data-mj-root] .cam-cat-head,
+  [data-mj-root] .cam-cat-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 84px;
+    column-gap: 10px;
+    align-items: center;
+    padding: 0 14px;
+  }
+  [data-mj-root] .cam-cat-head[data-split],
+  [data-mj-root] .cam-cat-row[data-split] { grid-template-columns: minmax(0, 1fr) 84px 84px; }
+  [data-mj-root] .cam-cat-head {
+    padding-top: 10px;
+    padding-bottom: 6px;
+    font-size: 13px;
+    font-weight: var(--cam-font-weight-semibold);
+    color: var(--cam-text-muted);
+  }
+  [data-mj-root] .cam-cat-head > span:not(:first-child) { text-align: center; }
+  [data-mj-root] .cam-cat-row { padding-top: 6px; border-top: 1px solid var(--cam-border-soft); }
+  [data-mj-root] .cam-cat-label { display: flex; flex-direction: column; min-width: 0; font-size: 16px; }
+  [data-mj-root] .cam-cat-men { font-size: 13px; color: var(--cam-text-muted); }
+  [data-mj-root] .cam-cat-input {
+    width: 100%;
+    height: 50px;
+    box-sizing: border-box;
+    padding: 0 6px;
+    border: 1px solid var(--cam-field-border);
+    border-radius: var(--cam-radius-control);
+    background: var(--cam-surface);
+    color: var(--cam-text);
+    font: inherit;
+    font-size: 18px !important;
+    font-weight: var(--cam-font-weight-semibold);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+  [data-mj-root] .cam-cat-input:focus { border-color: var(--cam-green); box-shadow: var(--cam-focus-shadow); }
+  [data-mj-root] .cam-cat-input:disabled { background: var(--cam-surface-subtle); color: var(--cam-text-muted); }
+  [data-mj-root] .cam-cat-input[aria-invalid="true"] { border-color: var(--cam-error); }
+  /* A line kept under each row for its message: nothing moves when one shows. */
+  [data-mj-root] .cam-cat-error {
+    grid-column: 1 / -1;
+    min-height: 18px;
+    margin: 2px 0 4px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--cam-error);
+  }
+  [data-mj-root] .cam-cat-footer {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--cam-green-tint);
+    color: var(--cam-green-dark);
+    font-size: 14px;
+    font-weight: var(--cam-font-weight-semibold);
+  }
+  [data-mj-root] .cam-cat-zero { margin: 0; font-size: 14px; color: var(--cam-text-muted); }
+
+  /* S22Q03: one diploma open at a time. */
+  [data-mj-root] .cam-dip + .cam-dip { border-top: 1px solid var(--cam-border); }
+  [data-mj-root] .cam-dip-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 14px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 16px;
+    color: var(--cam-text);
+    text-align: left;
+    cursor: pointer;
+  }
+  [data-mj-root] .cam-dip[data-open] .cam-dip-head { font-weight: var(--cam-font-weight-semibold); }
+  [data-mj-root] .cam-dip-name { flex: 1; min-width: 0; }
+  [data-mj-root] .cam-dip-sum { font-size: 14px; color: var(--cam-text-muted); white-space: nowrap; }
+  [data-mj-root] .cam-dip-head:focus-visible { outline: 2px solid var(--cam-green); outline-offset: -2px; }
+  [data-mj-root] .cam-dip-body { padding-bottom: 4px; }
+}
+
+/* The question block: « Question », the official question, how to answer.
+   Rendered on phones only (AdaptiveStatisticalTable, Guidé). */
+.cam-question-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scroll-margin-top: calc(var(--mj-header-h, 0px) + var(--cam-space-4));
+}
+.cam-question-block-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.cam-question-block-kicker { font-weight: var(--cam-font-weight-semibold); color: var(--cam-green); }
+.cam-question-block-meta { color: var(--cam-text-muted); white-space: nowrap; }
+.cam-question-block-text {
+  margin: 0;
+  font-family: var(--cam-font-sans);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--cam-text);
+}
+.cam-question-block-howto { margin: 2px 0 0; font-size: 14px; color: var(--cam-text-muted); }
+
+/* The bar above the keyboard (KeyboardAccessory, portalled to the body). */
+.cam-kb-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 70;
+  height: 52px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  background: var(--cam-surface);
+  border-top: 1px solid var(--cam-border);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+}
+.cam-kb-arrow {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--cam-radius-full);
+  background: transparent;
+  color: var(--cam-text);
+}
+.cam-kb-arrow:disabled { color: var(--cam-border-strong); }
+.cam-kb-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--cam-text-muted);
+}
+.cam-kb-primary {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--cam-radius-control);
+  background: var(--cam-green);
+  color: var(--cam-surface);
+  font: inherit;
+  font-size: 15px;
+  font-weight: var(--cam-font-weight-semibold);
+}
+.cam-kb-arrow:focus-visible,
+.cam-kb-primary:focus-visible { outline: 2px solid var(--cam-green); outline-offset: 2px; }

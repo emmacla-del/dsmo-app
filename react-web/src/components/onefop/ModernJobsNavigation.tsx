@@ -19,6 +19,8 @@ interface ModernJobsNavigationProps {
   nextLabel?: string;
   prevLabel?: string;
   stepIndicator?: string;
+  /** Phone: what Continue leads to, under it. */
+  nextCaption?: string | null;
 }
 
 /** Resolves the six-type wizard's stage labels and delegates shared rendering. */
@@ -35,6 +37,7 @@ export function ModernJobsNavigation({
   isDesktop = false,
   nextLabel,
   prevLabel,
+  nextCaption = null,
 }: ModernJobsNavigationProps) {
   const t = useTranslations("modernJobs.nav");
   const isFirst = !isScopeStage && !isValidationStage && currentSectionIndex === 0;
@@ -58,6 +61,7 @@ export function ModernJobsNavigation({
       nextIcon={isLast ? "\u2713" : "\u2192"}
       desktopSidebar={isDesktop}
       fillOnPhone
+      nextCaption={nextCaption}
       contentMaxWidth={(isScopeStage || isWideLayout)
         ? "min(1360px, 100%)"
         : "var(--vt-content-max, 940px)"}

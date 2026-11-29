@@ -4953,6 +4953,27 @@
     "resume": "Resume",
     "quizThemeOf": "Preliminary questions · topic {n} of {total}",
     "telHelper": "9 digits, without +237.",
-    "fromAccount": "From your account"
+    "fromAccount": "From your account",
+    "topicsLabel": "Topics of this section",
+    "question": "Question",
+    "byCategory": "Answer one category at a time.",
+    "zeroHint": "Nobody in a group? Type 0.",
+    "menDeduced": "{n, plural, one {# man, deduced} other {# men, deduced}}",
+    "categoryTotal": "{category} total: {total} · {women, plural, one {# woman} other {# women}} · {men, plural, one {# man} other {# men}}",
+    "categoryTotalPlain": "{category} total: {total}",
+    "categoryOf": "Category {n} of {total}",
+    "ageCol": "Age",
+    "totalCol": "Total",
+    "womenCol": "of which women",
+    "cellTotal": "total",
+    "cellWomen": "of which women",
+    "toFill": "To fill in",
+    "womenShort": "{total} · {women} W",
+    "enterNumber": "Enter a number (0 if nobody).",
+    "keyboardBar": "Entry",
+    "prevCell": "Previous box",
+    "nextCell": "Next box",
+    "next": "Next",
+    "done": "Done"
   }
 }

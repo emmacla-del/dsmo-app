@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type CSSProperties } from "react";
+import { useTranslations } from "next-intl";
 import { CodedLabel } from "@/components/onefop/ui/QuestionCode";
 import { InfoTooltip } from "@/components/onefop/ui/InfoTooltip";
 
@@ -63,25 +64,48 @@ export function TableQuestionHeading({
 }
 
 /**
- * Guidé on a phone (owner, 2026-11-29): when the part's own heading names the
- * table — « Demandes d'emploi », « Recrutements · Tableau 1 sur 4 » — that
- * short name stands in for the table's long question, which the cell
- * question below already asks in full for one group. SectionRenderer
- * provides the name; only AdaptiveStatisticalTable's guided view reads it.
+ * Guidé on a phone: what the section says about the table in hand — the
+ * part's name (the topic chips show it) and, when the part holds several
+ * tables, « Tableau n sur N ». SectionRenderer provides it; only
+ * AdaptiveStatisticalTable's guided view reads it.
  */
-export const PhoneTableHeadingContext = createContext<string | null>(null);
+export interface PhoneTableHeading {
+  name: string;
+  tableOf: string | null;
+}
+export const PhoneTableHeadingContext = createContext<PhoneTableHeading | null>(null);
 
 /**
- * The short name, with the table's full question one tap away under an ⓘ
- * (and how to fill the table in, when the gateway gave one). The part's
- * heading above is then hidden (globals.css, [data-named-heading]).
+ * The top of every table screen on a phone (owner, 2026-11-29,
+ * phone-wizard-phase1.md « Question block »): « Question », the table's
+ * official question in full as the wizard renders it, how to answer, and
+ * where the respondent is (« Catégorie 1 sur 3 »). It replaces the short
+ * name of the same day (NamedTableHeading): the topic chips above now name
+ * the topic. The part's heading over the card is not shown (globals.css,
+ * [data-named-heading]).
  */
-export function NamedTableHeading({ heading, question }: { heading: string; question: string }) {
+export function QuestionBlock({
+  question,
+  howTo,
+  meta,
+}: {
+  question: string;
+  howTo?: string | null;
+  meta?: string | null;
+}) {
+  const t = useTranslations("phoneWizard");
   const instruction = useContext(TableInstructionContext);
   return (
-    <h2 className="cam-named-table-heading" data-named-heading="">
-      {heading}
-      <InfoTooltip content={instruction ? `${question} ${instruction}` : question} />
-    </h2>
+    <div className="cam-question-block" data-named-heading="">
+      <p className="cam-question-block-top">
+        <span className="cam-question-block-kicker">{t("question")}</span>
+        {meta && <span className="cam-question-block-meta">{meta}</span>}
+      </p>
+      <h2 className="cam-question-block-text">
+        {question}
+        {instruction && <InfoTooltip content={instruction} />}
+      </h2>
+      {howTo && <p className="cam-question-block-howto">{howTo}</p>}
+    </div>
   );
 }

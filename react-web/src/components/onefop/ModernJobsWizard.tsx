@@ -23,6 +23,7 @@ import { ProjectProgramScopeQuiz } from "@/components/modern-jobs/scope/ProjectP
 import { useViewportSize } from "./useViewportSize";
 import { CoherenceReviewList, useCoherence } from "./coherence/Coherence";
 import { resetScroll } from "@/lib/reset-scroll";
+import { PhoneNextCaptionContext } from "@/lib/phone-next-caption";
 import { OnefopSubmissionSuccess } from "./OnefopSubmissionSuccess";
 import {
   fieldOwnsIssue,
@@ -194,6 +195,9 @@ export function ModernJobsWizard({
   const [phoneOverview, setPhoneOverview] = useState(true);
   // The quiz's theme in hand, for the phone's top bar (« thème n sur N »).
   const [quizTheme, setQuizTheme] = useState<{ index: number; total: number } | null>(null);
+  // What Continuer leads to on a phone, named under it (the table in hand
+  // sets it: the next category, phone-wizard-phase1.md D).
+  const [phoneNextCaption, setPhoneNextCaption] = useState<string | null>(null);
   const showOverview = isPhone && phoneOverview && !submissionResult;
 
   useEffect(() => {
@@ -766,6 +770,7 @@ export function ModernJobsWizard({
 
   return (
     <EntryModeSlotProvider element={entryModeSlot.element}>
+    <PhoneNextCaptionContext.Provider value={setPhoneNextCaption}>
     <div
       data-mj-root=""
       style={{
@@ -1403,10 +1408,12 @@ export function ModernJobsWizard({
             stepIndicator={navStepIndicator}
             nextLabel={navNextLabel}
             prevLabel={navPrevLabel}
+            nextCaption={isPhone ? phoneNextCaption : null}
           />
         );
       })()}
     </div>
+    </PhoneNextCaptionContext.Provider>
     </EntryModeSlotProvider>
   );
 }

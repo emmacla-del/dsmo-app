@@ -4953,6 +4953,27 @@
     "resume": "Reprendre",
     "quizThemeOf": "Questions préliminaires · thème {n} sur {total}",
     "telHelper": "9 chiffres, sans le +237.",
-    "fromAccount": "Repris de votre compte"
+    "fromAccount": "Repris de votre compte",
+    "topicsLabel": "Thèmes de la section",
+    "question": "Question",
+    "byCategory": "Répondez catégorie par catégorie.",
+    "zeroHint": "Personne dans un groupe ? Tapez 0.",
+    "menDeduced": "{n, plural, one {# homme déduit} other {# hommes déduits}}",
+    "categoryTotal": "Total {category} : {total} · {women, plural, one {# femme} other {# femmes}} · {men, plural, one {# homme} other {# hommes}}",
+    "categoryTotalPlain": "Total {category} : {total}",
+    "categoryOf": "Catégorie {n} sur {total}",
+    "ageCol": "Âge",
+    "totalCol": "Total",
+    "womenCol": "dont femmes",
+    "cellTotal": "total",
+    "cellWomen": "dont femmes",
+    "toFill": "À remplir",
+    "womenShort": "{total} · {women} F",
+    "enterNumber": "Indiquez un nombre (0 si personne).",
+    "keyboardBar": "Saisie",
+    "prevCell": "Case précédente",
+    "nextCell": "Case suivante",
+    "next": "Suivant",
+    "done": "Terminé"
   }
 }
