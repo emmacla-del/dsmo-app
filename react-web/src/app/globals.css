@@ -3603,10 +3603,85 @@ html:has(.cam-auth-page--wizard) {
   border-radius: 2px;
 }
 
+/* Guidé on a phone, one table at a time (SectionRenderer, 2026-11-29): the
+   table in hand is headed « Tableau n sur N »; every other table of the part
+   is one line, a phone card that opens it. */
+.cam-phone-table-step {
+  margin: 0 0 var(--cam-space-2);
+  font-size: var(--cam-font-size-sm);
+  font-weight: var(--cam-font-weight-semibold);
+  color: var(--cam-text-muted);
+  scroll-margin-top: calc(var(--mj-header-h, 0px) + var(--cam-space-4));
+}
+
+.cam-phone-table-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--cam-space-3) var(--cam-space-4);
+  background: var(--cam-surface);
+  border: 1px solid var(--cam-border);
+  border-radius: var(--cam-radius-lg);
+  font: inherit;
+  text-align: left;
+  color: var(--cam-text);
+  cursor: pointer;
+}
+
+.cam-phone-table-row:focus-visible {
+  outline: 2px solid var(--cam-primary);
+  outline-offset: 2px;
+}
+
+.cam-phone-table-row-step {
+  font-size: var(--cam-font-size-sm);
+  color: var(--cam-text-muted);
+}
+
+.cam-phone-table-row-title {
+  font-size: var(--cam-font-size-md, 1rem);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* Modern Jobs on a phone: Précédent and Continuer fill the bar, Continuer
    the wider (2 : 3), both thumb-sized (WizardNavigation fillOnPhone). The
    inline-flex the buttons carry is overridden by width, not display. */
 @media (max-width: 599px) {
+  /* The bar is pinned to the bottom of the screen, so Continuer is always
+     under the thumb, not at the end of a long section (owner, 2026-11-29,
+     revising 2026-10-12; as in the Flutter wizard). While the keyboard is
+     up it goes back into the page, as the masthead does, so it never sits
+     on the keyboard or over the field being typed in. */
+  .cam-wizard-nav-fill {
+    position: sticky !important;
+    bottom: 0;
+    z-index: 40;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body:has(.cam-masthead[data-typing]) .cam-wizard-nav-fill {
+    position: static !important;
+  }
+
+  /* The progress card on one line: the step, the section segments, then
+     « Sommaire » (2026-11-29). It was two lines, some 70px. */
+  .cam-phone-progress {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--cam-space-3);
+    padding: var(--cam-space-2) var(--cam-space-2) var(--cam-space-2) var(--cam-space-3);
+    margin-bottom: var(--cam-space-3);
+    min-height: 44px;
+  }
+  .cam-phone-progress-head { display: contents; }
+  .cam-phone-progress-step { order: 1; white-space: nowrap; }
+  .cam-phone-progress-bar { order: 2; flex: 1; min-width: 40px; }
+  .cam-phone-progress-open { order: 3; white-space: nowrap; }
   .cam-wizard-nav-fill .cam-wizard-nav-previous {
     flex: 2 1 0;
     min-width: 0;
@@ -3633,6 +3708,62 @@ html:has(.cam-auth-page--wizard) {
     white-space: normal;
     line-height: 1.25;
   }
+
+  /* The preliminary quiz's Précédent / Continuer, and its review's « open
+     the tables », fill the row as the section bar does (QuizAnswerReview). */
+  .cam-wizard-actions > .cam-button {
+    flex: 2 1 0;
+    min-width: 0;
+    min-height: 48px;
+    justify-content: center;
+    height: auto;
+    padding-block: var(--cam-space-2);
+    text-align: center;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .cam-wizard-actions > .cam-button-primary {
+    flex-grow: 3;
+  }
+
+  /* A finger needs 44px. A radio or checkbox row is 32px on a desktop
+     (Radio.tsx, owner, 2026-10-12); on a phone it is a touch target, so the
+     row grows and the options keep 4px between them. Inline styles set the
+     32px, hence !important. */
+  .vt-radio-option,
+  .vt-checkbox-option {
+    min-height: 44px !important;
+  }
+
+  /* Radios set side by side on a wider screen stack on a phone, one per
+     line, as the column groups do (Radio.tsx, 2026-11-29). */
+  .cam-radio-row {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    gap: var(--cam-space-1) !important;
+  }
+
+  /* Question cards (Sections 0 and 1): 16px inside, not 24px, so a field
+     keeps the phone's width (it lost 66px to the gutter and the card). */
+  .cam-form-card {
+    padding: var(--cam-space-4) !important;
+  }
+}
+
+/* A group heading inside a card ranks under the section's title. On a wide
+   screen the rail names the section and the title is hidden
+   (.cam-rail-named), so the group heading takes its size; below 1024px both
+   show and the group heading drops a step. */
+@media (max-width: 1023px) {
+  .cam-form-card-title {
+    font-size: var(--cam-font-size-lg) !important;
+  }
+}
+
+/* A pinned group heading paints the ground it sits on: white in a question
+   card, the page's grey on the table sections (FormSection.tsx). */
+.cam-form-card {
+  --cam-pinned-head-bg: var(--cam-surface);
 }
 
 .cam-sheet-scrim {
@@ -3917,9 +4048,74 @@ html:has(.cam-auth-page--wizard) {
 
 /* With the page scrolling under the pinned masthead, a field scrolled to (by
    focus, by Tab, or by the jump to an error) stops below the masthead, not
-   under it (WCAG 2.2, 2.4.11). --mj-header-h is 0 where it is not pinned. */
-.vt-wizard :is(input, select, textarea, button, [tabindex], h1, h2, h3, h4) {
+   under it (WCAG 2.2, 2.4.11). --mj-header-h is 0 where it is not pinned.
+   The Modern Jobs wizard is not inside .vt-wizard (WizardShell renders it
+   on its own), so it is named here too: without it a focused field could
+   stop under the masthead and the pinned group heading (2026-11-29). */
+.vt-wizard :is(input, select, textarea, button, [tabindex], h1, h2, h3, h4),
+[data-mj-root] :is(input, select, textarea, button, [tabindex], h1, h2, h3, h4) {
   scroll-margin-top: calc(var(--mj-header-h, 0px) + var(--cam-space-4));
+}
+
+/* Keyboard up on a phone or tablet: the masthead already scrolls away
+   (ModernJobsHeader, data-typing); the pinned group headings go with it, or
+   they kept 60-100px of the few hundred left above the keyboard pinned over
+   the field being typed in (2026-11-29). */
+@media (max-width: 1023px) {
+  body:has(.cam-masthead[data-typing]) .cam-pinned-head {
+    position: relative !important;
+  }
+}
+
+/* A phone zooms the page in on a field whose text is under 16px (iOS
+   Safari), and leaves it zoomed and panning sideways once the keyboard
+   closes. Answers are 14px and table cells 13px on a desktop (owner,
+   2026-10-10); on a phone every text field of the wizards is 16px, so
+   typing never zooms the page (2026-11-29). */
+@media (max-width: 599px) {
+  :is([data-mj-root], .vt-wizard)
+    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    font-size: 16px !important;
+  }
+
+  /* Phone type scale of the questionnaires (owner, 2026-11-29; desktop
+     keeps 15 / 14 / 12 of 2026-10-10): the question and every answer —
+     typed, or an option's label — 16px, so what is typed and what is
+     tapped read the same; hints and descriptions 14px, 12px being too
+     small to read on a phone held at arm's length or outdoors. */
+  :is([data-mj-root], .vt-wizard) {
+    --cam-question-size: 16px;
+    --cam-answer-size: 16px;
+    --cam-microcopy-size: 14px;
+  }
+  /* The card descriptions and a field's error message, set at 13px inline
+     rather than through those tokens, follow the hints. */
+  :is([data-mj-root], .vt-wizard) :is(.cam-form-desc, .cam-field-error) {
+    font-size: 14px !important;
+  }
+  /* Guidé's small print — the answer box's own label (« Nombre total »),
+     the hint under the question, « Question n sur N » — is set on the 12px
+     step of the scale, not the hint token: that step is 14px in a guided
+     table on a phone, as every other hint is. */
+  :is([data-mj-root], .vt-wizard) [id^="guided-table-"] {
+    --cam-font-size-2xs: 14px;
+    /* 12px between its blocks, not 20, so the first answer box is on the
+       first screen of a table section (2026-11-29). */
+    gap: var(--cam-space-3) !important;
+  }
+  /* For the same reason the section title is 20px (it wrapped on three
+     lines at 24) and a table's question 16px, the question size, not the
+     block heading's 18: wording unchanged, only its size. */
+  [data-mj-root] .mj-section-heading h1 {
+    font-size: 20px !important;
+  }
+  [data-mj-root] .cam-table-question {
+    font-size: 16px !important;
+  }
+  :is([data-mj-root], .vt-wizard) .cam-guided-q {
+    gap: var(--cam-space-3) !important;
+    padding-top: var(--cam-space-3) !important;
+  }
 }
 
 /* Previous and Next after the last question, inside the pod. Smaller than a

@@ -47,7 +47,7 @@ export function TableQuestionHeading({
 }) {
   const instruction = useContext(TableInstructionContext);
   return (
-    <h2 style={{ ...tableQuestionHeadingStyle, ...style }}>
+    <h2 className="cam-table-question" style={{ ...tableQuestionHeadingStyle, ...style }}>
       <CodedLabel code={code} text={text} />
       {instruction && <InfoTooltip content={instruction} />}
     </h2>

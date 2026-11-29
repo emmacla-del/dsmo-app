@@ -40,6 +40,7 @@ import {
 } from "@/lib/wizard-rail-gate";
 import { readWizardPosition, writeWizardPosition } from "@/lib/wizard-position";
 import { sectionNavTitle } from "@/lib/onefop-section-title";
+import { isTextEntry } from "@/lib/use-text-entry-focus";
 
 /** Heading ids the wizard moves focus to on each step change. */
 const SCOPE_HEADING_ID = "mj-scope-heading";
@@ -185,6 +186,33 @@ export function ModernJobsWizard({
 
   const handleFieldTouch = useCallback((fieldId: string) => {
     setTouchedFields((prev) => (prev.has(fieldId) ? prev : new Set(prev).add(fieldId)));
+  }, []);
+
+  // The text field being typed in, when its error was not on screen as the
+  // typing began: that error waits for the field to be left (or for
+  // Continue) instead of appearing at the first keystroke. One already
+  // shown still clears the moment the value is right. Without this, each
+  // keystroke that made the value wrong or right again added or removed a
+  // line under the field and moved everything below it, on a phone the
+  // very field the next tap was aimed at (2026-11-29).
+  const [quietFieldId, setQuietFieldId] = useState<string | null>(null);
+  const errorVisibleRef = useRef<(fieldId: string) => boolean>(() => false);
+  errorVisibleRef.current = (fieldId: string) =>
+    (touchedFields.has(fieldId) || attemptedContinue) &&
+    validationIssues.some((issue) => issue.fieldId === fieldId);
+  useEffect(() => {
+    const onFocusIn = (e: FocusEvent) => {
+      const el = e.target as Element | null;
+      if (!el || !isTextEntry(el) || !el.id || !el.closest("[data-mj-root]")) return;
+      setQuietFieldId(errorVisibleRef.current(el.id) ? null : el.id);
+    };
+    const onFocusOut = () => setQuietFieldId(null);
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+    };
   }, []);
 
   const sections = entity.sections;
@@ -694,11 +722,17 @@ export function ModernJobsWizard({
             // than that space starts at the top and the page scrolls (the
             // auto margins take nothing once the column fills it). Owner,
             // 2026-10-22.
-            display: isScopeStage ? "flex" : undefined,
-            flexDirection: isScopeStage ? "column" : undefined,
-            minHeight: isScopeStage
+            // Below 600px the quiz starts at the top like a section: centred,
+            // a one-line question sat under some 190px of blank page, and the
+            // answers moved each time a follow-up opened (2026-11-28).
+            display: isScopeStage && !isPhone ? "flex" : undefined,
+            flexDirection: isScopeStage && !isPhone ? "column" : undefined,
+            minHeight: isScopeStage && !isPhone
               ? "calc(100dvh - var(--mj-header-block, var(--mj-header-h, 0px)))"
               : undefined,
+            // A pinned group heading here paints the page's grey, not a
+            // white strip (FormSection.tsx pinnedSubsectionHeadStyle).
+            ["--cam-pinned-head-bg" as string]: "var(--cam-bg)",
             paddingTop: "var(--cam-space-5)",
             // 1.5vw, not 3vw (owner, 2026-11-11): at 1280px the gutters
             // took the 30px the widest tables lacked to sit whole.
@@ -1135,6 +1169,7 @@ export function ModernJobsWizard({
                   issues={sectionIssues}
                   touchedFields={touchedFields}
                   onFieldTouch={handleFieldTouch}
+                  quietFieldId={quietFieldId}
                   attemptedContinue={attemptedContinue}
                   onOpenScope={handleSelectScope}
                   activeTableId={activeTableId}

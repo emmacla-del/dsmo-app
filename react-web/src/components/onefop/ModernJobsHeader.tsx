@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { asUiLocale } from "@/lib/register-i18n";
 import { referencePeriodPhrases } from "@/lib/onefop-period-label";
 import { CamleapMark } from "@/components/brand/CamleapMark";
-import { MastheadRibbon } from "@/components/brand/MastheadRibbon";
 import type { ServerSaveState } from "@/lib/use-onefop-server-save";
 import { useTextEntryFocus } from "@/lib/use-text-entry-focus";
 
@@ -170,7 +169,14 @@ export function ModernJobsHeader({
     whiteSpace: "nowrap",
   } as const;
 
+  const pdfLabel = isGeneratingPdf
+    ? "PDF..."
+    : isEn
+      ? (isPreviewActive ? "Hide Preview" : "PDF Preview")
+      : (isPreviewActive ? "Masquer l'aperçu" : "Aperçu PDF");
+
   return (
+    <>
     <header
       ref={headerRef}
       className="cam-masthead"
@@ -230,6 +236,45 @@ export function ModernJobsHeader({
             padding: 8px var(--masthead-gutter);
           }
           .cam-masthead-actions { flex-wrap: wrap; justify-content: flex-end; }
+        }
+        /* The survey sentence's phone copy, under the bar (below). */
+        .cam-masthead-survey-phone { display: none; }
+        /* Phones: one pinned line — the wordmark, who is declaring, and
+           the PDF and workspace buttons as icons (owner, 2026-11-29). The
+           survey sentence is read once under the bar and scrolls away. */
+        @media (max-width: 599px) {
+          .cam-masthead-row {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            grid-template-areas: "brand title actions";
+            gap: 12px;
+          }
+          .cam-masthead-brand img { width: 104px; }
+          .cam-masthead-title { text-align: left; }
+          .cam-masthead-title > div:first-child {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .cam-masthead-title > div:first-child > span:first-child {
+            font-size: var(--cam-font-size-base) !important;
+          }
+          .cam-masthead-survey { display: none; }
+          .cam-masthead-pdf-label { display: none; }
+          .cam-masthead-actions { flex-wrap: nowrap; gap: 6px !important; }
+          /* In a card of its own, as the phone's other cards (CLAUDE.md §8:
+             white, 1px border, 12px radius on the grey ground), aligned
+             with the section's edges (owner, 2026-11-29). */
+          .cam-masthead-survey-phone {
+            display: block;
+            margin: var(--cam-space-3) clamp(12px, 1.5vw, 24px) 0;
+            padding: var(--cam-space-3) var(--cam-space-4);
+            background: var(--cam-surface);
+            border: 1px solid var(--cam-border);
+            border-radius: var(--cam-radius-lg);
+            font-size: var(--cam-font-size-sm);
+            line-height: 1.4;
+            color: var(--cam-text);
+          }
         }
       `}</style>
       {/* Two sizes: 18 for who is declaring, 13 for the survey line and the
@@ -299,12 +344,14 @@ export function ModernJobsHeader({
                 opacity: isGeneratingPdf ? 0.7 : 1,
               }}
               title={isEn ? "Official PDF Preview" : "Aperçu PDF officiel"}
+              // Its name, for the phone where the words are hidden.
+              aria-label={pdfLabel}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <path d="M14 2v6h6M8 13h8M8 17h8" />
               </svg>
-              {isGeneratingPdf ? "PDF..." : isEn ? (isPreviewActive ? "Hide Preview" : "PDF Preview") : (isPreviewActive ? "Masquer l'aperçu" : "Aperçu PDF")}
+              <span className="cam-masthead-pdf-label">{pdfLabel}</span>
             </button>
           )}
 
@@ -333,7 +380,17 @@ export function ModernJobsHeader({
           </button>
         </div>
       </div>
-      <MastheadRibbon flush />
+      {/* No tricolour ribbon under the wordmark here (owner, 2026-11-29):
+          the questionnaire's bar is a working tool. The other mastheads
+          keep theirs. */}
     </header>
+    {/* On a phone the survey sentence leaves the pinned bar and is read once
+        here, above the progress card, then scrolls away (owner, 2026-11-29):
+        wrapped on three lines it held the bar at 120px. */}
+    <p className="cam-masthead-survey-phone">
+      <span style={{ color: "var(--cam-primary-dark)", fontWeight: "var(--cam-font-weight-semibold)" }}>{survey}</span>
+      {` ${surveyRest}`}
+    </p>
+    </>
   );
 }

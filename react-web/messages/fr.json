@@ -1482,6 +1482,8 @@
       "statusToCorrect": "À corriger",
       "statusCompleted": "Complété",
       "statusInProgress": "En cours",
+      "phoneTableOf": "Tableau {current} sur {total}",
+      "phoneTableOpen": "Tableau {current} sur {total} : {title}",
       "section0Heading": "Section 0 : Identification du répondant",
       "topicsSummary": "{total, plural, one {# thématique} other {# thématiques}} • {completed, plural, one {# renseignée} other {# renseignées}}",
       "tablesSummary": "{total, plural, one {# tableau statistique} other {# tableaux statistiques}} • {completed, plural, one {# complété} other {# complétés}}",

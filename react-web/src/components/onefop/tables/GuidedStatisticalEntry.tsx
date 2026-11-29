@@ -748,7 +748,7 @@ export function GuidedStatisticalEntry({
 
       <div
         id={`guided-q-${definition.id}-${q.id}`}
-        className="flex flex-col gap-4 border-t border-[var(--cam-border)] pt-5"
+        className="cam-guided-q flex flex-col gap-4 border-t border-[var(--cam-border)] pt-5"
       >
         {/* ── Context: group being asked about. A muted line, not a grey
             box inside a card (owner, 2026-10-10: no decoration). ── */}
@@ -810,6 +810,7 @@ export function GuidedStatisticalEntry({
                 onChange(q.textField!.fieldKey, e.target.value);
               }}
               onKeyDown={handleKeyDown}
+              enterKeyHint="next"
               className="h-10 w-full max-w-[520px] px-3 text-[length:var(--cam-answer-size)] text-[var(--cam-text)] bg-[var(--cam-surface)] border border-[var(--cam-text-muted)] rounded-[var(--cam-radius-control)] outline-none focus:border-[var(--cam-green)] focus:shadow-[var(--cam-focus-shadow)]"
             />
           </div>
@@ -836,6 +837,7 @@ export function GuidedStatisticalEntry({
               aria-describedby={error ? `${baseId}_error` : undefined}
               onChange={(e) => handleTargetTotalChange(q, e.target.value)}
               onKeyDown={handleKeyDown}
+              enterKeyHint="next"
               onFocus={(e) => e.target.select()}
               className={`${inputBase} ${inputBorder((Boolean(error) && displayTotal === "") || rejectedInput === "total")}`}
             />
@@ -883,6 +885,7 @@ export function GuidedStatisticalEntry({
                 aria-describedby={error ? `${baseId}_error` : undefined}
                 onChange={(e) => handleGenderSplitChange(q, firstGender, e.target.value, targetNum)}
                 onKeyDown={handleKeyDown}
+                enterKeyHint="next"
                 onFocus={(e) => e.target.select()}
                 className={`${inputBase} !w-28 ${inputBorder(Boolean(error) && displayTotal !== "" && rejectedInput !== "total")}`}
               />
@@ -968,6 +971,7 @@ export function GuidedStatisticalEntry({
                         aria-describedby={rejectedInput === b.fieldKey ? `${baseId}_error` : undefined}
                         onChange={(e) => handleGeneralBreakdownChange(q, b.fieldKey, e.target.value)}
                         onKeyDown={handleKeyDown}
+                        enterKeyHint="next"
                         onFocus={(e) => e.target.select()}
                         className={`w-20 h-10 px-2.5 text-center font-bold text-[length:var(--cam-font-size-lg)] tabular-nums text-[var(--cam-text)] bg-white border rounded-[4px] outline-none focus:border-[var(--cam-green)] ${
                           rejectedInput === b.fieldKey ? "border-[var(--cam-error)]" : "border-[var(--cam-border-strong)]"

@@ -9,6 +9,20 @@ import { CheckboxGroup } from "./form/Checkbox";
 import { isOptionalField, isYearField } from "@/lib/onefop-validation";
 import { yearOptions } from "@/lib/year-options";
 
+/** What the browser may offer from the respondent's own saved details, so a
+ * phone fills them in with one tap. The respondent's own fields only: never
+ * the establishment's, and never another person's (VT1_16). 2026-11-29. */
+const RESPONDENT_AUTOCOMPLETE: Record<string, string> = {
+  S0Q01: "name",
+  S0Q02: "organization-title",
+  S0Q03_TEL1: "tel-national",
+  S0Q03_EMAIL: "email",
+  VT1_15_NAME: "name",
+  VT1_15_FUNCTION: "organization-title",
+  VT1_15_TEL1: "tel-national",
+  VT1_15_EMAIL: "email",
+};
+
 /**
  * The bare input control for a non-table field — no label, no wrapper, no
  * hint text. Extracted out of FieldRenderer so both the block layout
@@ -299,12 +313,21 @@ export function FieldControl({
         ? "number"
         : "text"
   );
+  // Every number field outside the tables is a whole count (workers,
+  // vacancies, sites, trainees): a text field with the digits keypad, not
+  // type=number, whose phone keypad offers a minus and a decimal point and
+  // whose value a scroll wheel changes. Only digits are kept, as type=number
+  // already refused anything else (2026-11-29).
+  const isCount = htmlType === "number";
 
   return (
     <input
       id={field.id}
       name={field.id}
-      type={htmlType}
+      type={isCount ? "text" : htmlType}
+      inputMode={isCount ? "numeric" : undefined}
+      pattern={isCount ? "[0-9]*" : undefined}
+      autoComplete={RESPONDENT_AUTOCOMPLETE[field.id] ?? (isCount ? "off" : undefined)}
       placeholder={placeholder}
       aria-required={required || undefined}
       aria-invalid={hasError || undefined}
@@ -314,7 +337,7 @@ export function FieldControl({
       className={`sovereign-text-input ${hasError ? "has-error" : ""}`}
       style={{ ...compactStyle, maxWidth }}
       value={(value as string) ?? ""}
-      onChange={(e) => onChange(field.id, e.target.value)}
+      onChange={(e) => onChange(field.id, isCount ? e.target.value.replace(/\D/g, "") : e.target.value)}
       onBlur={onFieldTouch ? () => onFieldTouch(field.id) : undefined}
     />
   );

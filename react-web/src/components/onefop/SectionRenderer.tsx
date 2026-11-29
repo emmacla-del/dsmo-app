@@ -21,6 +21,7 @@ import { quizGovernsEntry, missingQuizFieldKeys } from "./tables/quizRequired";
 import { isRowTextEmbeddedInTable } from "@/lib/onefop-tables";
 import { TABLE_MAX_WIDTH_PX } from "./tables/tableLayout";
 import { resetScroll } from "@/lib/reset-scroll";
+import { useViewportSize } from "./useViewportSize";
 import { formatSectionTitle, sectionNumberFromId } from "@/lib/onefop-section-title";
 import { ppSection4TableName } from "@/lib/pp-section4-tables";
 import { ppIdentificationTitle, ppNatureKindOf, ppWording } from "@/lib/pp-nature-wording";
@@ -49,6 +50,9 @@ interface SectionRendererProps {
   touchedFields?: Set<string>;
   /** Called on blur for a field, so its error can start showing once left. */
   onFieldTouch?: (fieldId: string) => void;
+  /** The text field being typed in whose error waits until it is left
+   * (ModernJobsWizard): never shown while it has focus. */
+  quietFieldId?: string | null;
   /** True when user tried to advance/continue, revealing all required field errors. */
   attemptedContinue?: boolean;
   /** Optional callback to open the facts interview */
@@ -159,6 +163,7 @@ export function SectionRenderer({
   issues = [],
   touchedFields,
   onFieldTouch,
+  quietFieldId = null,
   attemptedContinue = false,
   onOpenScope,
   activeTableId,
@@ -175,7 +180,11 @@ export function SectionRenderer({
   const issueByFieldId = new Map(issues.map((issue) => [issue.fieldId, issue.message]));
 
   const shouldShowError = (fieldId: string) => {
-    return (touchedFields?.has(fieldId) || attemptedContinue) && issueByFieldId.has(fieldId);
+    return (
+      fieldId !== quietFieldId &&
+      (touchedFields?.has(fieldId) || attemptedContinue) &&
+      issueByFieldId.has(fieldId)
+    );
   };
 
   // Tableau/Guidé: the wizard owns one choice for the whole declaration, so
@@ -201,6 +210,21 @@ export function SectionRenderer({
   // the header.
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
+
+  // Guidé on a phone (2026-11-29, owner): one table on screen, not every
+  // table of the part. A part can hold several (enterprise and NGO Section 2
+  // « Recrutements » holds four), and stacked they were four walkers each
+  // on « Question 1 sur 4 », 2,500px of page, with Continuer moving the
+  // first unfinished one wherever the respondent was. Here the part shows
+  // the table in hand; the others are one line each, which opens it, and
+  // Continuer / Précédent move from table to table once one is done.
+  const viewportWidth = useViewportSize();
+  const phoneGuided = sectionEntryMode === "guided" && viewportWidth !== null && viewportWidth < 600;
+  const [phoneTableIdx, setPhoneTableIdx] = useState(0);
+  // Previous from the next part lands on this part's last table, not its first.
+  const landOnLastTableRef = useRef(false);
+  // Bring the table just opened to the top of the screen, after it renders.
+  const phoneTableSwitchedRef = useRef(false);
   const gateMapRef = useRef<Map<string, GuidedReviewHandle>>(new Map());
   const reviewRegistry = useMemo<GuidedReviewRegistry>(() => ({
     register: (id: string, handle: GuidedReviewHandle) => {
@@ -419,6 +443,40 @@ export function SectionRenderer({
   const activeDeckChunk = validChunks[clampedIndex];
   const activeTableField = activeDeckChunk?.fields.find((f) => f.type === "table" || !!f.table);
 
+  // The tables a part puts on screen, in order: the same filters the part's
+  // own rendering applies below.
+  const renderedTablesOf = (chunk?: (typeof validChunks)[number]): OnefopField[] =>
+    (chunk?.fields ?? []).filter(
+      (f) =>
+        (f.type === "table" || f.type === "repeating_table") &&
+        !isStandaloneStatusField(f) &&
+        !isShownInsideTable(f) &&
+        !isTableFieldHiddenByScope(f) &&
+        !isCompanionHiddenByGateway(f, data, section.fields) &&
+        !isHandledByGeography(f),
+    );
+  const phoneTables = phoneGuided ? renderedTablesOf(activeDeckChunk) : [];
+  const phoneTableCurrent = Math.min(phoneTableIdx, Math.max(0, phoneTables.length - 1));
+  const phoneOneTable = phoneGuided && phoneTables.length > 1;
+
+  // A new part opens on its first table, or on its last when Précédent
+  // came back from the part after it.
+  useEffect(() => {
+    setPhoneTableIdx(landOnLastTableRef.current ? Number.MAX_SAFE_INTEGER : 0);
+    landOnLastTableRef.current = false;
+  }, [clampedIndex, section.id]);
+
+  useEffect(() => {
+    if (!phoneTableSwitchedRef.current) return;
+    phoneTableSwitchedRef.current = false;
+    document.getElementById("mj-phone-guided-table")?.scrollIntoView({ block: "start" });
+  }, [phoneTableCurrent]);
+
+  const openPhoneTable = (index: number) => {
+    phoneTableSwitchedRef.current = true;
+    setPhoneTableIdx(index);
+  };
+
   const handleSelectDeckIndex = (idx: number, carryCursor = false) => {
     setFocusedIndex(idx);
     const targetChunk = validChunks[idx];
@@ -475,6 +533,11 @@ export function SectionRenderer({
           for (const h of handles) {
             if (h.advance && h.advance()) return true;
           }
+          // A phone shows one table: once it is done, the next one opens.
+          if (phoneOneTable && phoneTableCurrent < phoneTables.length - 1) {
+            openPhoneTable(phoneTableCurrent + 1);
+            return true;
+          }
           const unreviewed = handles.filter((h: GuidedReviewHandle) => !h.advance && !h.isReviewing);
           if (unreviewed.length > 0) {
             unreviewed.forEach((h: GuidedReviewHandle) => h.openReview());
@@ -502,6 +565,10 @@ export function SectionRenderer({
           for (const h of handles) {
             if (h.retreat && h.retreat()) return true;
           }
+          if (phoneOneTable && phoneTableCurrent > 0) {
+            openPhoneTable(phoneTableCurrent - 1);
+            return true;
+          }
           const reviewing = handles.filter((h: GuidedReviewHandle) => !h.retreat && h.isReviewing);
           if (reviewing.length > 0) {
             reviewing.forEach((h: GuidedReviewHandle) => h.exitReview());
@@ -511,6 +578,7 @@ export function SectionRenderer({
         }
 
         if (deckMode === "focus" && clampedIndex > 0) {
+          if (phoneGuided) landOnLastTableRef.current = true;
           handleSelectDeckIndex(clampedIndex - 1);
           resetScroll(80);
           return true;
@@ -751,8 +819,40 @@ export function SectionRenderer({
             }
 
             const span = getFieldSpan(field);
+            // Guidé on a phone: the table in hand, and one line for each other.
+            const phoneTableIndex =
+              phoneOneTable && index === clampedIndex ? phoneTables.indexOf(field) : -1;
+            if (phoneTableIndex !== -1 && phoneTableIndex !== phoneTableCurrent) {
+              const title = localized(field.label, locale);
+              const done = isFieldSatisfied(field);
+              return (
+                <FormCol key={field.id} span="full">
+                  <button
+                    type="button"
+                    className="cam-phone-table-row"
+                    onClick={() => openPhoneTable(phoneTableIndex)}
+                    aria-label={t("phoneTableOpen", {
+                      current: phoneTableIndex + 1,
+                      total: phoneTables.length,
+                      title,
+                    })}
+                  >
+                    <span className="cam-phone-table-row-step">
+                      {t("phoneTableOf", { current: phoneTableIndex + 1, total: phoneTables.length })}
+                      {done ? ` · ${t("statusCompleted")}` : ""}
+                    </span>
+                    <span className="cam-phone-table-row-title">{title}</span>
+                  </button>
+                </FormCol>
+              );
+            }
             return (
               <FormCol key={field.id} span={span}>
+                {phoneTableIndex !== -1 && (
+                  <p id="mj-phone-guided-table" className="cam-phone-table-step">
+                    {t("phoneTableOf", { current: phoneTableIndex + 1, total: phoneTables.length })}
+                  </p>
+                )}
                 <FieldRenderer
                   field={field}
                   value={data[field.id]}
@@ -989,10 +1089,12 @@ export function SectionRenderer({
           locale={locale}
           touchedFields={touchedFields}
           onFieldTouch={onFieldTouch}
+          quietFieldId={quietFieldId}
           attemptedContinue={attemptedContinue}
         />
       ) : section.id === "section0" ? (
         <div
+          className="cam-form-card"
           style={{
             background: "var(--cam-surface)",
             border: "var(--cam-border-width, 1px) solid var(--cam-border)",

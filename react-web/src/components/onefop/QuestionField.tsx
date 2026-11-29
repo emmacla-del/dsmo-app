@@ -67,7 +67,7 @@ export function QuestionField({
       {(errorMessage || afterControl) && (
         <div style={messageWrapperStyle}>
           {errorMessage && (
-            <p id={errorId} role="alert" style={{ ...questionErrorStyle, ...errorStyle }}>
+            <p id={errorId} role="alert" className="cam-field-error" style={{ ...questionErrorStyle, ...errorStyle }}>
               {errorMessage}
             </p>
           )}
