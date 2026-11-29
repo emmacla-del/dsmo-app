@@ -317,9 +317,26 @@ statistical table stay flat as above. React follows the same rule (owner,
 2026-11-28: React is the reference, but for these phone changes Flutter
 led): `.cam-home.has-tabs` cards below 600px and `RespondentTabBar` below
 900px (`react-web/src/app/globals.css`, `src/components/home/`), and in
-the Modern Jobs wizard the « Étape n sur N » card (`WizardPhoneProgress`)
-and the full-width Précédent/Continuer. Unlike Flutter, React's wizard bar
-stays in the page, not pinned (decision of 2026-10-12).
+the Modern Jobs wizard the « Étape n sur N » card (`WizardPhoneProgress`,
+one line since 2026-11-29) and the full-width Précédent/Continuer. Since
+2026-11-29 (owner, in chat, revising the decision of 2026-10-12 that kept
+it in the page) that bar is pinned to the bottom below 600px, as in
+Flutter, and goes back into the page while a text field has focus, as the
+masthead does; wider screens keep it in the page. The same day the
+masthead became one pinned line below 600px — the survey sentence is read
+once under it and scrolls away — and lost its tricolour ribbon at every
+width (`ModernJobsHeader.tsx`). Also the same day, below 600px only, the
+questionnaires' type grows (owner, in chat; desktop keeps the 15 / 14 / 12
+of 2026-10-10): question 16px, every answer 16px — typed or an option's
+label, every text field included, which also stops a phone zooming in on
+focus — and hints, card descriptions and field errors 14px
+(`globals.css`, tokens overridden on `[data-mj-root]` and `.vt-wizard`).
+Also the same day (owner, in chat), below 600px the Guidé mode shows one
+table of a part at a time, headed « Tableau n sur N »; the part's other
+tables are one-line rows that open them, and Continuer / Précédent move
+to the next or previous table before the next or previous part
+(`phoneOneTable` in `SectionRenderer.tsx`). Tableau mode and wider screens
+still stack a part's tables in one column.
 
 ---
 
