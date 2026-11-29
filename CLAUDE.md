@@ -438,6 +438,24 @@ masthead does. `interactive-widget=resizes-content` is set on the
 /onefop routes only (`src/app/onefop/layout.tsx`). Other table shapes keep
 one question per screen. Same write handlers: cell keys, values,
 validation and quiz scoping are unchanged.
+Step 4, below 600px, the same tables: the table summary is back, as a
+matrix (`renderPhoneSummary` in `GuidedStatisticalEntry.tsx`). This
+REVISES, for these tables only, the earlier rule that Continuer on a
+table's last question skips the « Vérifiez vos réponses » summary: on the
+last category Continuer is captioned « Voir le tableau » and opens it;
+other table shapes still go straight to the next table. The summary shows
+« Complet » when every cell is answered, the question recalled (« Question »
+and its text), the table's blocking message and amber chip (§7, still
+advisory), and a card with a row per category, a column per age band in
+scope and Total, a muted « n F » under each number, a tinted total row,
+and « Modifier » on each row back to that category. The numbers scroll
+sideways inside the card with the category column fixed. S22Q03's rows are
+its staff categories, each summed over the in-scope diplomas, and complete
+means every staff category is. The bottom button reads « Valider »,
+captioned with the part's next table or « Thème suivant : … »
+(`PhoneNextHint` in `lib/phone-next-caption.ts`); it leaves the table as
+before. A table already answered opens on this summary. Display only: no
+key, value, validation or scoping changes.
 
 ---
 
