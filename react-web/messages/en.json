@@ -4981,6 +4981,21 @@
     "complete": "Complete",
     "womenAbbr": "{n} W",
     "categoryCol": "Category",
-    "edit": "Change"
+    "edit": "Change",
+    "remaining": "{n, plural, one {# answer left} other {# answers left}}",
+    "reviewCompleteFirst": "Complete them, then you can file.",
+    "reviewAllComplete": "Everything is complete",
+    "reviewCanFile": "You can file the questionnaire.",
+    "rowComplete": "Complete",
+    "completeLink": "Complete it",
+    "rowMissing": "{n, plural, one {# answer to complete} other {# answers to complete}}",
+    "file": "File the questionnaire",
+    "filing": "Filing…",
+    "resend": "Send back to MINEFOP",
+    "previewPdf": "See the official copy (PDF)",
+    "filedTitle": "Questionnaire filed",
+    "filedNext": "ONEFOP will review it; you can follow its status in My declarations. If it asks for a correction, you can change it and send it again.",
+    "correctionTitle": "MINEFOP is asking for a correction",
+    "correctionBody": "Your questionnaire is open again. Correct what the message asks, then send it back."
   }
 }

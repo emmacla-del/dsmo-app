@@ -37,6 +37,13 @@ export interface PhoneOverviewProps {
   onResume: () => void;
   /** Where « Reprendre » goes, named under it. */
   resumeCaption: string;
+  /** Replaces « Reprendre » (« Renvoyer au MINEFOP » once a correction is ready). */
+  resumeLabel?: string;
+  /**
+   * The file was sent back for correction (L): the reviewer's text when the
+   * API gives it, quoted as written; null shows the card without a quote.
+   */
+  correction?: { reason: string | null } | null;
   onBack: () => void;
 }
 
@@ -75,6 +82,8 @@ export function PhoneOverview({
   onOpenReview,
   onResume,
   resumeCaption,
+  resumeLabel,
+  correction = null,
   onBack,
 }: PhoneOverviewProps) {
   const t = useTranslations("phoneWizard");
@@ -103,6 +112,15 @@ export function PhoneOverview({
       </header>
 
       <main className="cam-phone-overview-main">
+        {correction && (
+          <section className="cam-phone-correction" aria-labelledby="mj-overview-correction">
+            <h2 className="cam-phone-correction-title" id="mj-overview-correction">
+              {t("correctionTitle")}
+            </h2>
+            {correction.reason && <blockquote className="cam-phone-correction-quote">« {correction.reason} »</blockquote>}
+            <p className="cam-phone-correction-text">{t("correctionBody")}</p>
+          </section>
+        )}
         <section className="cam-phone-card cam-phone-progress-card" aria-labelledby="mj-overview-progress">
           <span className="cam-phone-tricolour" aria-hidden="true">
             <span /><span /><span />
@@ -187,7 +205,7 @@ export function PhoneOverview({
       <footer className="cam-phone-overview-foot">
         <button type="button" className="cam-phone-primary" onClick={onResume}>
           <span className="cam-phone-primary-label">
-            {t("resume")}
+            {resumeLabel ?? t("resume")}
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="M13 6l6 6-6 6" />

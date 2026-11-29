@@ -14,6 +14,7 @@ import { SectionProgressText } from "./SectionProgress";
 import { ModernJobsNavigation } from "./ModernJobsNavigation";
 import { PhoneTopBar, type PhoneSaveStatus } from "./phone/PhoneTopBar";
 import { PhoneOverview, type OverviewRow } from "./phone/PhoneOverview";
+import { PhoneReview, type PhoneReviewRow } from "./phone/PhoneReview";
 import { overviewRowState, resumeTarget } from "@/lib/phone-wizard-progress";
 import { saveChipState, useOnline } from "@/lib/save-chip-state";
 import { referencePeriodName } from "@/lib/onefop-period-label";
@@ -91,6 +92,14 @@ export interface ModernJobsWizardProps {
   serverSave?: PhoneSaveStatus;
   /** The round's deadline, named on the phone overview. */
   deadline?: Date | null;
+  /**
+   * The campaign's file was sent back for correction (CORRECTION_REQUESTED,
+   * no newer file pending or endorsed). On a phone the overview says so and
+   * filing reads « Renvoyer au MINEFOP » (phone-wizard-phase1.md L).
+   */
+  correctionRequested?: boolean;
+  /** The reviewer's text, when the API gives it (it does not today). */
+  correctionReason?: string | null;
 }
 
 /**
@@ -132,6 +141,8 @@ export function ModernJobsWizard({
   sidePreview,
   serverSave,
   deadline = null,
+  correctionRequested = false,
+  correctionReason = null,
 }: ModernJobsWizardProps) {
   const tShell = useTranslations("wizardShell");
   const tSidebar = useTranslations("modernJobs.sidebar");
@@ -627,8 +638,8 @@ export function ModernJobsWizard({
   // N2: the issue taken is the earliest in section order (the quiz sitting
   // after its section), so it is never past the first incomplete step and
   // the rail gate always lets it through.
-  const handleCorriger = () => {
-    const target = resumeTarget(validationIssues, sections, gateModel.quizAfterIndex);
+  const handleCorriger = (issues: readonly ValidationIssue[] = validationIssues) => {
+    const target = resumeTarget(issues, sections, gateModel.quizAfterIndex);
     if (target.kind === "review") {
       handleSelectSection(0);
       return;
@@ -754,6 +765,30 @@ export function ModernJobsWizard({
   const stepsDone = sectionStatuses.filter((status) => status === "complete").length;
   const reviewOpen = sectionComplete.every(Boolean) && gateModel.quizComplete;
 
+  // « Vérifier et déposer » on a phone (J): one row per step, the answers it
+  // still owes, and « Compléter » to its first missing cell.
+  const issueStep = (issue: ValidationIssue): number | "quiz" | null =>
+    issue.fieldId === QUIZ_ISSUE_FIELD_ID ? "quiz" : (locateIssue(sections, issue.fieldId)?.sectionIndex ?? null);
+  const phoneReviewRows: PhoneReviewRow[] = [];
+  sections.forEach((_sec, idx) => {
+    const own = validationIssues.filter((issue) => issueStep(issue) === idx);
+    phoneReviewRows.push({
+      key: sections[idx].id,
+      title: sectionTitle(idx),
+      missing: own.length,
+      onComplete: () => handleCorriger(own),
+    });
+    if (gateModel.quizAfterIndex === idx) {
+      const quiz = validationIssues.filter((issue) => issueStep(issue) === "quiz");
+      phoneReviewRows.push({
+        key: "quiz",
+        title: tPhone("quizTitle"),
+        missing: quiz.length,
+        onComplete: () => handleCorriger(quiz),
+      });
+    }
+  });
+
 
   // Tableau / Guidé: one choice for the whole declaration — every section
   // and table follows it until the user switches again. This wizard kept a
@@ -798,6 +833,8 @@ export function ModernJobsWizard({
           onOpenReview={handleGoToValidation}
           onResume={handleResume}
           resumeCaption={resumeCaption}
+          resumeLabel={correctionRequested && reviewOpen ? tPhone("resend") : undefined}
+          correction={correctionRequested ? { reason: correctionReason?.trim() || null } : null}
           onBack={onCancel ?? (() => window.location.assign("/home"))}
         />
       )}
@@ -1004,6 +1041,7 @@ export function ModernJobsWizard({
                   onReturnToDashboard={onCancel}
                   onToggleReview={() => setShowReviewAfterSubmit((prev) => !prev)}
                   isReviewing={showReviewAfterSubmit}
+                  compact={isPhone}
                 />
 
                 {showReviewAfterSubmit && (
@@ -1105,6 +1143,29 @@ export function ModernJobsWizard({
                   onThemeChange={setQuizTheme}
                 />
               )
+            ) : isValidationStage && isPhone ? (
+              <PhoneReview
+                remaining={validationIssues.length}
+                rows={phoneReviewRows}
+                summaryId={VALIDATION_SUMMARY_ID}
+                summaryTitleId={VALIDATION_SUMMARY_TITLE_ID}
+                notice={
+                  !canSubmit ? (
+                    <div className="cam-review-notice cam-review-notice--warning">
+                      <p className="cam-review-notice-title">
+                        {locale === "fr" ? "Période de déclaration fermée" : "Declaration period closed"}
+                      </p>
+                      {quarterStatusMessage && <p className="cam-review-notice-text">{quarterStatusMessage}</p>}
+                    </div>
+                  ) : null
+                }
+                advisory={<CoherenceReviewList />}
+                correction={correctionRequested}
+                isSubmitting={isSubmitting}
+                onSubmit={onSubmitFinal ? handleSubmitClick : undefined}
+                onPreviewPdf={onPreviewPdf ? () => onPreviewPdf(locale) : undefined}
+                isGeneratingPdf={isGeneratingPdf}
+              />
             ) : isValidationStage ? (
               // The employer review, as the VT review (owner, 2026-11-11): no
               // card, no shadow, no coloured edge; the sections on the left
@@ -1281,7 +1342,7 @@ export function ModernJobsWizard({
                     {/* With nothing to correct it only reopened Section 0, a sixth
                         « Modifier » beside the five above (audit C7). */}
                     {validationIssues.length > 0 && (
-                      <button type="button" onClick={handleCorriger} className="cam-button cam-button-secondary">
+                      <button type="button" onClick={() => handleCorriger()} className="cam-button cam-button-secondary">
                         {t("fixIssues", { count: validationIssues.length })}
                       </button>
                     )}

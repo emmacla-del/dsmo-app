@@ -4981,6 +4981,21 @@
     "complete": "Complet",
     "womenAbbr": "{n} F",
     "categoryCol": "Catégorie",
-    "edit": "Modifier"
+    "edit": "Modifier",
+    "remaining": "{n, plural, one {Encore # réponse} other {Encore # réponses}}",
+    "reviewCompleteFirst": "Complétez-les, puis vous pourrez déposer.",
+    "reviewAllComplete": "Tout est complet",
+    "reviewCanFile": "Vous pouvez déposer le questionnaire.",
+    "rowComplete": "Complet",
+    "completeLink": "Compléter",
+    "rowMissing": "{n, plural, one {# réponse à compléter} other {# réponses à compléter}}",
+    "file": "Déposer le questionnaire",
+    "filing": "Dépôt en cours…",
+    "resend": "Renvoyer au MINEFOP",
+    "previewPdf": "Voir la copie officielle (PDF)",
+    "filedTitle": "Questionnaire déposé",
+    "filedNext": "L'ONEFOP va l'examiner ; vous suivez son statut dans Mes déclarations. S'il demande une correction, vous pourrez le modifier et le renvoyer.",
+    "correctionTitle": "Le MINEFOP demande une correction",
+    "correctionBody": "Votre questionnaire est rouvert. Corrigez ce que demande le message, puis renvoyez-le."
   }
 }

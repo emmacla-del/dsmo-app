@@ -7173,3 +7173,111 @@ button.cam-save-chip { cursor: pointer; }
 .cam-sum-edit:focus-visible { outline: 2px solid var(--cam-green); outline-offset: 2px; }
 .cam-sum-table tfoot tr,
 .cam-sum-table tfoot .cam-sum-cat { background: var(--cam-green-tint); color: var(--cam-green-dark); }
+
+/* ── Phone questionnaire: review, filed, correction (owner, 2026-11-29,
+   phone-wizard-phase1.md J, K, L). Rendered on phones only. */
+.cam-phone-review { display: flex; flex-direction: column; gap: 16px; }
+.cam-phone-review-summary {
+  padding: 14px 16px;
+  border: 1px solid var(--cam-warning-border);
+  border-radius: var(--cam-radius-lg);
+  background: var(--cam-warning-bg);
+  outline: none;
+  scroll-margin-top: 72px;
+}
+.cam-phone-review-summary[data-state="complete"] { border-color: var(--cam-success-border); background: var(--cam-success-bg); }
+.cam-phone-review-summary-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cam-text);
+}
+.cam-phone-review-summary-text { margin: 4px 0 0; font-size: 15px; color: var(--cam-text); }
+.cam-phone-review-steps { margin: 0; padding: 0; list-style: none; }
+.cam-phone-review-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 16px;
+}
+.cam-phone-review-step + .cam-phone-review-step { border-top: 1px solid var(--cam-border-soft); }
+.cam-phone-review-step-text { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 2px; }
+.cam-phone-review-step-title { font-size: 16px; font-weight: var(--cam-font-weight-semibold); color: var(--cam-text); }
+.cam-phone-review-step-status { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--cam-green-dark); }
+.cam-phone-review-step[data-state="missing"] .cam-phone-review-step-status { color: var(--cam-warning); }
+.cam-phone-review-step-link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--cam-green);
+  font: inherit;
+  font-size: 15px;
+  font-weight: var(--cam-font-weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cam-phone-review-foot { display: flex; align-items: center; gap: 10px; margin: 0 -16px; }
+.cam-phone-review-foot .cam-phone-primary { flex: 1; width: auto; }
+.cam-phone-review-eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--cam-border-strong);
+  border-radius: var(--cam-radius-lg);
+  background: var(--cam-surface);
+  color: var(--cam-text);
+  cursor: pointer;
+}
+.cam-phone-review-step-link:focus-visible,
+.cam-phone-review-eye:focus-visible { outline: 2px solid var(--cam-green); outline-offset: 2px; }
+
+.cam-phone-filed { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 24px 0; }
+.cam-phone-filed-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--cam-radius-full);
+  background: var(--cam-green-tint);
+  color: var(--cam-green-dark);
+}
+.cam-phone-filed-title {
+  margin: 0;
+  font-family: var(--cam-font-serif);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--cam-text);
+}
+.cam-phone-filed-text { margin: 0; font-size: 16px; line-height: 1.5; color: var(--cam-text); }
+.cam-phone-filed-details { margin: 0; }
+.cam-phone-filed-details > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; }
+.cam-phone-filed-details > div + div { border-top: 1px solid var(--cam-border-soft); }
+.cam-phone-filed-details dt { font-size: 13px; color: var(--cam-text-muted); }
+.cam-phone-filed-details dd { margin: 0; font-size: 16px; overflow-wrap: anywhere; color: var(--cam-text); }
+.cam-phone-filed-actions { display: flex; flex-direction: column; gap: 10px; }
+.cam-phone-filed-actions .cam-button { width: 100%; min-height: 48px; justify-content: center; }
+
+.cam-phone-correction {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--cam-warning-border);
+  border-radius: var(--cam-radius-lg);
+  background: var(--cam-warning-bg);
+}
+.cam-phone-correction-title { margin: 0; font-size: 17px; font-weight: 700; color: var(--cam-text); }
+.cam-phone-correction-quote { margin: 0; font-size: 15px; font-style: italic; line-height: 1.45; color: var(--cam-text); }
+.cam-phone-correction-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--cam-text); }

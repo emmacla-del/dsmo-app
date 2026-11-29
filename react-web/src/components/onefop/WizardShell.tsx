@@ -54,7 +54,8 @@ import {
   type WizardStep,
 } from "@/lib/wizard-rail-gate";
 import { clearWizardSession, readWizardPosition, writeWizardPosition } from "@/lib/wizard-position";
-import { activeQuarterQueryOptions } from "@/lib/shared-queries";
+import { activeQuarterQueryOptions, mySubmissionsQueryOptions } from "@/lib/shared-queries";
+import { openCorrection } from "@/lib/open-correction";
 
 interface WizardShellProps {
   entity: OnefopEntity;
@@ -200,6 +201,11 @@ export function WizardShell({
   // Null until the backend confirms the active period — never substitute a
   // hardcoded string, which would attribute submissions to the wrong campaign.
   const effectiveQuarter: string | undefined = (quarterCode ?? quarterQuery.data?.code) ?? undefined;
+
+  // A file of this campaign sent back for correction: the phone overview
+  // says so, and filing reads « Renvoyer au MINEFOP » (phone-wizard-phase1.md L).
+  const ownSubmissionsQuery = useQuery({ ...mySubmissionsQueryOptions, enabled: !isVt });
+  const correction = openCorrection(ownSubmissionsQuery.data?.onefop, effectiveQuarter);
   const effectiveEstablishment =
     establishmentName ||
     (data["VT1_2"] as string) ||
@@ -781,6 +787,8 @@ export function WizardShell({
           positionKey={positionKey}
           serverSave={serverSave}
           deadline={quarterQuery.data?.deadline ? new Date(quarterQuery.data.deadline) : null}
+          correctionRequested={!!correction}
+          correctionReason={correction?.reason ?? null}
           sidePreview={
             sidePreviewOpen && !submissionResult ? (
               <OnefopSidePreviewPanel

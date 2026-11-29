@@ -65,3 +65,28 @@ test("one primary action; download and print are secondary", async () => {
   assert.equal(home, 1);
   assert.equal(downloads, 1);
 });
+
+// Phone (phone-wizard-phase1.md K).
+test("on a phone: « Questionnaire déposé », the establishment, date and reference, a copy and the way home", async () => {
+  const done: string[] = [];
+  const { user, container } = renderWithProviders(
+    <OnefopSubmissionSuccess
+      compact
+      submissionId={REF}
+      establishmentName="Tata"
+      quarterCode="QUARTERLY_2026_T4_001"
+      locale="fr"
+      onDownloadPdf={() => done.push("pdf")}
+      onReturnToDashboard={() => done.push("home")}
+    />,
+  );
+  assert.ok(screen.getByRole("heading", { name: "Questionnaire déposé" }));
+  assert.ok(screen.getByText("Tata"));
+  assert.ok(screen.getByText(REF));
+  assert.match(container.textContent ?? "", /4e trimestre 2026/);
+  // Still nothing it cannot claim before review (defect 2).
+  assert.doesNotMatch(container.textContent ?? "", /validé|récépissé valable|preuve/i);
+  await user.click(screen.getByRole("button", { name: "Télécharger une copie (PDF)" }));
+  await user.click(screen.getByRole("button", { name: "Retour à l'accueil" }));
+  assert.deepEqual(done, ["pdf", "home"]);
+});

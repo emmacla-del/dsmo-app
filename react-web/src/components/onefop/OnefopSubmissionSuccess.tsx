@@ -35,6 +35,12 @@ export interface OnefopSubmissionSuccessProps {
   /** Shows or hides the answers sent, below the receipt. */
   onToggleReview?: () => void;
   isReviewing?: boolean;
+  /**
+   * Phone (owner, 2026-11-29, phone-wizard-phase1.md K): a check, « Questionnaire
+   * déposé », one paragraph on what follows, the establishment, date and
+   * reference, then the copy and the way home. Same facts as the full receipt.
+   */
+  compact?: boolean;
 }
 
 /**
@@ -63,8 +69,10 @@ export function OnefopSubmissionSuccess({
   onReturnToDashboard,
   onToggleReview,
   isReviewing = false,
+  compact = false,
 }: OnefopSubmissionSuccessProps) {
   const t = useTranslations("onefopReceipt");
+  const tp = useTranslations("phoneWizard");
   const periodLabel = referencePeriodLabel(quarterCode, locale);
   const periodPhrases = referencePeriodPhrases(quarterCode, locale);
 
@@ -95,6 +103,47 @@ export function OnefopSubmissionSuccess({
     if (onPrint) onPrint();
     else if (typeof window !== "undefined") window.print();
   };
+
+  if (compact) {
+    const details: [string, string][] = [
+      [t("establishment"), establishmentName || NOT_PROVIDED],
+      [t("submittedOn"), stamp(when, true, locale)],
+      [t("reference"), reference ?? NOT_PROVIDED],
+    ];
+    return (
+      <section role="status" aria-live="polite" className="cam-phone-filed" data-testid="mj-phone-filed">
+        <span className="cam-phone-filed-check" aria-hidden="true">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12l5 5 9-10" />
+          </svg>
+        </span>
+        <h2 className="cam-phone-filed-title">{tp("filedTitle")}</h2>
+        <p className="cam-phone-filed-text">
+          {periodPhrases ? t("receivedFor", { period: periodPhrases.forPeriod }) : t("received")} {tp("filedNext")}
+        </p>
+        <dl className="cam-phone-card cam-phone-filed-details">
+          {details.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="cam-phone-filed-actions">
+          {onDownloadPdf && (
+            <button type="button" className="cam-button cam-button-secondary" onClick={onDownloadPdf} disabled={isGeneratingPdf}>
+              {isGeneratingPdf ? t("downloading") : t("download")}
+            </button>
+          )}
+          {onReturnToDashboard && (
+            <button type="button" className="cam-button cam-button-primary" onClick={onReturnToDashboard}>
+              {t("home")}
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

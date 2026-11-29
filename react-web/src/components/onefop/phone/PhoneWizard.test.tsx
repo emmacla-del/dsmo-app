@@ -228,3 +228,23 @@ test("a respondent's phone keeps its stored value: +237 is drawn, not typed", as
   assert.match(prefix?.textContent ?? "", /\+237/);
   assert.ok(screen.getAllByText("9 chiffres, sans le +237.").length >= 1);
 });
+
+// ── Correction on the overview (phone-wizard-phase1.md L) ──
+
+test("a correction shows its card, without a quote when the reviewer's text is not given", () => {
+  overview({ correction: { reason: null } });
+  assert.ok(screen.getByRole("heading", { name: "Le MINEFOP demande une correction" }));
+  assert.ok(screen.getByText(/Votre questionnaire est rouvert/));
+  assert.equal(document.querySelector(".cam-phone-correction-quote"), null);
+});
+
+test("the reviewer's text, when given, is quoted as written", () => {
+  overview({ correction: { reason: "Le tableau 2.2.1 est vide." } });
+  assert.equal(document.querySelector(".cam-phone-correction-quote")?.textContent, "« Le tableau 2.2.1 est vide. »");
+});
+
+test("no correction, no card; the primary button can read « Renvoyer au MINEFOP »", () => {
+  overview({ resumeLabel: "Renvoyer au MINEFOP" });
+  assert.equal(document.querySelector(".cam-phone-correction"), null);
+  assert.ok(screen.getByRole("button", { name: /Renvoyer au MINEFOP/ }));
+});
