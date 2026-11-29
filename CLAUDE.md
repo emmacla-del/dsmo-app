@@ -323,8 +323,9 @@ one line since 2026-11-29) and the full-width Précédent/Continuer. Since
 it in the page) that bar is pinned to the bottom below 600px, as in
 Flutter, and goes back into the page while a text field has focus, as the
 masthead does; wider screens keep it in the page. The same day the
-masthead became one pinned line below 600px — the survey sentence is read
-once under it and scrolls away — and lost its tricolour ribbon at every
+masthead became one pinned line below 600px — the survey sentence is not
+shown there at all, since the start screen names the survey (owner, same
+day, revising its card under the bar) — and lost its tricolour ribbon at every
 width (`ModernJobsHeader.tsx`). Also the same day, below 600px only, the
 questionnaires' type grows (owner, in chat; desktop keeps the 15 / 14 / 12
 of 2026-10-10): question 16px, every answer 16px — typed or an option's
@@ -350,9 +351,19 @@ Also below 600px (owner, same day, « only the safe ones »): the section's
 topic count and keyboard-shortcuts button are hidden, the part heading ends
 with « Tableau n sur N » instead of a line of its own, « 0 is a valid
 answer » shows on a table's first question only, and « Nombre total » over
-a lone box is kept for screen readers only. NOT done, left for a decision:
-the survey sentence on later screens, and the « Cadres · 15 à 24 » line
-above each cell question.
+a lone box is kept for screen readers only. Then (owner, same day, « Option
+2 »): where the part has a heading, that short name — with « Tableau n sur
+N » when the part holds several — stands in for the table's long question,
+which stays one tap away under an ⓘ (`NamedTableHeading` in
+`TableQuestionHeading.tsx`); the cell question below asks it in full for one
+group. A part with no heading keeps the long question. The question's
+wording is unchanged everywhere else. Under that short name, each on its
+own line (owner, same day): first the red « N cases restent à remplir »,
+which is no longer drawn above the name and, when tapped, opens the first
+question with an empty cell; then the amber anomalies chip, still advisory
+(§7) (`TableErrorContext`, `cam-table-error-inline`). Wider screens keep the
+message above the table and the chip beside its question. NOT done, left for a decision: the
+« Cadres · 15 à 24 » line above each cell question.
 
 ---
 
