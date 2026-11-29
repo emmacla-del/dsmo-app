@@ -456,6 +456,33 @@ captioned with the part's next table or « Thème suivant : … »
 (`PhoneNextHint` in `lib/phone-next-caption.ts`); it leaves the table as
 before. A table already answered opens on this summary. Display only: no
 key, value, validation or scoping changes.
+Step 5, below 600px, employer and project questionnaires. « Vérifier et
+déposer » (`PhoneReview.tsx`): a summary card, amber « Encore n réponses /
+Complétez-les, puis vous pourrez déposer. » or green « Tout est complet »;
+one row per step (the preliminary questions after their section), « Complet »
+or « n réponses à compléter » with « Compléter » to that step's first missing
+cell (`handleCorriger` given the step's issues); the period-closed notice and
+the advisory list (`CoherenceReviewList`, unchanged, never blocking); a bar
+with an eye (the official copy) and « Déposer le questionnaire », never
+disabled — with gaps it brings the summary into view, as before. NOT done
+from the brief: the certification checkbox, since filing already passes
+the legal acknowledgment and the official copy's « Confirmer et
+soumettre »; the step rows name no topics; the advisory list keeps its
+amber style. Filed (`OnefopSubmissionSuccess`, `compact`): a check,
+« Questionnaire déposé », one paragraph on what follows, the establishment,
+date and reference, « Télécharger une copie (PDF) » and « Retour à
+l'accueil » — the copy is not called a receipt, nothing is claimed before
+review (defect 2 stands). Correction (`lib/open-correction.ts`, read in
+`WizardShell` from the respondent's own list): when the campaign's file is
+CORRECTION_REQUESTED and no newer one is pending or endorsed, the overview
+opens on « Le MINEFOP demande une correction » and « Votre questionnaire est
+rouvert… », and filing reads « Renvoyer au MINEFOP » (the overview's
+primary once every step is complete, and the review's button). The
+reviewer's text is NOT shown: `GET /onefop/submissions` does not return
+`rejectionReason` (`OnefopService.getSubmissions` maps it out), so, as the
+owner decided, the card has no quote; it quotes the text if the API ever
+carries it. The home page reads the same missing field, so its correction
+text never shows either. No API, status or submission change.
 
 ---
 
