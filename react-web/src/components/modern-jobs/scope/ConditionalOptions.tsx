@@ -57,6 +57,8 @@ export function ConditionalOptions({
     <div
       role="group"
       aria-label={ariaLabel}
+      // Chips on a phone (globals.css, owner 2026-11-29): still checkboxes.
+      className="cam-quiz-chips"
       style={{
         display: "flex",
         flexDirection: "column",

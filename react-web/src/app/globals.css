@@ -6698,3 +6698,141 @@ button.cam-save-chip { cursor: pointer; }
   .cam-phone-overview { animation: cam-phone-fade 150ms linear; }
 }
 @keyframes cam-phone-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── Phone questionnaire: Section 0 and the preliminary questions ─────────
+   Owner, 2026-11-29 (docs/design/phone-wizard-phase1.md, screens B and C).
+   Below 600px inside the employer/project wizard only ([data-mj-root]); the
+   training-centre wizard and wider screens are unchanged. The quiz's Oui /
+   Non stay role=radio buttons and its multiple choices real checkboxes,
+   drawn as cards and chips (CLAUDE.md §9, same date). */
+.cam-phone-only { display: none; }
+@media (max-width: 599px) {
+  [data-mj-root] .cam-phone-only { display: block; }
+
+  /* B — Section 0: one card, label 14/500 above a 50px box. */
+  [data-mj-root] .cam-respondent-card {
+    border-radius: var(--cam-radius-lg) !important;
+    box-shadow: none !important;
+  }
+  [data-mj-root] .cam-respondent-card :is(label, legend) {
+    font-size: 14px !important;
+    font-weight: var(--cam-font-weight-medium) !important;
+  }
+  [data-mj-root] .cam-respondent-card .sovereign-text-input:not(textarea) {
+    height: 50px !important;
+    max-width: none !important;
+  }
+  [data-mj-root] .cam-prefill-pill {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    margin-top: 6px;
+    padding: 2px 10px;
+    border-radius: var(--cam-radius-full);
+    background: var(--cam-green-tint);
+    color: var(--cam-green-dark);
+    font-size: 12px;
+    font-weight: var(--cam-font-weight-semibold);
+  }
+  [data-mj-root] .cam-tel-field { display: flex; align-items: stretch; }
+  [data-mj-root] .cam-tel-field .cam-tel-prefix {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    height: 50px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: var(--cam-border-width) solid var(--cam-field-border);
+    border-right: 0;
+    border-radius: var(--cam-radius-control) 0 0 var(--cam-radius-control);
+    background: var(--cam-surface-subtle);
+    color: var(--cam-text);
+    font-size: 16px;
+  }
+  [data-mj-root] .cam-tel-field .sovereign-text-input {
+    flex: 1;
+    min-width: 0;
+    border-radius: 0 var(--cam-radius-control) var(--cam-radius-control) 0 !important;
+  }
+  [data-mj-root] .cam-tel-helper { margin: 6px 0 0; font-size: 14px; color: var(--cam-text-muted); }
+
+  /* C — the preliminary questions: the theme, then the question 22/700. */
+  [data-mj-root] .cam-quiz-theme {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: var(--cam-font-weight-semibold);
+    color: var(--cam-green);
+  }
+  [data-mj-root] .cam-quiz-q {
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+  }
+  [data-mj-root] .cam-quiz-helper { margin: 8px 0 0; font-size: 14px; color: var(--cam-text-muted); }
+  /* The rail's « Questions préliminaires » heading: the top bar says it. */
+  [data-mj-root] #mj-scope-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [data-mj-root] .cam-step-head:has(#mj-scope-heading) { border: 0; margin: 0; padding: 0; }
+
+  /* Oui / Non: two 56px choice cards. */
+  [data-mj-root] .cam-quiz-yesno .cam-radio-row { gap: 10px !important; }
+  [data-mj-root] .cam-quiz-yesno .vt-radio-option {
+    width: 100%;
+    min-height: 56px !important;
+    padding: 0 16px !important;
+    border: 1px solid var(--cam-border-strong) !important;
+    border-radius: var(--cam-radius-lg) !important;
+    background: var(--cam-surface) !important;
+    font-size: 16px;
+  }
+  [data-mj-root] .cam-quiz-yesno .vt-radio-option[aria-checked="true"] {
+    border: 2px solid var(--cam-green) !important;
+    background: var(--cam-green-tint) !important;
+    font-weight: var(--cam-font-weight-semibold);
+  }
+  /* « De quelles catégories ? », ages, diplomas: chips. */
+  [data-mj-root] .cam-quiz-chips {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  [data-mj-root] .cam-quiz-chips .vt-checkbox-option {
+    width: auto !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 6px 14px 6px 10px !important;
+    border: 1px solid var(--cam-border-strong);
+    border-radius: var(--cam-radius-full);
+    background: var(--cam-surface);
+  }
+  [data-mj-root] .cam-quiz-chips .vt-checkbox-option:has(input:checked) {
+    border-color: var(--cam-green);
+    background: var(--cam-green-tint);
+    color: var(--cam-green-dark);
+  }
+  [data-mj-root] .cam-quiz-chips .vt-checkbox-option:has(input:focus-visible) {
+    outline: 2px solid var(--cam-green);
+    outline-offset: 2px;
+  }
+
+  /* Bottom bar: ‹ and « Suivant », with the next theme named under it. */
+  [data-mj-root] .cam-wizard-actions .cam-quiz-prev {
+    flex: 0 0 52px !important;
+    padding: 0 !important;
+  }
+  [data-mj-root] .cam-quiz-prev-label { display: none; }
+  [data-mj-root] .cam-wizard-actions .cam-quiz-next {
+    flex-direction: column;
+    gap: 0;
+  }
+  [data-mj-root] .cam-quiz-next-caption {
+    display: block;
+    font-size: 12px;
+    font-weight: var(--cam-font-weight-medium);
+    opacity: 0.85;
+  }
+}
+.cam-quiz-prev-icon, .cam-quiz-next-caption { display: none; }
+@media (max-width: 599px) {
+  [data-mj-root] .cam-quiz-prev-icon { display: inline-flex; }
+}

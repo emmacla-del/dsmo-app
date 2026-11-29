@@ -1096,7 +1096,7 @@ export function SectionRenderer({
         />
       ) : section.id === "section0" ? (
         <div
-          className="cam-form-card"
+          className="cam-form-card cam-respondent-card"
           style={{
             background: "var(--cam-surface)",
             border: "var(--cam-border-width, 1px) solid var(--cam-border)",

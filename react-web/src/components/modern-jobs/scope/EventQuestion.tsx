@@ -28,6 +28,10 @@ interface EventQuestionProps {
   hasTable: (code: string) => boolean;
   isEnterprise: boolean;
   locale?: "fr" | "en";
+  /** The beat's theme (« Recrutements »), shown above it on a phone. */
+  themeName?: string;
+  /** « Ensuite : … » under Continue on a phone, when the next beat is another theme. */
+  nextCaption?: string;
 }
 
 export function EventQuestion({
@@ -44,6 +48,8 @@ export function EventQuestion({
   hasTable,
   isEnterprise,
   locale = "fr",
+  themeName,
+  nextCaption,
 }: EventQuestionProps) {
   const isEn = locale === "en";
   const t = useTranslations("modernJobs.event");
@@ -177,12 +183,15 @@ export function EventQuestion({
       {!childBeatId ? (
         /* MAIN BEAT */
         <div>
+          {themeName && <p className="cam-phone-only cam-quiz-theme">{themeName}</p>}
           <h2
             id="active-event-question-title"
+            className="cam-quiz-q"
             style={tableQuestionHeadingStyle}
           >
             {getMainQuestionTitle(mainId)}
           </h2>
+          <p className="cam-phone-only cam-quiz-helper">{t("phoneHelper")}</p>
 
           {/* Side-by-side Yes/No controls */}
           {mainId === "applications" &&
@@ -245,7 +254,7 @@ export function EventQuestion({
         /* CHILD BEAT */
         <div>
           {/* Parent event context header */}
-          <div className="cam-hint" style={{ marginBottom: "var(--cam-space-1)" }}>
+          <div className="cam-hint cam-quiz-theme" style={{ marginBottom: "var(--cam-space-1)" }}>
             {getParentEventContext(mainId)}
           </div>
 
@@ -258,7 +267,7 @@ export function EventQuestion({
               >
                 {t("staffCategories")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("applicationsCspQ")}
               </p>
               <ConditionalOptions
@@ -280,7 +289,7 @@ export function EventQuestion({
               >
                 {t("ageGroups")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("applicationsAgeQ")}
               </p>
               <ConditionalOptions
@@ -302,7 +311,7 @@ export function EventQuestion({
               >
                 {t("recruitmentTypes")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("recruitTypesQ")}
               </p>
               <ConditionalOptions
@@ -324,7 +333,7 @@ export function EventQuestion({
               >
                 {t("staffCategories")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("recruitCspQ")}
               </p>
               <ConditionalOptions
@@ -346,7 +355,7 @@ export function EventQuestion({
               >
                 {t("ageGroups")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("recruitAgeQ")}
               </p>
               <ConditionalOptions
@@ -368,7 +377,7 @@ export function EventQuestion({
               >
                 {t("diplomaLevels")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("recruitDiplomaQ")}
               </p>
               <ConditionalOptions
@@ -390,7 +399,7 @@ export function EventQuestion({
               >
                 {t("disabilityTitle")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("disabilityQ")}
               </p>
               {renderYesNo(
@@ -410,7 +419,7 @@ export function EventQuestion({
               >
                 {t("vulnerableTitle")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("vulnerableQ")}
               </p>
               {renderYesNo(
@@ -430,7 +439,7 @@ export function EventQuestion({
               >
                 {t("staffCategories")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("primoSeekersCspQ")}
               </p>
               <ConditionalOptions
@@ -452,7 +461,7 @@ export function EventQuestion({
               >
                 {t("ageGroups")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("primoSeekersAgeQ")}
               </p>
               <ConditionalOptions
@@ -474,7 +483,7 @@ export function EventQuestion({
               >
                 {t("recruitmentTypes")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("primoWorkersTypesQ")}
               </p>
               <ConditionalOptions
@@ -496,7 +505,7 @@ export function EventQuestion({
               >
                 {t("staffCategories")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("primoWorkersCspQ")}
               </p>
               <ConditionalOptions
@@ -518,7 +527,7 @@ export function EventQuestion({
               >
                 {t("ageGroups")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("primoWorkersAgeQ")}
               </p>
               <ConditionalOptions
@@ -540,7 +549,7 @@ export function EventQuestion({
               >
                 {t("departureReasons")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("departureReasonsQ")}
               </p>
               <ConditionalOptions
@@ -568,7 +577,7 @@ export function EventQuestion({
               >
                 {t("technicalTitle")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("technicalQ")}
               </p>
               {renderYesNo(
@@ -588,7 +597,7 @@ export function EventQuestion({
               >
                 {t("internTypes")}
               </h2>
-              <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+              <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
                 {t("internTypesQ")}
               </p>
               <ConditionalOptions
@@ -609,6 +618,7 @@ export function EventQuestion({
         onPrevious={onPrev}
         onNext={onContinue}
         nextDisabled={!canContinue}
+        nextCaption={nextCaption}
       />
     </section>
   );

@@ -25,6 +25,7 @@ import { useVtDerivedCommune } from "@/lib/use-vt-derived-commune";
 import { useIsClient } from "@/lib/use-is-client";
 import { hasAnyLegalAck, readLegalAck, writeLegalAck } from "@/lib/wizard-position";
 import { companyToInitialData } from "@/lib/onefop-autofill";
+import { AccountPrefillContext } from "@/lib/account-prefill";
 import { parseCompanyEntityType } from "@/lib/register-constants";
 import { CoherenceProvider } from "@/components/onefop/coherence/Coherence";
 import { WizardShell } from "@/components/onefop/WizardShell";
@@ -340,6 +341,7 @@ function OnefopDeclarationContent() {
               the review step (see components/onefop/coherence). */}
           <CampaignPeriodContext.Provider value={campaignPeriod}>
           <CoherenceProvider flags={coherenceFlags}>
+          <AccountPrefillContext.Provider value={autofillData}>
           <WizardShell
             entity={entity}
             data={formData}
@@ -367,6 +369,7 @@ function OnefopDeclarationContent() {
             positionKey={loadedDraftKey}
             onCancel={handleExit}
           />
+          </AccountPrefillContext.Provider>
           </CoherenceProvider>
           </CampaignPeriodContext.Provider>
         </div>

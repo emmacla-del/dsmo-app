@@ -1246,7 +1246,8 @@
         "diplomaLevels": "Niveaux de diplôme",
         "departureReasons": "Motifs de départ",
         "internTypes": "Types de stages"
-      }
+      },
+      "phoneHelper": "Vos réponses décident des tableaux à remplir. Vous pourrez les changer plus tard."
     },
     "facts": {
       "reset": "Réinitialiser les réponses du quiz",
@@ -1391,7 +1392,8 @@
       "groupInternships": "Stages & Compétences",
       "groupDepartures": "Départs",
       "groupFirstJob": "Primo-emploi",
-      "groupEmployment": "Emploi"
+      "groupEmployment": "Emploi",
+      "nextTheme": "Ensuite : {theme}"
     },
     "grid": {
       "calculatedTotal": "Total calculé",
@@ -4948,6 +4950,9 @@
     "preferBigTables": "Vous préférez les grands tableaux ?",
     "continueOnComputer": "Continuer sur ordinateur",
     "computerSheetBody": "Ouvrez CAMLEAP sur votre ordinateur avec le même compte : votre brouillon vous attend.",
-    "resume": "Reprendre"
+    "resume": "Reprendre",
+    "quizThemeOf": "Questions préliminaires · thème {n} sur {total}",
+    "telHelper": "9 chiffres, sans le +237.",
+    "fromAccount": "Repris de votre compte"
   }
 }

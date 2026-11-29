@@ -6,6 +6,7 @@ import { localized } from "@/lib/onefop-schema";
 import { questionCodeText, splitQuestionCode } from "@/lib/question-code";
 import { AnyTableRenderer } from "./AnyTableRenderer";
 import { FieldControl } from "./FieldControl";
+import { isFromAccount, useAccountPrefill } from "@/lib/account-prefill";
 import { QuestionField, questionErrorStyle, questionLabelStyle } from "./QuestionField";
 import { CoherenceFieldNote } from "./coherence/Coherence";
 import { InfoTooltip } from "./ui/InfoTooltip";
@@ -134,6 +135,7 @@ export function FieldRenderer({
   // section keeps the exact rendering below unchanged. See SectionRenderer's
   // matching section0 branch for the card treatment.
   const isRespondentSection = sectionId === "section0";
+  const accountPrefill = useAccountPrefill();
 
   // S0Q02 names the organisation the respondent works in. ModernJobsWizard
   // (the only renderer of Section 0) passes the schema entity key; without
@@ -297,6 +299,9 @@ export function FieldRenderer({
     );
   }
 
+  const isRespondentTel = isRespondentSection && field.type === "tel";
+  const fromAccount = isRespondentSection && isFromAccount(field.id, value, accountPrefill);
+
   const computedPlaceholder = (() => {
     if (isRespondentSection) {
       if (field.id === "S0Q01") return t("fieldRenderer.placeholderName");
@@ -353,13 +358,31 @@ export function FieldRenderer({
       messageWrapperStyle={noBottomMargin ? { contain: "inline-size" } : undefined}
       afterControl={(
         <>
+          {/* Phones only (globals.css): a respondent's phone number is typed
+              without +237, and a value still as the account gave it says so
+              (owner, 2026-11-29, phone-wizard-phase1.md screen B). */}
+          {isRespondentTel && <p className="cam-phone-only cam-tel-helper">{t("phoneWizard.telHelper")}</p>}
+          {fromAccount && <span className="cam-phone-only cam-prefill-pill">{t("phoneWizard.fromAccount")}</span>}
           {/* In a side-by-side row, messages wrap to the column instead of widening it. */}
           {!isRespondentSection && hint && !/^\s*(ex\.?|e\.g\.?)\s*:?\s/i.test(hint) && <p style={hintStyle}>{hint}</p>}
           <CoherenceFieldNote fieldId={field.id} />
         </>
       )}
     >
-      <div style={controlMaxWidth ? { width: controlMaxWidth, maxWidth: "100%" } : undefined}>
+      <div
+        className={isRespondentTel ? "cam-tel-field" : undefined}
+        style={controlMaxWidth ? { width: controlMaxWidth, maxWidth: "100%" } : undefined}
+      >
+        {isRespondentTel && (
+          <span className="cam-phone-only cam-tel-prefix" aria-hidden="true">
+            <svg width="18" height="12" viewBox="0 0 18 12">
+              <rect width="6" height="12" fill="var(--cam-flag-green)" />
+              <rect x="6" width="6" height="12" fill="var(--cam-flag-red)" />
+              <rect x="12" width="6" height="12" fill="var(--cam-flag-yellow)" />
+            </svg>
+            +237
+          </span>
+        )}
         <FieldControl
           locale={locale}
           field={field}

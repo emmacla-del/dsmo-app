@@ -189,3 +189,42 @@ test("a wider screen keeps the masthead and opens on the form", async () => {
   assert.equal(screen.queryByTestId("mj-phone-bar"), null);
   assert.ok(document.querySelector(".cam-masthead"));
 });
+
+// ── Section 0 and the preliminary questions (screens B and C) ───────────
+test("Section 0 marks a value still as the account gave it, and only that", async () => {
+  // The markup is the same at every width; CSS shows it below 600px only.
+  setWidth(1280);
+  const entity = schemaEntity("enterprise");
+  const { AccountPrefillContext } = await import("@/lib/account-prefill");
+  const { unmount } = renderWithProviders(
+    <AccountPrefillContext.Provider value={{ S0Q01: "Awa Ndi", S0Q02: "DRH" }}>
+      <WizardShell entity={entity} data={{ S0Q01: "Awa Ndi", S0Q02: "Directrice" }} onChange={() => {}} />
+    </AccountPrefillContext.Provider>,
+    { queryData: [[["onefop", "active-quarter"], { code: "QUARTERLY_2026_T4_001", isOpen: true }]] },
+  );
+  await act(async () => {});
+  const pills = document.querySelectorAll(".cam-prefill-pill");
+  assert.equal(pills.length, 1);
+  assert.equal(pills[0].textContent, "Repris de votre compte");
+  unmount();
+});
+
+test("a respondent's phone keeps its stored value: +237 is drawn, not typed", async () => {
+  // The markup is the same at every width; CSS shows it below 600px only.
+  setWidth(1280);
+  const entity = schemaEntity("enterprise");
+  const changes: [string, unknown][] = [];
+  renderWithProviders(
+    <WizardShell entity={entity} data={{ S0Q03_TEL1: "677123456" }} onChange={(id, v) => changes.push([id, v])} />,
+    { queryData: [[["onefop", "active-quarter"], { code: "QUARTERLY_2026_T4_001", isOpen: true }]] },
+  );
+  await act(async () => {});
+  const tel = document.getElementById("S0Q03_TEL1") as HTMLInputElement;
+  assert.equal(tel.value, "677123456");
+  assert.equal(tel.inputMode, "numeric");
+  assert.equal(tel.getAttribute("autocomplete"), "tel-national");
+  const prefix = tel.parentElement?.querySelector(".cam-tel-prefix");
+  assert.equal(prefix?.getAttribute("aria-hidden"), "true");
+  assert.match(prefix?.textContent ?? "", /\+237/);
+  assert.ok(screen.getAllByText("9 chiffres, sans le +237.").length >= 1);
+});

@@ -125,7 +125,8 @@ export function QuizYesNo({
   required?: boolean;
 }) {
   return (
-    <div style={{ marginTop: "var(--cam-field-stack-gap)" }}>
+    // Choice cards on a phone (globals.css, owner 2026-11-29): still a radio group.
+    <div className="cam-quiz-yesno" style={{ marginTop: "var(--cam-field-stack-gap)" }}>
       <RadioGroup
         fieldId={fieldId}
         ariaLabel={ariaLabel}
@@ -138,32 +139,50 @@ export function QuizYesNo({
     </div>
   );
 }
-/** Previous / Continue under one quiz question, the employer beat's row. */
+/**
+ * Previous / Continue under one quiz question, the employer beat's row. On a
+ * phone (globals.css, owner 2026-11-29) Previous is an arrow alone, keeping
+ * its name for screen readers, and Continue names what comes next.
+ */
 export function QuizBeatNav({
   previousLabel,
   nextLabel,
   onPrevious,
   onNext,
   nextDisabled = false,
+  nextCaption,
 }: {
   previousLabel: string;
   nextLabel: string;
   onPrevious: () => void;
   onNext: () => void;
   nextDisabled?: boolean;
+  /** « Ensuite : … », shown under Continue on a phone. */
+  nextCaption?: string;
 }) {
   return (
     <div className="cam-wizard-actions">
-      <button type="button" className="cam-button cam-button-secondary" onClick={onPrevious}>
-        {previousLabel}
+      <button
+        type="button"
+        className="cam-button cam-button-secondary cam-quiz-prev"
+        onClick={onPrevious}
+        aria-label={previousLabel}
+      >
+        <span className="cam-quiz-prev-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </span>
+        <span className="cam-quiz-prev-label">{previousLabel}</span>
       </button>
       <button
         type="button"
-        className="cam-button cam-button-primary"
+        className="cam-button cam-button-primary cam-quiz-next"
         onClick={onNext}
         disabled={nextDisabled}
       >
-        {nextLabel}
+        <span>{nextLabel}</span>
+        {nextCaption && <span className="cam-quiz-next-caption">{nextCaption}</span>}
       </button>
     </div>
   );

@@ -55,7 +55,22 @@ export interface EventFactInterviewProps {
     onPrev: () => boolean;
     onNext: () => boolean;
   } | null>;
+  /** The theme in hand, n of the themes asked, for the phone's top bar;
+   * null on the answers' review. */
+  onThemeChange?: (theme: { index: number; total: number } | null) => void;
 }
+
+/** The facts review's row title of each theme (modernJobs.facts.row). */
+const THEME_ROW_KEY: Record<PrimaryQuestionId, string> = {
+  applications: "applications",
+  recruitment: "recruitment",
+  primo_seekers: "primoSeekers",
+  primo_workers: "primoWorkers",
+  departures: "departures",
+  interns: "interns",
+  skills: "skills",
+  training: "training",
+};
 
 export function EventFactInterview({
   entity,
@@ -66,6 +81,7 @@ export function EventFactInterview({
   locale = "fr",
   establishmentName,
   navigationRef,
+  onThemeChange,
 }: EventFactInterviewProps) {
   const t = useTranslations("modernJobs.scope");
   const tFacts = useTranslations("modernJobs.facts");
@@ -629,6 +645,20 @@ export function EventFactInterview({
     return idx >= 0 ? idx : 0;
   }, [activeBeat, orderedBeats]);
 
+  // The phone's top bar: « thème n sur N », N the themes this form asks.
+  const themeIndex = availableQuestionIds.indexOf(activeBeat.mainId);
+  const themeTotal = availableQuestionIds.length;
+  useEffect(() => {
+    if (!onThemeChange) return;
+    onThemeChange(isReviewing || themeIndex < 0 ? null : { index: themeIndex + 1, total: themeTotal });
+  }, [onThemeChange, isReviewing, themeIndex, themeTotal]);
+  const themeName = (id: PrimaryQuestionId) => tFacts(`row.${THEME_ROW_KEY[id]}`);
+  const nextBeat = orderedBeats[activeBeatIndex + 1];
+  const nextCaption =
+    nextBeat && nextBeat.mainId !== activeBeat.mainId
+      ? t("nextTheme", { theme: themeName(nextBeat.mainId) })
+      : undefined;
+
   return (
     <div
       style={{
@@ -670,6 +700,8 @@ export function EventFactInterview({
           onSelectMainNo={handleSelectMainNo}
           hasTable={hasTable}
           isEnterprise={isEnterprise}
+          themeName={themeName(activeBeat.mainId)}
+          nextCaption={nextCaption}
         />
         )}
       </div>

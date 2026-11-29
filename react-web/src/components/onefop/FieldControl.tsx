@@ -16,6 +16,7 @@ const RESPONDENT_AUTOCOMPLETE: Record<string, string> = {
   S0Q01: "name",
   S0Q02: "organization-title",
   S0Q03_TEL1: "tel-national",
+  S0Q03_TEL2: "tel-national",
   S0Q03_EMAIL: "email",
   VT1_15_NAME: "name",
   VT1_15_FUNCTION: "organization-title",
@@ -325,7 +326,8 @@ export function FieldControl({
       id={field.id}
       name={field.id}
       type={isCount ? "text" : htmlType}
-      inputMode={isCount ? "numeric" : undefined}
+      // A phone number is nine digits (isValidPhone): the digits keypad.
+      inputMode={isCount || htmlType === "tel" ? "numeric" : undefined}
       pattern={isCount ? "[0-9]*" : undefined}
       autoComplete={RESPONDENT_AUTOCOMPLETE[field.id] ?? (isCount ? "off" : undefined)}
       placeholder={placeholder}

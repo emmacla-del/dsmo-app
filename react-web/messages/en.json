@@ -1246,7 +1246,8 @@
         "diplomaLevels": "Diploma levels",
         "departureReasons": "Reasons for departure",
         "internTypes": "Internship types"
-      }
+      },
+      "phoneHelper": "Your answers decide which tables you fill in. You can change them later."
     },
     "facts": {
       "reset": "Reset quiz answers",
@@ -1391,7 +1392,8 @@
       "groupInternships": "Internships & Skills",
       "groupDepartures": "Departures",
       "groupFirstJob": "First-time seekers",
-      "groupEmployment": "Employment"
+      "groupEmployment": "Employment",
+      "nextTheme": "Next: {theme}"
     },
     "grid": {
       "calculatedTotal": "Calculated total",
@@ -4948,6 +4950,9 @@
     "preferBigTables": "Prefer the big tables?",
     "continueOnComputer": "Continue on a computer",
     "computerSheetBody": "Open CAMLEAP on your computer with the same account: your draft is waiting for you.",
-    "resume": "Resume"
+    "resume": "Resume",
+    "quizThemeOf": "Preliminary questions · topic {n} of {total}",
+    "telHelper": "9 digits, without +237.",
+    "fromAccount": "From your account"
   }
 }

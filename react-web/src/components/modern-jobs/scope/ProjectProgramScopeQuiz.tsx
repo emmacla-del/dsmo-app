@@ -24,7 +24,12 @@ export interface ProjectProgramScopeQuizProps {
     onPrev: () => boolean;
     onNext: () => boolean;
   } | null>;
+  /** The theme in hand, n of 4, for the phone's top bar; null on the review. */
+  onThemeChange?: (theme: { index: number; total: number } | null) => void;
 }
+
+/** The project quiz's themes: the recruitment categories belong to recruitment. */
+const PP_THEMES = ["outcomes", "permanent", "temporary", "recruitment"] as const;
 
 export type OutcomeKey = "employed" | "self_employed" | "jobs_created" | "trained";
 export type RecruitmentTypeKey = "permanent" | "temporary" | "disability" | "vulnerable";
@@ -202,6 +207,7 @@ export function ProjectProgramScopeQuiz({
   onBack,
   locale = "fr",
   navigationRef,
+  onThemeChange,
 }: ProjectProgramScopeQuizProps) {
   const isEn = locale === "en";
   const tEvent = useTranslations("modernJobs.event");
@@ -704,6 +710,12 @@ export function ProjectProgramScopeQuiz({
     },
   ];
 
+  const themeIndex = PP_THEMES.indexOf(beatId === "recruitmentTypes" ? "recruitment" : beatId);
+  useEffect(() => {
+    if (!onThemeChange) return;
+    onThemeChange(phase === "review" ? null : { index: themeIndex + 1, total: PP_THEMES.length });
+  }, [onThemeChange, phase, themeIndex]);
+
   const openBeat = (id: PpBeatId) => {
     setPhase("question");
     setBeatId(id);
@@ -761,7 +773,7 @@ export function ProjectProgramScopeQuiz({
           >
             {isEn ? "Placement and training results" : "Résultats d'insertion et de formation"}
           </h2>
-          <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+          <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
             {isEn
               ? "During the period, did your project or programme record results in any of the following categories? (Unchecked categories will be set to zero)."
               : "Au cours de la période, votre structure ou projet a-t-il enregistré des résultats parmi les catégories suivantes ? (Les catégories non cochées seront enregistrées à zéro)."}
@@ -803,7 +815,7 @@ export function ProjectProgramScopeQuiz({
         </section>
       ) : beatId === "permanent" ? (
         <section aria-labelledby="pp-quiz-permanent">
-          <h2 id="pp-quiz-permanent" style={tableQuestionHeadingStyle}>
+          <h2 id="pp-quiz-permanent" className="cam-quiz-q" style={tableQuestionHeadingStyle}>
             {isEn
               ? "4.1 Permanent staff (open-ended contract or civil servant)"
               : "4.1 Personnel permanent (CDI ou statutaire)"}
@@ -842,7 +854,7 @@ export function ProjectProgramScopeQuiz({
         </section>
       ) : beatId === "temporary" ? (
         <section aria-labelledby="pp-quiz-temporary">
-          <h2 id="pp-quiz-temporary" style={tableQuestionHeadingStyle}>
+          <h2 id="pp-quiz-temporary" className="cam-quiz-q" style={tableQuestionHeadingStyle}>
             {isEn
               ? "4.2 Temporary staff (fixed-term, seasonal, consultant)"
               : "4.2 Personnel temporaire (CDD, vacataires, consultants)"}
@@ -874,7 +886,7 @@ export function ProjectProgramScopeQuiz({
         </section>
       ) : beatId === "recruitment" ? (
         <section aria-labelledby="pp-quiz-recruitment">
-          <h2 id="pp-quiz-recruitment" style={tableQuestionHeadingStyle}>
+          <h2 id="pp-quiz-recruitment" className="cam-quiz-q" style={tableQuestionHeadingStyle}>
             {isEn
               ? "Did your structure or project recruit during the period?"
               : "Votre structure ou projet a-t-il effectué des recrutements au cours de la période ?"}
@@ -926,7 +938,7 @@ export function ProjectProgramScopeQuiz({
           >
             {isEn ? "Recruitment categories" : "Catégories de recrutement"}
           </h2>
-          <p style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
+          <p className="cam-quiz-q" style={{ ...tableQuestionHeadingStyle, margin: "0 0 var(--cam-field-stack-gap)" }}>
             {isEn
               ? "Select the recruitment categories carried out:"
               : "Sélectionnez les catégories de recrutement effectuées :"}

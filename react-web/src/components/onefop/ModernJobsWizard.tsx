@@ -192,6 +192,8 @@ export function ModernJobsWizard({
   // phone-wizard-phase1.md screen A), and ✕ comes back to it. Any step
   // opened, on any width, leaves it.
   const [phoneOverview, setPhoneOverview] = useState(true);
+  // The quiz's theme in hand, for the phone's top bar (« thème n sur N »).
+  const [quizTheme, setQuizTheme] = useState<{ index: number; total: number } | null>(null);
   const showOverview = isPhone && phoneOverview && !submissionResult;
 
   useEffect(() => {
@@ -798,7 +800,9 @@ export function ModernJobsWizard({
         <PhoneTopBar
           stepLine={
             isScopeStage
-              ? tPhone("quizStepLine")
+              ? quizTheme
+                ? tPhone("quizThemeOf", { n: quizTheme.index, total: quizTheme.total })
+                : tPhone("quizStepLine")
               : isValidationStage
                 ? tPhone("reviewStepLine")
                 : tPhone("stepOf", { n: clampedSectionIndex + 1, total: sections.length })
@@ -1081,6 +1085,7 @@ export function ModernJobsWizard({
                   establishmentName={establishmentName}
                   quarterCode={quarterCode}
                   navigationRef={interviewNavRef}
+                  onThemeChange={setQuizTheme}
                 />
               ) : (
                 <EventFactInterview
@@ -1092,6 +1097,7 @@ export function ModernJobsWizard({
                   locale={locale}
                   establishmentName={establishmentName}
                   navigationRef={interviewNavRef}
+                  onThemeChange={setQuizTheme}
                 />
               )
             ) : isValidationStage ? (
