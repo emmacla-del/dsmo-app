@@ -3604,49 +3604,14 @@ html:has(.cam-auth-page--wizard) {
 }
 
 /* Guidé on a phone, one table at a time (SectionRenderer, 2026-11-29): the
-   table in hand is headed « Tableau n sur N »; every other table of the part
-   is one line, a phone card that opens it. */
+   table in hand is headed « Tableau n sur N »; the part's other tables are
+   not shown, Continuer / Précédent reach them. */
 .cam-phone-table-step {
   margin: 0 0 var(--cam-space-2);
   font-size: var(--cam-font-size-sm);
   font-weight: var(--cam-font-weight-semibold);
   color: var(--cam-text-muted);
   scroll-margin-top: calc(var(--mj-header-h, 0px) + var(--cam-space-4));
-}
-
-.cam-phone-table-row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  min-height: 44px;
-  padding: var(--cam-space-3) var(--cam-space-4);
-  background: var(--cam-surface);
-  border: 1px solid var(--cam-border);
-  border-radius: var(--cam-radius-lg);
-  font: inherit;
-  text-align: left;
-  color: var(--cam-text);
-  cursor: pointer;
-}
-
-.cam-phone-table-row:focus-visible {
-  outline: 2px solid var(--cam-primary);
-  outline-offset: 2px;
-}
-
-.cam-phone-table-row-step {
-  font-size: var(--cam-font-size-sm);
-  color: var(--cam-text-muted);
-}
-
-.cam-phone-table-row-title {
-  font-size: var(--cam-font-size-md, 1rem);
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 /* Modern Jobs on a phone: Précédent and Continuer fill the bar, Continuer

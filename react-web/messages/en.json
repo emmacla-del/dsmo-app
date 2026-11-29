@@ -1483,7 +1483,6 @@
       "statusCompleted": "Completed",
       "statusInProgress": "In progress",
       "phoneTableOf": "Table {current} of {total}",
-      "phoneTableOpen": "Table {current} of {total}: {title}",
       "section0Heading": "Section 0: Respondent identification",
       "topicsSummary": "{total, plural, one {# topic} other {# topics}} • {completed} completed",
       "tablesSummary": "{total, plural, one {# statistical table} other {# statistical tables}} • {completed} completed",

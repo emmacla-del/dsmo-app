@@ -819,33 +819,11 @@ export function SectionRenderer({
             }
 
             const span = getFieldSpan(field);
-            // Guidé on a phone: the table in hand, and one line for each other.
+            // Guidé on a phone: the table in hand only. The part's other
+            // tables are not shown; Continuer / Précédent reach them.
             const phoneTableIndex =
               phoneOneTable && index === clampedIndex ? phoneTables.indexOf(field) : -1;
-            if (phoneTableIndex !== -1 && phoneTableIndex !== phoneTableCurrent) {
-              const title = localized(field.label, locale);
-              const done = isFieldSatisfied(field);
-              return (
-                <FormCol key={field.id} span="full">
-                  <button
-                    type="button"
-                    className="cam-phone-table-row"
-                    onClick={() => openPhoneTable(phoneTableIndex)}
-                    aria-label={t("phoneTableOpen", {
-                      current: phoneTableIndex + 1,
-                      total: phoneTables.length,
-                      title,
-                    })}
-                  >
-                    <span className="cam-phone-table-row-step">
-                      {t("phoneTableOf", { current: phoneTableIndex + 1, total: phoneTables.length })}
-                      {done ? ` · ${t("statusCompleted")}` : ""}
-                    </span>
-                    <span className="cam-phone-table-row-title">{title}</span>
-                  </button>
-                </FormCol>
-              );
-            }
+            if (phoneTableIndex !== -1 && phoneTableIndex !== phoneTableCurrent) return null;
             return (
               <FormCol key={field.id} span={span}>
                 {phoneTableIndex !== -1 && (
