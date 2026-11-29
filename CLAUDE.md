@@ -333,7 +333,8 @@ focus — and hints, card descriptions and field errors 14px
 (`globals.css`, tokens overridden on `[data-mj-root]` and `.vt-wizard`).
 Also the same day (owner, in chat), below 600px the Guidé mode shows one
 table of a part at a time, headed « Tableau n sur N »; the part's other
-tables are one-line rows that open them, and Continuer / Précédent move
+tables are not shown at all (owner, same day: no rows for them either),
+and Continuer / Précédent move
 to the next or previous table before the next or previous part
 (`phoneOneTable` in `SectionRenderer.tsx`). Tableau mode and wider screens
 still stack a part's tables in one column.
