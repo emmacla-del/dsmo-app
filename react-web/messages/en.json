@@ -4974,6 +4974,13 @@
     "prevCell": "Previous box",
     "nextCell": "Next box",
     "next": "Next",
-    "done": "Done"
+    "done": "Done",
+    "validate": "Confirm",
+    "seeTable": "See the table",
+    "nextTopic": "Next topic: {name}",
+    "complete": "Complete",
+    "womenAbbr": "{n} W",
+    "categoryCol": "Category",
+    "edit": "Change"
   }
 }

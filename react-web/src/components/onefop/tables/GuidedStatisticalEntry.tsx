@@ -34,9 +34,21 @@ export interface GuidedStatisticalEntryProps {
    * message and advisory chip drawn under the category name. Given only
    * for a table the category card can show (isPhoneCardTable).
    */
-  phoneHeader?: { question: string; tableOf: string | null; extras: ReactNode };
-  /** S22Q03: the staff category in hand, one per screen, and the way to the next. */
-  cspStep?: { index: number; total: number; label: string; nextLabel: string | null; next: () => void; prev: () => void };
+  phoneHeader?: { question: string; tableOf: string | null; next?: string | null; extras: ReactNode };
+  /**
+   * S22Q03: the staff category in hand, one per screen, and the way to the
+   * next; every category's questions, for the summary's rows.
+   */
+  cspStep?: {
+    index: number;
+    total: number;
+    label: string;
+    nextLabel: string | null;
+    next: () => void;
+    prev: () => void;
+    goTo?: (index: number) => void;
+    slices?: { key: string; label: string; questions: GuidedQuestionItem[] }[];
+  };
 }
 
 type Gender = "female" | "male";
@@ -140,10 +152,22 @@ export function GuidedStatisticalEntry({
   );
   const allAnswered = unansweredQuestions.length === 0 && questions.length > 0;
 
+  // Phone, Guidé: the category card (D) and its summary (F) — see below.
+  const phoneCards = isPhone && !!phoneHeader && isPhoneCardTable(questions);
+  const isAccordion = phoneCards && definition.activeCsp != null;
+  // S22Q03 is complete when every staff category is, not the one in hand.
+  const tableComplete =
+    isAccordion && cspStep?.slices?.length
+      ? cspStep.slices.every((sl) => sl.questions.length > 0 && sl.questions.every(isQuestionAnswered))
+      : allAnswered;
+  // Moving between S22Q03's staff categories opens the category, not the
+  // summary its completeness would otherwise open.
+  const forceEntryRef = useRef(false);
+
   // Summary (official table) — opens after the last question. A table that
   // is already fully answered (resumed draft, or coming back from the next
   // table) opens straight on its summary.
-  const [isReviewStage, setIsReviewStage] = useState<boolean>(allAnswered);
+  const [isReviewStage, setIsReviewStage] = useState<boolean>(tableComplete);
   const [currentIdx, setCurrentIdx] = useState<number>(() => firstUnansweredIndex());
   const [error, setError] = useState<string | null>(null);
   // Input whose last keystroke/paste was refused because it was not a whole
@@ -167,7 +191,8 @@ export function GuidedStatisticalEntry({
   const [prevResetKey, setPrevResetKey] = useState(resetKey);
   if (prevResetKey !== resetKey) {
     setPrevResetKey(resetKey);
-    setIsReviewStage(allAnswered);
+    setIsReviewStage(forceEntryRef.current ? false : tableComplete);
+    forceEntryRef.current = false;
     setCurrentIdx(firstUnansweredIndex());
     setError(null);
     setRejectedInput(null);
@@ -187,8 +212,6 @@ export function GuidedStatisticalEntry({
   // table (S22Q03, one staff category per screen) lists its diplomas, one
   // open at a time. Same handlers, same keys and values as one question per
   // screen: only how the cells are reached changes.
-  const phoneCards = isPhone && !!phoneHeader && isPhoneCardTable(questions);
-  const isAccordion = phoneCards && definition.activeCsp != null;
   const groups = useMemo(() => {
     const out: { key: string; title: string; items: { q: GuidedQuestionItem; idx: number }[] }[] = [];
     questions.forEach((qq, idx) => {
@@ -204,18 +227,24 @@ export function GuidedStatisticalEntry({
   // Continuer was refused on this screen: its rows say why.
   const [attemptedScreen, setAttemptedScreen] = useState<string | null>(null);
 
-  // « Suivant » names what comes next, under the bottom bar's button.
+  // « Suivant » names what comes next, under the bottom bar's button: the
+  // next category, « Voir le tableau » on the last; on the summary the
+  // button reads « Valider », over the next table or topic (D, F).
   const setNextCaption = usePhoneNextCaption();
-  const nextCaption = !phoneCards || isReviewStage
+  const nextCategory = isAccordion
+    ? (cspStep && cspStep.index < cspStep.total - 1 ? cspStep.nextLabel : null)
+    : (groups[currentGroup + 1]?.title ?? null);
+  const hintLabel = phoneCards && isReviewStage ? tp("validate") : null;
+  const hintCaption = !phoneCards
     ? null
-    : isAccordion
-      ? (cspStep && cspStep.index < cspStep.total - 1 ? cspStep.nextLabel : null)
-      : (groups[currentGroup + 1]?.title ?? null);
+    : isReviewStage
+      ? (phoneHeader?.next ?? null)
+      : (nextCategory ?? tp("seeTable"));
   useEffect(() => {
     if (!setNextCaption) return;
-    setNextCaption(nextCaption);
+    setNextCaption(hintLabel || hintCaption ? { label: hintLabel, caption: hintCaption } : null);
     return () => setNextCaption(null);
-  }, [setNextCaption, nextCaption]);
+  }, [setNextCaption, hintLabel, hintCaption]);
 
   // ── Commit helpers (same writes as before) ──
   const handleCommitUpdates = (updates: Record<string, unknown>) => {
@@ -574,16 +603,19 @@ export function GuidedStatisticalEntry({
     setAttemptedScreen(null);
     if (isAccordion) {
       if (cspStep && cspStep.index < cspStep.total - 1) {
+        forceEntryRef.current = true;
         cspStep.next();
         return true;
       }
-      return false;
-    }
-    if (currentGroup < groups.length - 1) {
+    } else if (currentGroup < groups.length - 1) {
       goTo(groups[currentGroup + 1].items[0].idx);
       return true;
     }
-    return false;
+    // The last category: the table's summary (F), then Valider moves on.
+    focusAfterStepRef.current = true;
+    openReview();
+    containerRef.current?.scrollIntoView({ block: "start" });
+    return true;
   };
 
   const advance = (): boolean => {
@@ -620,6 +652,7 @@ export function GuidedStatisticalEntry({
       setAttemptedScreen(null);
       if (isAccordion) {
         if (cspStep && cspStep.index > 0) {
+          forceEntryRef.current = true;
           cspStep.prev();
           return true;
         }
@@ -895,6 +928,151 @@ export function GuidedStatisticalEntry({
     );
   }
 
+
+  // ── Phone: the table's summary (owner, 2026-11-29, phone-wizard-phase1.md
+  // F). A matrix, category × age band in scope, each number with its women
+  // under it; « Modifier » reopens a category. Valider (the wizard's bottom
+  // bar) moves on. S22Q03's rows are its staff categories, summed over the
+  // diplomas.
+  function renderPhoneSummary(header: NonNullable<GuidedStatisticalEntryProps["phoneHeader"]>) {
+    type SummaryRow = { key: string; title: string; items: GuidedQuestionItem[]; edit: () => void };
+    const rows: SummaryRow[] =
+      isAccordion && cspStep?.slices?.length
+        ? cspStep.slices.map((sl, i) => ({
+            key: sl.key,
+            title: sl.label,
+            items: sl.questions,
+            edit: () => {
+              if (i === cspStep.index) {
+                goTo(0);
+              } else {
+                forceEntryRef.current = true;
+                cspStep.goTo?.(i);
+              }
+            },
+          }))
+        : groups.map((g) => ({
+            key: g.key,
+            title: g.title,
+            items: g.items.map((it) => it.q),
+            edit: () => goTo(g.items[0].idx),
+          }));
+    const all = rows.flatMap((r) => r.items);
+    const bands: string[] = [];
+    for (const qq of all) {
+      if (qq.dimensionTag && !bands.includes(qq.dimensionTag)) bands.push(qq.dimensionTag);
+    }
+    const split = all.some((qq) => findGenderBreakdowns(qq).isGenderSplit);
+    const complete = all.length > 0 && all.every(isQuestionAnswered);
+
+    // One cell: the answered questions it covers, or null while one is not.
+    const cell = (items: GuidedQuestionItem[]) => {
+      if (items.length === 0 || !items.every(isQuestionAnswered)) return null;
+      let total = 0;
+      let women = 0;
+      for (const qq of items) {
+        total += qq.getCurrentTotal(data);
+        const { femaleB } = findGenderBreakdowns(qq);
+        women += readNum(femaleB?.fieldKey) ?? 0;
+      }
+      return { total, women };
+    };
+    const renderCell = (items: GuidedQuestionItem[], key: string) => {
+      const v = cell(items);
+      return (
+        <td key={key} className="cam-sum-num">
+          {v ? (
+            <>
+              <span>{v.total}</span>
+              {split && <span className="cam-sum-women">{tp("womenAbbr", { n: v.women })}</span>}
+            </>
+          ) : (
+            <span className="cam-sum-missing" aria-label={t("notAnswered")}>—</span>
+          )}
+        </td>
+      );
+    };
+    const byBand = (items: GuidedQuestionItem[], band: string) => items.filter((qq) => qq.dimensionTag === band);
+    const firstMissing = all.find((qq) => !isQuestionAnswered(qq));
+    const firstMissingRow = firstMissing ? rows.find((r) => r.items.includes(firstMissing)) : undefined;
+
+    return (
+      <div
+        ref={containerRef}
+        id={`guided-review-${definition.id}`}
+        className={`cam-sum ${className}`}
+        data-testid={`guided-review-${definition.id}`}
+        // The summary heads the table as the question block does: the
+        // part's own title above it is hidden (globals.css).
+        data-named-heading=""
+      >
+        <div className="cam-sum-head">
+          <h3 data-guided-review-heading tabIndex={-1} className="cam-sum-title">
+            {t("checkAnswers")}
+          </h3>
+          {complete && (
+            <span className="cam-sum-complete">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12l5 5L20 7" />
+              </svg>
+              {tp("complete")}
+            </span>
+          )}
+        </div>
+        <div className="cam-sum-question">
+          <p className="cam-sum-kicker">{tp("question")}</p>
+          <p className="cam-sum-qtext">{header.question}</p>
+        </div>
+        {header.extras}
+        {!complete && firstMissingRow && (
+          <div role="status" className="cam-sum-incomplete">
+            <span>{t("unansweredCount", { count: all.filter((qq) => !isQuestionAnswered(qq)).length })}</span>
+            <button type="button" onClick={firstMissingRow.edit}>
+              {t("answerThem")}
+            </button>
+          </div>
+        )}
+        <div className="cam-sum-card">
+          <div className="cam-sum-scroll">
+            <table className="cam-sum-table">
+              <thead>
+                <tr>
+                  <th scope="col" className="cam-sum-cat">{tp("categoryCol")}</th>
+                  {bands.map((b) => (
+                    <th key={b} scope="col" className="cam-sum-num">{ageText(b, isEn)}</th>
+                  ))}
+                  <th scope="col" className="cam-sum-num">{tp("totalCol")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.key}>
+                    <th scope="row" className="cam-sum-cat">
+                      <span className="cam-sum-name">{r.title}</span>
+                      <button type="button" className="cam-sum-edit" onClick={r.edit}>
+                        {tp("edit")}
+                        <span className="sr-only"> {r.title}</span>
+                      </button>
+                    </th>
+                    {bands.map((b) => renderCell(byBand(r.items, b), b))}
+                    {renderCell(r.items, "total")}
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" className="cam-sum-cat">{tp("totalCol")}</th>
+                  {bands.map((b) => renderCell(byBand(all, b), b))}
+                  {renderCell(all, "total")}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // ── EMPTY STATE: Scope completely excludes this table ──
   if (questions.length === 0) {
     return (
@@ -924,6 +1102,10 @@ export function GuidedStatisticalEntry({
   // ── SUMMARY: a plain list of the answers (no grid — Guidé never shows the
   // Tableau view). Each line can be reopened; the wizard's bottom Continuer
   // is the single action that moves on to the next table.
+  if (isReviewStage && phoneCards && phoneHeader) {
+    return renderPhoneSummary(phoneHeader);
+  }
+
   if (isReviewStage) {
     const people = (n: number) =>
       t("people", { count: n });

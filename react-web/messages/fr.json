@@ -4974,6 +4974,13 @@
     "prevCell": "Case précédente",
     "nextCell": "Case suivante",
     "next": "Suivant",
-    "done": "Terminé"
+    "done": "Terminé",
+    "validate": "Valider",
+    "seeTable": "Voir le tableau",
+    "nextTopic": "Thème suivant : {name}",
+    "complete": "Complet",
+    "womenAbbr": "{n} F",
+    "categoryCol": "Catégorie",
+    "edit": "Modifier"
   }
 }

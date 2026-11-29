@@ -498,9 +498,29 @@ export function AdaptiveStatisticalTable({
   const cspSlices = isMultiCsp && definition.type === "fixed-matrix" ? (definition.cspSlices ?? []) : [];
   const cspIndex = activeCsp ? cspSlices.indexOf(activeCsp) : -1;
   const cspLabel = (key: string | undefined) => (key ? localized(CSP_ROW_LABELS[key] ?? { fr: key, en: key }, locale) : "");
+  // Every staff category's questions, for the table summary's rows (F).
+  const cspQuestions = useMemo(
+    () =>
+      phoneCards && definition.type === "fixed-matrix" && definition.buildRowsForCsp
+        ? cspSlices.map((csp) => ({
+            key: csp,
+            label: cspLabel(csp),
+            questions: resolveGuidedScope(
+              { ...definition, rows: definition.buildRowsForCsp!(csp), activeCsp: csp },
+              data,
+              locale,
+            ).questions,
+          }))
+        : [],
+    // cspSlices/cspLabel follow definition and locale.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [phoneCards, definition, data, locale],
+  );
   const cspStep =
     phoneCards && cspIndex >= 0
       ? {
+          slices: cspQuestions,
+          goTo: (i: number) => setSelectedCsp(cspSlices[i]),
           index: cspIndex,
           total: cspSlices.length,
           label: cspLabel(cspSlices[cspIndex]),
@@ -697,7 +717,12 @@ export function AdaptiveStatisticalTable({
           missingJump={missingJump}
           phoneHeader={
             phoneCards && phoneHeading && !headingShown
-              ? { question: tableHeadingText(definition, locale), tableOf: phoneHeading.tableOf, extras: phoneExtras }
+              ? {
+                  question: tableHeadingText(definition, locale),
+                  tableOf: phoneHeading.tableOf,
+                  next: phoneHeading.next,
+                  extras: phoneExtras,
+                }
               : undefined
           }
           cspStep={cspStep}

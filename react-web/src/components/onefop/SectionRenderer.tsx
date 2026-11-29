@@ -178,6 +178,7 @@ export function SectionRenderer({
 }: SectionRendererProps) {
   const locale: "fr" | "en" = useLocale().startsWith("en") ? "en" : "fr";
   const t = useTranslations("modernJobs.section");
+  const tpw = useTranslations("phoneWizard");
   const { headingByFieldId } = computeSubsectionLayout(section, locale);
   const issueByFieldId = new Map(issues.map((issue) => [issue.fieldId, issue.message]));
 
@@ -477,6 +478,20 @@ export function SectionRenderer({
     target?.scrollIntoView({ block: "start" });
   }, [phoneTableCurrent]);
 
+  // A part's name as its topic chip reads it.
+  const topicLabel = (chunk: (typeof validChunks)[number], i: number): string =>
+    chunk.pillLabel ??
+    (chunk.title ? formatCleanTitle(chunk.title) : t("phoneTableOf", { current: i + 1, total: validChunks.length }));
+  // What the table summary's Valider opens (phone-wizard-phase1.md F): the
+  // part's next table, else the next topic; nothing at the section's end.
+  const phoneNextName = !phoneGuided
+    ? null
+    : phoneOneTable && phoneTableCurrent < phoneTables.length - 1
+      ? t("phoneTableOf", { current: phoneTableCurrent + 2, total: phoneTables.length })
+      : deckMode === "focus" && validChunks[clampedIndex + 1]
+        ? tpw("nextTopic", { name: topicLabel(validChunks[clampedIndex + 1], clampedIndex + 1) })
+        : null;
+
   const openPhoneTable = (index: number) => {
     phoneTableSwitchedRef.current = true;
     setPhoneTableIdx(index);
@@ -754,6 +769,7 @@ export function SectionRenderer({
             tableOf: phoneOneTable
               ? t("phoneTableOf", { current: phoneTableCurrent + 1, total: phoneTables.length })
               : null,
+            next: phoneNextName,
           }
         : null;
 
@@ -1304,9 +1320,7 @@ export function SectionRenderer({
                   <PhoneTopicChips
                     topics={validChunks.map((chunk, i) => ({
                       key: chunk.headingId || String(i),
-                      label:
-                        chunk.pillLabel ??
-                        (chunk.title ? formatCleanTitle(chunk.title) : t("phoneTableOf", { current: i + 1, total: validChunks.length })),
+                      label: topicLabel(chunk, i),
                       state:
                         i === clampedIndex
                           ? "current"

@@ -72,6 +72,8 @@ export function TableQuestionHeading({
 export interface PhoneTableHeading {
   name: string;
   tableOf: string | null;
+  /** What Valider leads to from the table's summary: the part's next table, or the next topic. */
+  next: string | null;
 }
 export const PhoneTableHeadingContext = createContext<PhoneTableHeading | null>(null);
 

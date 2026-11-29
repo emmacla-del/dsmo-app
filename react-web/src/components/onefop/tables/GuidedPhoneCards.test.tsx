@@ -9,6 +9,7 @@ import { GuidedReviewGateContext, type GuidedReviewHandle } from "./GuidedReview
 import { PhoneTopicChips } from "../phone/PhoneTopicChips";
 import { QuestionBlock } from "../table/TableQuestionHeading";
 import { schemaField } from "@/test/schema";
+import { PhoneNextCaptionContext, type PhoneNextHint } from "@/lib/phone-next-caption";
 import type { FormData } from "@/lib/onefop-schema";
 
 // Phone, Guidé: entry by category (owner, 2026-11-29,
@@ -38,6 +39,7 @@ function renderCards(fieldId: string, initial: FormData = {}) {
   const field = schemaField("enterprise", fieldId);
   const commits: Array<Record<string, unknown>> = [];
   const handles = new Map<string, GuidedReviewHandle>();
+  const hint: { current: PhoneNextHint | null } = { current: null };
   const registry = {
     register: (id: string, h: GuidedReviewHandle) => handles.set(id, h),
     unregister: (id: string) => handles.delete(id),
@@ -49,6 +51,7 @@ function renderCards(fieldId: string, initial: FormData = {}) {
     assert.ok(definition, `${fieldId} has an adaptive definition`);
     return (
       <GuidedReviewGateContext.Provider value={registry}>
+        <PhoneNextCaptionContext.Provider value={(h) => { hint.current = h; }}>
         <GuidedStatisticalEntry
           definition={definition}
           data={data}
@@ -60,14 +63,15 @@ function renderCards(fieldId: string, initial: FormData = {}) {
             commits.push(updates);
             setData((d) => ({ ...d, ...updates }));
           }}
-          phoneHeader={{ question: "Question officielle ?", tableOf: "Tableau 1 sur 2", extras: null }}
+          phoneHeader={{ question: "Question officielle ?", tableOf: "Tableau 1 sur 2", next: "Thème suivant : Départs", extras: null }}
         />
+        </PhoneNextCaptionContext.Provider>
       </GuidedReviewGateContext.Provider>
     );
   }
   const result = renderWithProviders(<Harness />);
   const gate = () => [...handles.values()][0];
-  return { ...result, commits, gate, field };
+  return { ...result, commits, gate, field, hint };
 }
 
 const stored = (commits: Array<Record<string, unknown>>) =>
@@ -200,4 +204,82 @@ test("a total typed before its women counts in the footer, without a split it ca
   assert.doesNotMatch(footer, /femme|homme/);
   assert.equal(document.querySelector(".cam-cat-men"), null, "no men deduced from a blank women box");
   assert.ok(!Object.values(stored(commits)).includes(4), "nothing is stored until women is given");
+});
+
+/** Fills every open box of every category with `value`, up to the summary. */
+async function fillToSummary(
+  user: Awaited<ReturnType<typeof renderCards>>["user"],
+  gate: () => GuidedReviewHandle,
+  value = "0",
+) {
+  for (let guard = 0; guard < 10 && !document.querySelector(".cam-sum"); guard++) {
+    for (const input of inputs().filter((i) => !i.disabled && i.value === "")) await user.type(input, value);
+    for (const input of inputs().filter((i) => !i.disabled && i.value === "")) await user.type(input, "0");
+    captions.push(lastHint?.current?.caption ?? null);
+    act(() => {
+      gate().advance!();
+    });
+  }
+}
+const captions: (string | null)[] = [];
+let lastHint: { current: PhoneNextHint | null } | null = null;
+
+test("the last category's Continuer reads « Voir le tableau », then opens the summary", async () => {
+  const { user, gate, hint } = renderCards("S23Q01");
+  lastHint = hint;
+  captions.length = 0;
+  await fillToSummary(user, gate, "2");
+  assert.equal(captions[captions.length - 1], "Voir le tableau", `captions: ${captions.join(" | ")}`);
+  const summary = document.querySelector(".cam-sum");
+  assert.ok(summary, "the summary is shown");
+  assert.ok(within(summary as HTMLElement).getByText("Complet"));
+  assert.ok(within(summary as HTMLElement).getByText("Question officielle ?"));
+  assert.deepEqual(hint.current, { label: "Valider", caption: "Thème suivant : Départs" });
+});
+
+test("on the summary, Valider hands the step to the section", async () => {
+  const { user, gate } = renderCards("S23Q01");
+  await fillToSummary(user, gate);
+  let handled = true;
+  act(() => {
+    handled = gate().advance!();
+  });
+  assert.equal(handled, false);
+});
+
+test("the summary is a matrix: a row per category, a column per age band and Total, women under each number", async () => {
+  const { user, gate } = renderCards("S23Q01");
+  await fillToSummary(user, gate, "2");
+  const table = document.querySelector(".cam-sum-table") as HTMLTableElement;
+  const head = Array.from(table.tHead!.rows[0].cells).map((c) => c.textContent);
+  assert.equal(head[0], "Catégorie");
+  assert.equal(head[head.length - 1], "Total");
+  const bands = head.length - 2;
+  const rows = table.tBodies[0].rows;
+  assert.ok(rows.length >= 1);
+  // Each row's total sums its bands; each band asked 2 people, 0 women.
+  const rowTotal = rows[0].cells[rows[0].cells.length - 1].textContent;
+  assert.equal(rowTotal, `${2 * bands}0 F`);
+  const foot = table.tFoot!.rows[0];
+  assert.equal(foot.cells[foot.cells.length - 1].textContent, `${2 * bands * rows.length}0 F`);
+});
+
+test("« Modifier » reopens that category's card", async () => {
+  const { user, gate } = renderCards("S23Q01");
+  await fillToSummary(user, gate);
+  const firstRow = document.querySelector(".cam-sum-table tbody th") as HTMLElement;
+  const name = firstRow.querySelector(".cam-sum-name")!.textContent;
+  await user.click(within(firstRow).getByRole("button", { name: new RegExp(`Modifier`) }));
+  assert.equal(document.querySelector(".cam-sum"), null);
+  assert.equal(document.querySelector(".cam-cat-title")?.textContent, name);
+});
+
+test("a table already answered opens on its summary", async () => {
+  const first = renderCards("S23Q01");
+  await fillToSummary(first.user, first.gate);
+  const data: Record<string, unknown> = {};
+  for (const c of first.commits) Object.assign(data, c);
+  first.unmount();
+  renderCards("S23Q01", data);
+  assert.ok(document.querySelector(".cam-sum"));
 });

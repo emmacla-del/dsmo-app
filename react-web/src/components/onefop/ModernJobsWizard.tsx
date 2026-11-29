@@ -23,7 +23,7 @@ import { ProjectProgramScopeQuiz } from "@/components/modern-jobs/scope/ProjectP
 import { useViewportSize } from "./useViewportSize";
 import { CoherenceReviewList, useCoherence } from "./coherence/Coherence";
 import { resetScroll } from "@/lib/reset-scroll";
-import { PhoneNextCaptionContext } from "@/lib/phone-next-caption";
+import { PhoneNextCaptionContext, type PhoneNextHint } from "@/lib/phone-next-caption";
 import { OnefopSubmissionSuccess } from "./OnefopSubmissionSuccess";
 import {
   fieldOwnsIssue,
@@ -197,7 +197,7 @@ export function ModernJobsWizard({
   const [quizTheme, setQuizTheme] = useState<{ index: number; total: number } | null>(null);
   // What Continuer leads to on a phone, named under it (the table in hand
   // sets it: the next category, phone-wizard-phase1.md D).
-  const [phoneNextCaption, setPhoneNextCaption] = useState<string | null>(null);
+  const [phoneNextHint, setPhoneNextCaption] = useState<PhoneNextHint | null>(null);
   const showOverview = isPhone && phoneOverview && !submissionResult;
 
   useEffect(() => {
@@ -1406,9 +1406,9 @@ export function ModernJobsWizard({
             isWideLayout={isTableSection}
             isDesktop={isDesktop && !sidePreview}
             stepIndicator={navStepIndicator}
-            nextLabel={navNextLabel}
+            nextLabel={(isPhone && phoneNextHint?.label) || navNextLabel}
             prevLabel={navPrevLabel}
-            nextCaption={isPhone ? phoneNextCaption : null}
+            nextCaption={isPhone ? (phoneNextHint?.caption ?? null) : null}
           />
         );
       })()}
