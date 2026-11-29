@@ -20,6 +20,10 @@ export interface GuidedStatisticalEntryProps {
   onOpenScope?: () => void;
   /** Kept for callers; Guidé moves on with the wizard's own Continuer (single primary action). */
   onAdvanceTable?: () => void;
+  /** Cells still empty after Continuer (the table's blocking message). */
+  missingFieldKeys?: string[];
+  /** Bumped when the respondent taps that message: open the first question with one. */
+  missingJump?: number;
 }
 
 type Gender = "female" | "male";
@@ -59,6 +63,8 @@ export function GuidedStatisticalEntry({
   className = "",
   disabled = false,
   onOpenScope,
+  missingFieldKeys,
+  missingJump = 0,
 }: GuidedStatisticalEntryProps) {
   const locale = useLocale().startsWith("en") ? "en" : "fr";
   const isEn = locale === "en";
@@ -432,6 +438,30 @@ export function GuidedStatisticalEntry({
     setIsReviewStage(false);
     setCurrentIdx(idx);
   }, []);
+
+  // The table's « N cases restent à remplir » was tapped: open the first
+  // question holding an empty cell (a breakdown, its total or its text).
+  const shownMissingJump = useRef(missingJump);
+  useEffect(() => {
+    if (shownMissingJump.current === missingJump) return;
+    shownMissingJump.current = missingJump;
+    const missing = new Set(missingFieldKeys ?? []);
+    const idx = questions.findIndex(
+      (item) =>
+        item.breakdowns.some((b) => missing.has(b.fieldKey)) ||
+        (item.totalFieldKey !== undefined && missing.has(item.totalFieldKey)) ||
+        (item.textField !== undefined && missing.has(item.textField.fieldKey))
+    );
+    const target = idx === -1 ? firstUnansweredIndex() : idx;
+    if (target === safeIdx && !isReviewStage) {
+      // Already on that question: no step to trigger the focus effect.
+      const input = containerRef.current?.querySelector<HTMLInputElement>("input:not([disabled])");
+      input?.focus();
+      input?.scrollIntoView({ block: "center" });
+      return;
+    }
+    goTo(target);
+  }, [missingJump, missingFieldKeys, questions, goTo, firstUnansweredIndex, safeIdx, isReviewStage]);
 
   const openReview = useCallback(() => {
     setError(null);

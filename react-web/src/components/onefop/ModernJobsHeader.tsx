@@ -176,7 +176,6 @@ export function ModernJobsHeader({
       : (isPreviewActive ? "Masquer l'aperçu" : "Aperçu PDF");
 
   return (
-    <>
     <header
       ref={headerRef}
       className="cam-masthead"
@@ -237,11 +236,10 @@ export function ModernJobsHeader({
           }
           .cam-masthead-actions { flex-wrap: wrap; justify-content: flex-end; }
         }
-        /* The survey sentence's phone copy, under the bar (below). */
-        .cam-masthead-survey-phone { display: none; }
         /* Phones: one pinned line — the wordmark, who is declaring, and
            the PDF and workspace buttons as icons (owner, 2026-11-29). The
-           survey sentence is read once under the bar and scrolls away. */
+           survey sentence is not shown: it is the same on every screen, and
+           the start screen names the survey (owner, 2026-11-29). */
         @media (max-width: 599px) {
           .cam-masthead-row {
             grid-template-columns: auto minmax(0, 1fr) auto;
@@ -261,20 +259,6 @@ export function ModernJobsHeader({
           .cam-masthead-survey { display: none; }
           .cam-masthead-pdf-label { display: none; }
           .cam-masthead-actions { flex-wrap: nowrap; gap: 6px !important; }
-          /* In a card of its own, as the phone's other cards (CLAUDE.md §8:
-             white, 1px border, 12px radius on the grey ground), aligned
-             with the section's edges (owner, 2026-11-29). */
-          .cam-masthead-survey-phone {
-            display: block;
-            margin: var(--cam-space-3) clamp(12px, 1.5vw, 24px) 0;
-            padding: var(--cam-space-3) var(--cam-space-4);
-            background: var(--cam-surface);
-            border: 1px solid var(--cam-border);
-            border-radius: var(--cam-radius-lg);
-            font-size: var(--cam-font-size-sm);
-            line-height: 1.4;
-            color: var(--cam-text);
-          }
         }
       `}</style>
       {/* Two sizes: 18 for who is declaring, 13 for the survey line and the
@@ -384,13 +368,5 @@ export function ModernJobsHeader({
           the questionnaire's bar is a working tool. The other mastheads
           keep theirs. */}
     </header>
-    {/* On a phone the survey sentence leaves the pinned bar and is read once
-        here, above the progress card, then scrolls away (owner, 2026-11-29):
-        wrapped on three lines it held the bar at 120px. */}
-    <p className="cam-masthead-survey-phone">
-      <span style={{ color: "var(--cam-primary-dark)", fontWeight: "var(--cam-font-weight-semibold)" }}>{survey}</span>
-      {` ${surveyRest}`}
-    </p>
-    </>
   );
 }

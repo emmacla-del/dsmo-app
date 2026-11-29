@@ -4146,6 +4146,59 @@ html:has(.cam-auth-page--wizard) {
   line-height: 1.45 !important;
 }
 
+/* Guidé on a phone: the part's short name in place of the table's long
+   question, with the question under its ⓘ (NamedTableHeading, owner,
+   2026-11-29). Set as the part heading was; that heading, and the separate
+   « Tableau n sur N » line, are then not shown, so one line names the table. */
+.cam-named-table-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--cam-space-1);
+  margin: 0;
+  font-family: var(--cam-font-sans);
+  font-size: var(--cam-font-size-lg);
+  font-weight: var(--cam-font-weight-bold);
+  line-height: 1.3;
+  color: var(--cam-text);
+  scroll-margin-top: calc(var(--mj-header-h, 0px) + var(--cam-space-4));
+}
+[data-mj-root] .cam-chunk-card:has([data-named-heading]) > .cam-pinned-head,
+[data-mj-root] .cam-phone-table-step:has(~ * [data-named-heading]) {
+  display: none !important;
+}
+/* Under that name (owner, 2026-11-29): the blocking « N cases restent à
+   remplir », then the amber anomalies chip, each on its own line. The same
+   message above the name (ConditionalTable) is then not drawn. A tap opens
+   the first question with an empty cell. */
+[data-mj-root] .cam-conditional-table:has([data-named-heading]) > .cam-table-error-top {
+  display: none !important;
+}
+.cam-table-error-inline {
+  align-self: stretch;
+}
+.cam-table-error-inline > button {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--cam-radius-sm, 4px);
+  background: var(--cam-error-bg);
+  border: 1px solid var(--cam-error-border);
+  color: var(--cam-error);
+  font-family: var(--cam-font-sans);
+  font-size: var(--cam-font-size-xs);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+.cam-table-error-inline > button:disabled {
+  cursor: default;
+}
+.cam-table-error-inline > button:focus-visible {
+  outline: 2px solid var(--cam-error);
+  outline-offset: 2px;
+}
+
 /* Previous and Next after the last question, inside the pod. Smaller than a
    page's primary pair, because they are chrome here, not the answer to the
    screen. */

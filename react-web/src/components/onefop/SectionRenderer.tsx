@@ -7,6 +7,7 @@ import { computeSubsectionLayout, isFieldVisible, localized, sectionChunkStarter
 import type { ValidationIssue } from "@/lib/onefop-validation";
 import { EntryModeSwitchSlot } from "./EntryModeSwitch";
 import { FieldRenderer } from "./FieldRenderer";
+import { PhoneTableHeadingContext } from "./table/TableQuestionHeading";
 import { FormGrid, FormCol } from "./ui/FormGrid";
 import { FormSectionCard } from "./ui/FormSectionCard";
 import { RequiredQuestionsInfo } from "./ui/OptionalSuffix";
@@ -469,8 +470,9 @@ export function SectionRenderer({
   useEffect(() => {
     if (!phoneTableSwitchedRef.current) return;
     phoneTableSwitchedRef.current = false;
-    const anchor = document.getElementById("mj-phone-guided-table");
-    const target = anchor?.hidden ? anchor.closest('[id^="subsection-"]') : anchor;
+    // The table's short name when it shows one, else « Tableau n sur N ».
+    const target =
+      document.querySelector("[data-named-heading]") ?? document.getElementById("mj-phone-guided-table");
     target?.scrollIntoView({ block: "start" });
   }, [phoneTableCurrent]);
 
@@ -737,19 +739,23 @@ export function SectionRenderer({
               ? formatCleanTitle(chunk.title)
               : undefined
             : (chunk.title ?? undefined);
-    // Guidé on a phone, one table at a time: the part's heading ends with
-    // « Tableau n sur N » instead of a second line under it (2026-11-29).
-    const phoneStepInTitle = phoneOneTable && index === clampedIndex && !!cardTitle;
+    // Guidé on a phone: the part's heading names the table in place of its
+    // long question, with « Tableau n sur N » when the part holds several
+    // (owner, 2026-11-29). The table shows it (NamedTableHeading) and the
+    // heading over the card and the step line are hidden (globals.css).
+    const phoneTableHeading =
+      phoneGuided && index === clampedIndex && cardTitle
+        ? phoneOneTable
+          ? `${cardTitle} · ${t("phoneTableOf", { current: phoneTableCurrent + 1, total: phoneTables.length })}`
+          : cardTitle
+        : null;
 
     return (
       <FormSectionCard
         key={chunk.headingId || index}
         id={chunk.headingId !== "init" ? `subsection-${chunk.headingId}` : undefined}
-        title={
-          phoneStepInTitle
-            ? `${cardTitle} · ${t("phoneTableOf", { current: phoneTableCurrent + 1, total: phoneTables.length })}`
-            : cardTitle
-        }
+        title={cardTitle}
+        className="cam-chunk-card"
         status={isGuided ? undefined : (chunkHasTable ? undefined : (chunk.title ? status : undefined))}
         statusLabel={statusLabel}
         style={
@@ -836,38 +842,39 @@ export function SectionRenderer({
             if (phoneTableIndex !== -1 && phoneTableIndex !== phoneTableCurrent) return null;
             return (
               <FormCol key={field.id} span={span}>
-                {phoneTableIndex !== -1 &&
-                  (phoneStepInTitle ? (
-                    <span id="mj-phone-guided-table" hidden />
-                  ) : (
-                    <p id="mj-phone-guided-table" className="cam-phone-table-step">
-                      {t("phoneTableOf", { current: phoneTableIndex + 1, total: phoneTables.length })}
-                    </p>
-                  ))}
-                <FieldRenderer
-                  field={field}
-                  value={data[field.id]}
-                  data={data}
-                  onChange={onChange}
-                  sectionId={section.id}
-                  entityType={entityType}
-                  errorMessage={
-                    field.type === "table" || field.type === "repeating_table"
-                      ? (attemptedContinue ? gatewayErrorForTable(field) : undefined)
-                      : shouldShowError(field.id)
-                        ? issueByFieldId.get(field.id)
-                        : undefined
-                  }
-                  onFieldTouch={onFieldTouch}
-                  onAdvanceTable={() => handleAdvance(index)}
-                  onPreviousTable={() => handlePrevious(index)}
-                  autoFocusFirstCell={isFocusView}
-                  entryMode={sectionEntryMode}
-                  onEntryModeChange={setSectionEntryMode}
-                  showTableModeToggle={false}
-                  onOpenScope={onOpenScope}
-                  attemptedContinue={attemptedContinue}
-                />
+                {phoneTableIndex !== -1 && (
+                  <p id="mj-phone-guided-table" className="cam-phone-table-step">
+                    {t("phoneTableOf", { current: phoneTableIndex + 1, total: phoneTables.length })}
+                  </p>
+                )}
+                <PhoneTableHeadingContext.Provider
+                  value={phoneTableHeading && (field.type === "table" || !!field.table) ? phoneTableHeading : null}
+                >
+                  <FieldRenderer
+                    field={field}
+                    value={data[field.id]}
+                    data={data}
+                    onChange={onChange}
+                    sectionId={section.id}
+                    entityType={entityType}
+                    errorMessage={
+                      field.type === "table" || field.type === "repeating_table"
+                        ? (attemptedContinue ? gatewayErrorForTable(field) : undefined)
+                        : shouldShowError(field.id)
+                          ? issueByFieldId.get(field.id)
+                          : undefined
+                    }
+                    onFieldTouch={onFieldTouch}
+                    onAdvanceTable={() => handleAdvance(index)}
+                    onPreviousTable={() => handlePrevious(index)}
+                    autoFocusFirstCell={isFocusView}
+                    entryMode={sectionEntryMode}
+                    onEntryModeChange={setSectionEntryMode}
+                    showTableModeToggle={false}
+                    onOpenScope={onOpenScope}
+                    attemptedContinue={attemptedContinue}
+                  />
+                </PhoneTableHeadingContext.Provider>
               </FormCol>
             );
           })}
