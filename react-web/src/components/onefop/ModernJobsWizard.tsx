@@ -763,13 +763,18 @@ export function ModernJobsWizard({
                 opens ("Sommaire"): one name for one list. */}
             {/* On a phone, a section opens under a progress card that also
                 opens the sheet (owner, 2026-11-28, as in the Flutter wizard). */}
-            {isPhone && !isScopeStage && !isValidationStage ? (
+            {/* The quiz has the same card, naming itself, so the top of the
+                screen keeps one shape from Section 1 through the quiz to
+                Section 2 (2026-11-29; it was a lone « Sommaire » button). */}
+            {isPhone && !isValidationStage ? (
               <WizardPhoneProgress
-                current={clampedSectionIndex}
+                quiz={isScopeStage}
+                current={isScopeStage ? -1 : clampedSectionIndex}
                 statuses={sections.map(
                   (sec) => getSectionProgressSummary(sec, data, validationIssues, false).status,
                 )}
                 sectionName={
+                  (isScopeStage && t("stageQuiz")) ||
                   (sections[clampedSectionIndex]?.title &&
                     sectionNavTitle(
                       sections[clampedSectionIndex].id,

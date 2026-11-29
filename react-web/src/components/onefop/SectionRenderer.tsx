@@ -469,7 +469,9 @@ export function SectionRenderer({
   useEffect(() => {
     if (!phoneTableSwitchedRef.current) return;
     phoneTableSwitchedRef.current = false;
-    document.getElementById("mj-phone-guided-table")?.scrollIntoView({ block: "start" });
+    const anchor = document.getElementById("mj-phone-guided-table");
+    const target = anchor?.hidden ? anchor.closest('[id^="subsection-"]') : anchor;
+    target?.scrollIntoView({ block: "start" });
   }, [phoneTableCurrent]);
 
   const openPhoneTable = (index: number) => {
@@ -709,36 +711,44 @@ export function SectionRenderer({
     const tableField = chunk.fields.find((f) => f.type === "table" || !!f.table);
     const isGuided = sectionEntryMode === "guided";
 
+    const cardTitle =
+      // A table the official form numbers and names ("4.1 Permanents
+      // recensés") is headed by that name, beside the table, the way
+      // the form prints it (owner, 2026-10-20). It is not the question
+      // the table asks, so the two do not say the same thing twice, and
+      // it is what the table list names: without it, picking "4.2" in
+      // the list landed the respondent on a question with no sign of
+      // which table they had reached.
+      //
+      // A chunk whose label is only its own question cut to length
+      // keeps no heading: there the card title WOULD say the same thing
+      // twice, once with its form number stripped. A real subsection
+      // heading still shows — it names something the table does not,
+      // and in one continuous column it is what says where one group of
+      // tables ends and the next begins (§8, duplicated headings).
+      chunk.pillNumbered && chunkHasTable
+        ? chunk.pillLabel
+        : isGuided
+          ? chunk.pillLabel || !chunk.title
+            ? undefined
+            : formatCleanTitle(chunk.title)
+          : chunkHasTable
+            ? deckMode === "all" && chunk.title && !chunk.pillLabel
+              ? formatCleanTitle(chunk.title)
+              : undefined
+            : (chunk.title ?? undefined);
+    // Guidé on a phone, one table at a time: the part's heading ends with
+    // « Tableau n sur N » instead of a second line under it (2026-11-29).
+    const phoneStepInTitle = phoneOneTable && index === clampedIndex && !!cardTitle;
+
     return (
       <FormSectionCard
         key={chunk.headingId || index}
         id={chunk.headingId !== "init" ? `subsection-${chunk.headingId}` : undefined}
         title={
-          // A table the official form numbers and names ("4.1 Permanents
-          // recensés") is headed by that name, beside the table, the way
-          // the form prints it (owner, 2026-10-20). It is not the question
-          // the table asks, so the two do not say the same thing twice, and
-          // it is what the table list names: without it, picking "4.2" in
-          // the list landed the respondent on a question with no sign of
-          // which table they had reached.
-          //
-          // A chunk whose label is only its own question cut to length
-          // keeps no heading: there the card title WOULD say the same thing
-          // twice, once with its form number stripped. A real subsection
-          // heading still shows — it names something the table does not,
-          // and in one continuous column it is what says where one group of
-          // tables ends and the next begins (§8, duplicated headings).
-          chunk.pillNumbered && chunkHasTable
-            ? chunk.pillLabel
-            : isGuided
-              ? chunk.pillLabel || !chunk.title
-                ? undefined
-                : formatCleanTitle(chunk.title)
-              : chunkHasTable
-                ? deckMode === "all" && chunk.title && !chunk.pillLabel
-                  ? formatCleanTitle(chunk.title)
-                  : undefined
-                : (chunk.title ?? undefined)
+          phoneStepInTitle
+            ? `${cardTitle} · ${t("phoneTableOf", { current: phoneTableCurrent + 1, total: phoneTables.length })}`
+            : cardTitle
         }
         status={isGuided ? undefined : (chunkHasTable ? undefined : (chunk.title ? status : undefined))}
         statusLabel={statusLabel}
@@ -826,11 +836,14 @@ export function SectionRenderer({
             if (phoneTableIndex !== -1 && phoneTableIndex !== phoneTableCurrent) return null;
             return (
               <FormCol key={field.id} span={span}>
-                {phoneTableIndex !== -1 && (
-                  <p id="mj-phone-guided-table" className="cam-phone-table-step">
-                    {t("phoneTableOf", { current: phoneTableIndex + 1, total: phoneTables.length })}
-                  </p>
-                )}
+                {phoneTableIndex !== -1 &&
+                  (phoneStepInTitle ? (
+                    <span id="mj-phone-guided-table" hidden />
+                  ) : (
+                    <p id="mj-phone-guided-table" className="cam-phone-table-step">
+                      {t("phoneTableOf", { current: phoneTableIndex + 1, total: phoneTables.length })}
+                    </p>
+                  ))}
                 <FieldRenderer
                   field={field}
                   value={data[field.id]}
@@ -883,7 +896,8 @@ export function SectionRenderer({
         aria-expanded={showShortcutsHelp}
         title={t("shortcutsTitle")}
         aria-label={t("shortcutsAria")}
-        className="cam-hoverable"
+        // Keyboard shortcuts: not offered on a phone (globals.css).
+        className="cam-hoverable mj-shortcuts-button"
         style={{
           background: showShortcutsHelp ? "var(--cam-surface-subtle)" : "var(--cam-surface)",
           border: "1px solid var(--cam-border)",
@@ -974,6 +988,9 @@ export function SectionRenderer({
             </h1>
             {isMultiTableSection && (
               <span
+                // Hidden on a phone: the progress card and « Question n sur
+                // N » already count (globals.css, 2026-11-29).
+                className="mj-section-count"
                 style={{
                   fontFamily: "var(--cam-font-sans)",
                   fontSize: "var(--cam-font-size-xs, 0.8125rem)",

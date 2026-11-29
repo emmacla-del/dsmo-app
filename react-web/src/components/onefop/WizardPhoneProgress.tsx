@@ -12,6 +12,9 @@ interface WizardPhoneProgressProps {
    * just below shows it. */
   sectionName: string;
   onOpen: () => void;
+  /** The preliminary quiz, which sits between two sections: the card names
+   * it in place of « Étape n sur N », and no segment is the one in hand. */
+  quiz?: boolean;
 }
 
 /** The colour of one segment: the section in hand, then by status. */
@@ -36,9 +39,9 @@ function segmentColour(status: SectionProgressStatus, isCurrent: boolean): strin
  * « Étape », not « Section »: the sections count from 0 on paper. Below 600px,
  * in a section; it replaces the plain « Sommaire » opener there.
  */
-export function WizardPhoneProgress({ current, statuses, sectionName, onOpen }: WizardPhoneProgressProps) {
+export function WizardPhoneProgress({ current, statuses, sectionName, onOpen, quiz = false }: WizardPhoneProgressProps) {
   const t = useTranslations("wizardRail");
-  const step = t("stepOf", { current: current + 1, total: statuses.length });
+  const step = quiz ? t("quiz") : t("stepOf", { current: current + 1, total: statuses.length });
   return (
     <button
       type="button"

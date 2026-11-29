@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import React, { useState, useMemo, useCallback, useEffect } from "react";
+import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { ScopeConfirmDialog } from "./ScopeConfirmDialog";
 import type { FormData, OnefopEntity, OnefopField } from "@/lib/onefop-schema";
 import { canonicalGatewayId, resolveTableStatusFieldId } from "../conditional/gateway-catalog";
@@ -103,13 +103,6 @@ export function EventFactInterview({
   }, [data._scopeConfig]);
 
   const [scope, setScope] = useState<ScopeState>(initialScope);
-
-  // Smoothly scroll only if user has scrolled past the top of the questionnaire
-  const gentleScrollToTop = useCallback(() => {
-    if (typeof window !== "undefined" && window.scrollY > 160) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, []);
 
   const isQuestionComplete = useCallback(
     (qId: PrimaryQuestionId, s: ScopeState): boolean => isQuizQuestionComplete(qId, s, hasTable),
@@ -324,7 +317,6 @@ export function EventFactInterview({
   // End of the quiz: show the answers for checking instead of jumping straight to the tables.
   const openReview = useCallback(() => {
     setIsReviewing(true);
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   // Immediate "Oui" click handler: writes row immediately, switches to first child beat
@@ -456,11 +448,10 @@ export function EventFactInterview({
     );
     if (currentBeatIdx > 0) {
       setActiveBeat(orderedBeats[currentBeatIdx - 1]);
-      gentleScrollToTop();
     } else {
       onBack();
     }
-  }, [activeBeat, gentleScrollToTop, onBack, orderedBeats]);
+  }, [activeBeat, onBack, orderedBeats]);
 
   const handleConfirmGlobalNone = useCallback(() => {
     setShowPlausibilityModal(false);
@@ -468,6 +459,20 @@ export function EventFactInterview({
     commitScopeToFormData(scope);
     onComplete();
   }, [commitScopeToFormData, onComplete, purgeAllDroppedTablesData, scope]);
+
+  // Each question opens at the top of the page, at once: no glide, and no
+  // question opened half-way down because the last one was long (2026-11-29;
+  // Continue left the page where it was, Previous glided from 160px down).
+  // On every change of question, and to and from the review.
+  const beatKey = isReviewing ? "review" : `${activeBeat.mainId}/${activeBeat.childBeatId ?? ""}`;
+  const shownBeatKey = useRef(beatKey);
+  useEffect(() => {
+    if (shownBeatKey.current === beatKey) return;
+    shownBeatKey.current = beatKey;
+    if (typeof window !== "undefined" && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [beatKey]);
 
   // Synchronize with external navigation buttons
   useEffect(() => {
@@ -484,7 +489,6 @@ export function EventFactInterview({
         );
         if (currentBeatIdx > 0) {
           setActiveBeat(orderedBeats[currentBeatIdx - 1]);
-          gentleScrollToTop();
           return true;
         }
         return false; // let parent exit to Section 1
@@ -498,7 +502,7 @@ export function EventFactInterview({
     return () => {
       navigationRef.current = null;
     };
-  }, [navigationRef, activeBeat, orderedBeats, handleContinue, gentleScrollToTop, isReviewing, handleFinalProceed]);
+  }, [navigationRef, activeBeat, orderedBeats, handleContinue, isReviewing, handleFinalProceed]);
 
   // Rows of the review table: one per answered question, with the chosen
   // categories, ages, diplomas, reasons… Clicking a cell reopens that question.
@@ -613,9 +617,8 @@ export function EventFactInterview({
     (beat: BeatDefinition) => {
       setIsReviewing(false);
       setActiveBeat(beat);
-      gentleScrollToTop();
     },
-    [gentleScrollToTop]
+    []
   );
 
   // Active beat index in ordered beats

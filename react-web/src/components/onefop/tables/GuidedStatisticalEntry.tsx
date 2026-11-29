@@ -782,7 +782,13 @@ export function GuidedStatisticalEntry({
           <h3 className="text-[length:var(--cam-font-size-lg)] font-bold text-[var(--cam-text)] leading-snug m-0">
             {q.prompt}
           </h3>
-          <p className="text-[length:var(--cam-font-size-2xs)] text-[var(--cam-text-muted)] m-0">
+          <p
+            // « 0 is a valid answer » is said once, on a table's first
+            // question; the « None (0) » button says it after that. Phone
+            // only (globals.css, 2026-11-29).
+            className="cam-guided-hint text-[length:var(--cam-font-size-2xs)] text-[var(--cam-text-muted)] m-0"
+            data-repeat={safeIdx > 0 && !q.textField ? "" : undefined}
+          >
             {q.textField
               ? t("fewerThanThree")
               : t("zeroIsValid")}
@@ -820,7 +826,12 @@ export function GuidedStatisticalEntry({
         <div className="flex flex-col gap-2">
           <label
             htmlFor={`${baseId}_total_${q.id}`}
-            className="text-[length:var(--cam-font-size-2xs)] font-bold text-[var(--cam-text-muted)]"
+            // The box's name for a screen reader. On a phone it is not shown
+            // when the box is the question's only one: « How many … » above
+            // already says what to type (globals.css, 2026-11-29). Beside a
+            // text field it stays, to tell the two apart.
+            className="cam-guided-total-label text-[length:var(--cam-font-size-2xs)] font-bold text-[var(--cam-text-muted)]"
+            data-alone={q.textField ? undefined : ""}
           >
             {t("totalNumber")}
           </label>

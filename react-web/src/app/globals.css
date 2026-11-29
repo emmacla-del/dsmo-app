@@ -3690,6 +3690,32 @@ html:has(.cam-auth-page--wizard) {
   .cam-wizard-actions > .cam-button-primary {
     flex-grow: 3;
   }
+  /* The quiz's Précédent / Continuer are the section bar on a phone: fixed to
+     the bottom of the screen, white, full width (2026-11-29). In the page they
+     sat under the answers and moved with every question — two options, then
+     eight, then a review — so Continuer was never where the thumb left it.
+     The quiz keeps room for the bar below its last answer. While a text
+     field has focus the bar goes back into the page, as the section bar. */
+  [data-mj-root] .cam-wizard-actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    margin: 0;
+    padding: var(--cam-space-3) clamp(12px, 1.5vw, 24px)
+      calc(var(--cam-space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--cam-surface);
+    border-top: 1px solid var(--cam-border);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
+  }
+  [data-mj-root] main:has(.cam-wizard-actions) {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body:has(.cam-masthead[data-typing]) [data-mj-root] .cam-wizard-actions {
+    position: static;
+    margin-top: var(--cam-space-6);
+  }
 
   /* A finger needs 44px. A radio or checkbox row is 32px on a desktop
      (Radio.tsx, owner, 2026-10-12); on a phone it is a touch target, so the
@@ -4077,10 +4103,47 @@ html:has(.cam-auth-page--wizard) {
   [data-mj-root] .cam-table-question {
     font-size: 16px !important;
   }
+  [data-mj-root] [data-view-mode="guided"] .cam-table-question {
+    font-size: 15px !important;
+  }
+  /* What a phone does not need twice (owner, 2026-11-29): the section's
+     topic count (the progress card and « Question n sur N » count), the
+     keyboard-shortcuts button (no keyboard), « 0 is a valid answer » after
+     a table's first question (the « None (0) » button says it), and the
+     « Nombre total » label over a lone box, kept for a screen reader. */
+  [data-mj-root] .mj-section-count,
+  [data-mj-root] .mj-shortcuts-button,
+  [data-mj-root] .cam-guided-hint[data-repeat] {
+    display: none !important;
+  }
+  [data-mj-root] .cam-guided-total-label[data-alone] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
   :is([data-mj-root], .vt-wizard) .cam-guided-q {
     gap: var(--cam-space-3) !important;
     padding-top: var(--cam-space-3) !important;
   }
+}
+
+/* Guidé asks a table one cell at a time, so two questions share the screen:
+   the table's, which says what the whole table counts, and the cell's, the
+   one being answered. The table's is the context, set quiet — regular weight,
+   muted, one step smaller — and the cell's stays the bold question, so the
+   eye lands on what to answer (owner, 2026-11-29). Tableau keeps the table's
+   question as the screen's heading: there it is the only question. */
+[data-view-mode="guided"] .cam-table-question {
+  font-size: var(--cam-font-size-base) !important;
+  font-weight: var(--cam-font-weight-regular) !important;
+  color: var(--cam-text-muted) !important;
+  line-height: 1.45 !important;
 }
 
 /* Previous and Next after the last question, inside the pod. Smaller than a
