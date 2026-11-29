@@ -377,6 +377,28 @@ where an on-screen keyboard can open — a mouse as the main pointer
 no longer jumps from under the pointer in a narrow desktop window. NOT done, left for a decision: the
 « Cadres · 15 à 24 » line above each cell question.
 
+Phone wizard, phase 1 (owner, 2026-11-29; brief
+`docs/design/phone-wizard-phase1.md`, built in React first, one step at a
+time). Step 1, below 600px, employer and project questionnaires: the wizard
+opens on an overview (`PhoneOverview.tsx`) — steps done, the step list (the
+preliminary questions listed, not counted; « Vérifier et déposer » locked
+until every step is complete), a text-only « Continuer sur ordinateur »
+sheet, and « Reprendre » to the first unanswered or refused cell
+(`resumeTarget`, `lib/phone-wizard-progress.ts`, the same order as the
+review's « Corriger »). A 54px top bar (`PhoneTopBar.tsx`) replaces the
+masthead there: ✕ sends what the account lacks and returns to the overview,
+as does the phone's or browser's Back; the wordmark, the establishment line
+and the PDF button are not shown inside the wizard on phones. Its save chip
+REVISES the decision of 2026-10-11 for phones only: « Enregistré » is shown
+but never announced; « Hors ligne » (navigator.onLine false, or a save that
+could not reach the server) and « Pas enregistré · Réessayer » are
+announced; « Enregistrement… » appears only after one second
+(`lib/save-chip-state.ts`). « Enregistré » means the answers are kept and no
+save to the account has failed — the draft still reaches the account when
+the respondent leaves (2026-10-11), not on every answer. The masthead —
+wider screens and the training-centre wizard — keeps the 2026-10-11 rule.
+Questions, quiz scoping, validation and stored keys are unchanged.
+
 ---
 
 # 9. FORM CONTROL RULES
