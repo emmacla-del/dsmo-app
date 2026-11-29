@@ -411,6 +411,33 @@ Oui / Non as 56px choice cards and the follow-ups as chips (§9); Précédent
 an arrow alone (named for screen readers) and Continuer naming the next
 theme. The project quiz has the count, the cards and the type size, not
 the theme line. Questions, quiz scoping, validation and stored keys are unchanged.
+Step 3, below 600px, in Guidé: a section with several parts shows them as
+topic chips under the top bar (`PhoneTopicChips.tsx`), the part in hand
+filled, a finished one ticked, a tap opening it. Each table opens on a
+question block (`QuestionBlock` in `TableQuestionHeading.tsx`): « Question »
+and « Tableau n sur N », then the table's official question as the heading.
+This REPLACES the short-name heading under an ⓘ recorded above
+(`NamedTableHeading`, removed): the respondent reads the question asked,
+in full. A table whose every question is a count, alone or split by sex,
+is entered one category per screen (`isPhoneCardTable`, the phone branch
+of `GuidedStatisticalEntry.tsx`): the category's name, the red « N cases
+restent à remplir » and the amber chip under it (§7, still advisory), then
+one card of its age bands, each a Total and a « dont femmes » box (50px,
+the men deduced as before, « dont femmes » closed until there is a total),
+and a footer total. S22Q03 is one staff category per screen, its in-scope
+diplomas collapsed rows with their total, one open at a time. Continuer
+checks every row of the screen and says on each row what is missing; on
+the last category it moves to the next table. The bottom bar's button
+names what comes next (`lib/phone-next-caption.ts`). Keyboard: every box
+has the digits keypad, Entrée goes to the next box and closes the keyboard
+on the last; a bar above the keyboard (`KeyboardAccessory.tsx`,
+`lib/use-keyboard-inset.ts`) gives ˄ ˅, the cell's name and Suivant /
+Terminé, never where a mouse is the main pointer; the top bar shrinks to
+44px while typing, and the pinned Continuer bar steps aside as the
+masthead does. `interactive-widget=resizes-content` is set on the
+/onefop routes only (`src/app/onefop/layout.tsx`). Other table shapes keep
+one question per screen. Same write handlers: cell keys, values,
+validation and quiz scoping are unchanged.
 
 ---
 
