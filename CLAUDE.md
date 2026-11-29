@@ -362,7 +362,19 @@ own line (owner, same day): first the red « N cases restent à remplir »,
 which is no longer drawn above the name and, when tapped, opens the first
 question with an empty cell; then the amber anomalies chip, still advisory
 (§7) (`TableErrorContext`, `cam-table-error-inline`). Wider screens keep the
-message above the table and the chip beside its question. NOT done, left for a decision: the
+message above the table and the chip beside its question. Also below
+600px (owner, same day): Continuer on a table's last question goes straight
+to the next table, with no « Vérifiez vos réponses » summary of that table
+in between; Entrée there closes the keyboard so the pinned bar shows
+(`isPhone` in `GuidedStatisticalEntry.tsx`). A table already fully answered
+still opens on its summary when returned to; wider screens keep the
+summary. Two navigation fixes the same day: the section's errors (the red
+« N cases restent à remplir ») are shown only when Continuer tries to leave
+the section, not on a step to the next question or table
+(`ModernJobsWizard.handleNext`); and the chrome unpins while typing only
+where an on-screen keyboard can open — a mouse as the main pointer
+(`(pointer: fine)`, `use-text-entry-focus.ts`) keeps the bar pinned, so it
+no longer jumps from under the pointer in a narrow desktop window. NOT done, left for a decision: the
 « Cadres · 15 à 24 » line above each cell question.
 
 ---
