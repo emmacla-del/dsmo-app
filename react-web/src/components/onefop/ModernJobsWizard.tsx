@@ -12,7 +12,11 @@ import { useEntryMode } from "@/lib/use-entry-mode";
 import { ModernJobsSidebar, getSectionProgressSummary } from "./ModernJobsSidebar";
 import { SectionProgressText } from "./SectionProgress";
 import { ModernJobsNavigation } from "./ModernJobsNavigation";
-import { WizardPhoneProgress } from "./WizardPhoneProgress";
+import { PhoneTopBar, type PhoneSaveStatus } from "./phone/PhoneTopBar";
+import { PhoneOverview, type OverviewRow } from "./phone/PhoneOverview";
+import { overviewRowState, resumeTarget } from "@/lib/phone-wizard-progress";
+import { saveChipState, useOnline } from "@/lib/save-chip-state";
+import { referencePeriodName } from "@/lib/onefop-period-label";
 import { SectionRenderer, type SectionTableNavState } from "./SectionRenderer";
 import { EventFactInterview } from "@/components/modern-jobs";
 import { ProjectProgramScopeQuiz } from "@/components/modern-jobs/scope/ProjectProgramScopeQuiz";
@@ -82,6 +86,10 @@ export interface ModernJobsWizardProps {
    *  OnefopSidePreviewPanel), as the training-centre wizard does. While it
    *  is open the section rail steps aside, as it does there. */
   sidePreview?: ReactNode;
+  /** The draft's state on the server, for the phone's save chip. */
+  serverSave?: PhoneSaveStatus;
+  /** The round's deadline, named on the phone overview. */
+  deadline?: Date | null;
 }
 
 /**
@@ -121,6 +129,8 @@ export function ModernJobsWizard({
   quarterCode,
   positionKey = null,
   sidePreview,
+  serverSave,
+  deadline = null,
 }: ModernJobsWizardProps) {
   const tShell = useTranslations("wizardShell");
   const tSidebar = useTranslations("modernJobs.sidebar");
@@ -128,6 +138,7 @@ export function ModernJobsWizard({
   const locale: "fr" | "en" = useLocale().startsWith("en") ? "en" : "fr";
 
   const t = useTranslations("modernJobs.wizard");
+  const tPhone = useTranslations("phoneWizard");
   const tRail = useTranslations("wizardRail");
   const viewportWidth = useViewportSize() ?? 1024;
   const isDesktop = viewportWidth >= 1024;
@@ -177,6 +188,11 @@ export function ModernJobsWizard({
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
   const [attemptedContinue, setAttemptedContinue] = useState(false);
   const [showReviewAfterSubmit, setShowReviewAfterSubmit] = useState(false);
+  // Below 600px the wizard opens on its overview (owner, 2026-11-29,
+  // phone-wizard-phase1.md screen A), and ✕ comes back to it. Any step
+  // opened, on any width, leaves it.
+  const [phoneOverview, setPhoneOverview] = useState(true);
+  const showOverview = isPhone && phoneOverview && !submissionResult;
 
   useEffect(() => {
     if (submissionResult) {
@@ -524,11 +540,13 @@ export function ModernJobsWizard({
     setTableNavState(null);
     setAttemptedContinue(false);
     setMobileMenuOpen(false);
+    setPhoneOverview(false);
     requestStepFocus();
     resetScroll(0);
   };
 
   const openScope = () => {
+    setPhoneOverview(false);
     setIsValidationStage(false);
     setIsScopeStage(true);
     setActiveTableId(undefined);
@@ -578,6 +596,7 @@ export function ModernJobsWizard({
       if (idx === -1) return;
       const step = gatedStep(gateModel, { kind: "section", index: idx }, currentStep);
       if (step.kind === "section" && step.index === idx) {
+        setPhoneOverview(false);
         setIsValidationStage(false);
         setIsScopeStage(false);
         setSectionIndex(idx);
@@ -589,6 +608,7 @@ export function ModernJobsWizard({
   });
 
   const handleGoToValidation = () => {
+    setPhoneOverview(false);
     setIsValidationStage(true);
     setIsScopeStage(false);
     setMobileMenuOpen(false);
@@ -602,39 +622,17 @@ export function ModernJobsWizard({
   // after its section), so it is never past the first incomplete step and
   // the rail gate always lets it through.
   const handleCorriger = () => {
-    type IssueTarget = { step: WizardStep; issueFieldId?: string; field?: OnefopField };
-    let first: IssueTarget | null = null;
-    for (const issue of validationIssues) {
-      let candidate: IssueTarget;
-      // Quiz issues (QUIZ_ISSUE_FIELD_ID) are fixed in the preliminary quiz.
-      if (issue.fieldId === QUIZ_ISSUE_FIELD_ID) {
-        candidate = { step: { kind: "quiz" } };
-      } else {
-        const location = locateIssue(sections, issue.fieldId);
-        if (!location) continue;
-        candidate = {
-          step: { kind: "section", index: location.sectionIndex },
-          issueFieldId: issue.fieldId,
-          field: location.field,
-        };
-      }
-      if (
-        !first ||
-        stepOrdinal(candidate.step, gateModel.quizAfterIndex) < stepOrdinal(first.step, gateModel.quizAfterIndex)
-      ) {
-        first = candidate;
-      }
-    }
-    if (!first) {
+    const target = resumeTarget(validationIssues, sections, gateModel.quizAfterIndex);
+    if (target.kind === "review") {
       handleSelectSection(0);
       return;
     }
-    if (first.step.kind === "quiz") {
+    if (target.kind === "quiz") {
       handleSelectScope();
       return;
     }
-    handleSelectSection(first.step.index);
-    if (first.issueFieldId) revealIssue(first.issueFieldId, first.field);
+    handleSelectSection(target.index);
+    if (target.issueFieldId) revealIssue(target.issueFieldId, target.field);
   };
 
   const handleSubmitClick = () => {
@@ -650,6 +648,106 @@ export function ModernJobsWizard({
   };
 
   const canAdvance = true;
+
+  // ── Phone: overview, top bar, and the way back (phone-wizard-phase1.md) ──
+  const sectionSummaries = sections.map((sec) => getSectionProgressSummary(sec, data, validationIssues, false));
+  const sectionStatuses = sectionSummaries.map((summary) => summary.status);
+  const sectionTitle = (index: number) => {
+    const sec = sections[index];
+    if (!sec) return "";
+    return (sec.title && sectionNavTitle(sec.id, localized(sec.title, locale), index, locale, data)) || sec.id;
+  };
+  const online = useOnline();
+  const saveState = saveChipState({
+    online,
+    serverState: serverSave?.state ?? "idle",
+    failedOffline: Boolean(serverSave?.failedOffline),
+    slowSave: false,
+  });
+
+  // The browser's or the phone's Back from a step goes to the overview: an
+  // entry is pushed when the overview is left, and popping it shows it again.
+  const historyPushedRef = useRef(false);
+  const overviewWasShownRef = useRef(showOverview);
+  useEffect(() => {
+    if (overviewWasShownRef.current && !showOverview && isPhone && !submissionResult && !historyPushedRef.current) {
+      window.history.pushState({ ...(window.history.state ?? {}), camPhoneStep: true }, "");
+      historyPushedRef.current = true;
+    }
+    overviewWasShownRef.current = showOverview;
+  }, [showOverview, isPhone, submissionResult]);
+  useEffect(() => {
+    const onPop = () => {
+      if (!historyPushedRef.current) return;
+      historyPushedRef.current = false;
+      setPhoneOverview(true);
+      resetScroll(0);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  /** ✕: what the account does not have yet is sent, then the overview. */
+  const closeToOverview = () => {
+    if (serverSave?.hasUnsavedChanges) onSaveNow?.();
+    setMobileMenuOpen(false);
+    if (historyPushedRef.current) {
+      window.history.back();
+    } else {
+      setPhoneOverview(true);
+      resetScroll(0);
+    }
+  };
+
+  const resume = resumeTarget(validationIssues, sections, gateModel.quizAfterIndex);
+  const handleResume = () => {
+    if (resume.kind === "review") {
+      handleGoToValidation();
+      resetScroll(0);
+    } else if (resume.kind === "quiz") {
+      handleSelectScope();
+    } else {
+      handleSelectSection(resume.index);
+      if (resume.issueFieldId) revealIssue(resume.issueFieldId, resume.field);
+    }
+  };
+  const resumeCaption =
+    resume.kind === "review" ? tPhone("reviewRow") : resume.kind === "quiz" ? tPhone("quizRow") : sectionTitle(resume.index);
+
+  const statusLineFor = (index: number): string => {
+    const summary = sectionSummaries[index];
+    if (summary.status === "complete") return tPhone("statusDone");
+    if (summary.status === "has-errors") return tPhone("statusToCorrect");
+    if (summary.status === "not-started") return tPhone("statusTodo");
+    return summary.tables.total > 0
+      ? tPhone("statusTables", { done: summary.tables.completed, total: summary.tables.total })
+      : tPhone("statusInProgress");
+  };
+  const overviewRows: OverviewRow[] = [];
+  sections.forEach((_, index) => {
+    overviewRows.push({
+      key: sections[index].id,
+      title: sectionTitle(index),
+      statusLine: statusLineFor(index),
+      state: overviewRowState(sectionStatuses[index], resume.kind === "section" && resume.index === index),
+      numbered: true,
+      number: index + 1,
+      onOpen: () => handleSelectSection(index),
+    });
+    if (quizSlot && index === quizSlot.previousSectionIndex) {
+      overviewRows.push({
+        key: "quiz",
+        title: tPhone("quizRow"),
+        statusLine: gateModel.quizComplete ? tPhone("statusDone") : tPhone("statusTodo"),
+        state: resume.kind === "quiz" ? "current" : gateModel.quizComplete ? "done" : "todo",
+        numbered: false,
+        onOpen: handleSelectScope,
+      });
+    }
+  });
+  const stepsDone = sectionStatuses.filter((status) => status === "complete").length;
+  const reviewOpen = sectionComplete.every(Boolean) && gateModel.quizComplete;
+
 
   // Tableau / Guidé: one choice for the whole declaration — every section
   // and table follows it until the user switches again. This wizard kept a
@@ -675,7 +773,45 @@ export function ModernJobsWizard({
         flexDirection: "column",
       }}
     >
-      {/* ── Top Masthead ── */}
+      {/* Below 600px: the overview, or the top bar over the step in hand
+          (owner, 2026-11-29). The masthead is for wider screens. */}
+      {showOverview && (
+        <PhoneOverview
+          establishmentName={effectiveEstablishment}
+          periodName={referencePeriodName(quarterCode, locale)}
+          rows={overviewRows}
+          done={stepsDone}
+          total={sections.length}
+          segments={sectionStatuses.map((status) =>
+            status === "complete" ? "done" : status === "not-started" ? "todo" : "partial",
+          )}
+          saveState={saveState}
+          deadline={deadline}
+          reviewOpen={reviewOpen}
+          onOpenReview={handleGoToValidation}
+          onResume={handleResume}
+          resumeCaption={resumeCaption}
+          onBack={onCancel ?? (() => window.location.assign("/home"))}
+        />
+      )}
+      {isPhone && !showOverview && !submissionResult && (
+        <PhoneTopBar
+          stepLine={
+            isScopeStage
+              ? tPhone("quizStepLine")
+              : isValidationStage
+                ? tPhone("reviewStepLine")
+                : tPhone("stepOf", { n: clampedSectionIndex + 1, total: sections.length })
+          }
+          title={isScopeStage ? tPhone("quizTitle") : isValidationStage ? tPhone("reviewRow") : sectionTitle(clampedSectionIndex)}
+          statuses={sectionStatuses}
+          current={isScopeStage || isValidationStage ? -1 : clampedSectionIndex}
+          saveStatus={serverSave}
+          onClose={closeToOverview}
+        />
+      )}
+
+      {!isPhone && (
       <ModernJobsHeader
         entityType={entity.entityType}
         establishmentName={establishmentName}
@@ -689,7 +825,9 @@ export function ModernJobsWizard({
         isPreviewActive={Boolean(sidePreview)}
         entryModeSlot={entryModeSlot.row}
       />
+      )}
 
+      {!showOverview && (
       <div style={{ flex: 1, display: "flex", alignItems: "stretch", minHeight: 0 }}>
         {/* ── Desktop Sidebar Outline ── */}
         {isDesktop && !sidePreview && (
@@ -765,29 +903,9 @@ export function ModernJobsWizard({
             {/* The quiz has the same card, naming itself, so the top of the
                 screen keeps one shape from Section 1 through the quiz to
                 Section 2 (2026-11-29; it was a lone « Sommaire » button). */}
-            {isPhone && !isValidationStage ? (
-              <WizardPhoneProgress
-                quiz={isScopeStage}
-                current={isScopeStage ? -1 : clampedSectionIndex}
-                statuses={sections.map(
-                  (sec) => getSectionProgressSummary(sec, data, validationIssues, false).status,
-                )}
-                sectionName={
-                  (isScopeStage && t("stageQuiz")) ||
-                  (sections[clampedSectionIndex]?.title &&
-                    sectionNavTitle(
-                      sections[clampedSectionIndex].id,
-                      localized(sections[clampedSectionIndex].title, locale),
-                      clampedSectionIndex,
-                      locale,
-                      data,
-                    )) ||
-                  sections[clampedSectionIndex]?.id ||
-                  ""
-                }
-                onOpen={() => setMobileMenuOpen(true)}
-              />
-            ) : !isDesktop && (
+            {/* Below 600px the top bar and the overview replace the progress
+                card and the sections sheet (owner, 2026-11-29). */}
+            {!isDesktop && !isPhone && (
               <div className="cam-sheet-opener">
                 <button
                   type="button"
@@ -1191,6 +1309,7 @@ export function ModernJobsWizard({
 
         {sidePreview}
       </div>
+      )}
 
       {/* ── Sticky Bottom Navigation Bar ──
           Suppressed during the preliminary quiz (isScopeStage): EventQuestion
@@ -1206,7 +1325,7 @@ export function ModernJobsWizard({
         {stepAnnouncement}
       </p>
 
-      {!submissionResult && !isScopeStage && !isValidationStage && (() => {
+      {!submissionResult && !showOverview && !isScopeStage && !isValidationStage && (() => {
         const isTableSection = clampedSectionIndex >= tableSectionsStart && !isValidationStage && !isScopeStage;
         const isTableDeckActive = Boolean(
           !isScopeStage && !isValidationStage && tableNavState?.hasMultiple && tableNavState?.isDeckFocus

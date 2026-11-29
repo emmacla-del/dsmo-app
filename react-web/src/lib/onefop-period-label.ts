@@ -117,3 +117,18 @@ export function entityTypeDisplayName(entityType: string | null | undefined, loc
   if (!entityType) return "";
   return ENTITY_LABELS[entityType]?.[locale] ?? entityType;
 }
+
+/**
+ * The round's name on its own, for a subtitle: « 4e trimestre 2026 »,
+ * "4th quarter 2026", « Année 2026 ». Null for an unknown code.
+ */
+export function referencePeriodName(code: string | null | undefined, locale: Locale): string | null {
+  const p = parsePeriod(code);
+  if (!p) return null;
+  if (locale === "en") {
+    if (p.kind === "annual") return `Year ${p.year}`;
+    return `${ORDINAL_EN[p.n - 1]} ${p.kind === "quarter" ? "quarter" : "half"} ${p.year}`;
+  }
+  if (p.kind === "annual") return `Année ${p.year}`;
+  return p.kind === "quarter" ? `${QUARTER_FR[p.n - 1]} trimestre ${p.year}` : `${SEMESTER_FR[p.n - 1]} semestre ${p.year}`;
+}

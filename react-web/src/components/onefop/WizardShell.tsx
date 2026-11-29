@@ -779,6 +779,8 @@ export function WizardShell({
           niu={niu}
           quarterCode={effectiveQuarter}
           positionKey={positionKey}
+          serverSave={serverSave}
+          deadline={quarterQuery.data?.deadline ? new Date(quarterQuery.data.deadline) : null}
           sidePreview={
             sidePreviewOpen && !submissionResult ? (
               <OnefopSidePreviewPanel

@@ -18,7 +18,7 @@ interface WizardPhoneProgressProps {
 }
 
 /** The colour of one segment: the section in hand, then by status. */
-function segmentColour(status: SectionProgressStatus, isCurrent: boolean): string {
+export function segmentColour(status: SectionProgressStatus, isCurrent: boolean): string {
   if (isCurrent) return "var(--cam-green-dark)";
   switch (status) {
     case "complete":

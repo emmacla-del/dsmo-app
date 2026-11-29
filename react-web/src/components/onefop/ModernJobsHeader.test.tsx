@@ -80,11 +80,13 @@ test("PP masthead omits the redundant entity label, keeping survey and round onl
   assert.equal(screen.queryByText(/Projets \/ Programmes/), null);
 });
 
-// ── The bar reports only a save that did NOT land ───────────────────────
-// Saving is automatic and the respondent is not told it worked (owner,
-// 2026-10-11); the PDF preview shows them what the declaration holds. A
-// failure still shows, with its retry: no preview can report one, and it
-// is the only way back.
+// ── The masthead reports only a save that did NOT land ──────────────────
+// On the masthead — wider screens, and the training-centre wizard at every
+// width — saving is automatic and the respondent is not told it worked
+// (owner, 2026-10-11). A failure still shows, with its retry.
+// Below 600px the employer and project questionnaires replace the masthead
+// with the phone top bar, whose chip does show « Enregistré » (owner,
+// 2026-11-29, revising 2026-10-11 for phones): phone/PhoneWizard.test.tsx.
 
 function renderStatus(serverSave: Parameters<typeof ModernJobsHeader>[0]["serverSave"]) {
   return renderWithProviders(

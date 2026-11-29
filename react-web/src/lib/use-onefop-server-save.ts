@@ -29,6 +29,10 @@ export interface OnefopServerSave {
   savedAt: Date | null;
   /** True while answers are only in the local buffer. */
   hasUnsavedChanges: boolean;
+  /** The last save failed because the server could not be reached (no
+   *  network), not because it refused: the phone's save chip reads
+   *  « Hors ligne » then, not « Pas enregistré » (owner, 2026-11-29). */
+  failedOffline: boolean;
   /** Saves now; resolves true once the draft is on the server. */
   saveNow: () => Promise<boolean>;
 }
@@ -61,6 +65,7 @@ export function useOnefopServerSave(
 ): OnefopServerSave {
   const [state, setState] = useState<ServerSaveState>("idle");
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [failedOffline, setFailedOffline] = useState(false);
   const [savedData, setSavedData] = useState<unknown>(undefined);
   const saveRef = useRef(save);
   const dataRef = useRef(data);
@@ -94,8 +99,10 @@ export function useOnefopServerSave(
           setState("saved");
           setSavedAt(new Date());
           setSavedData(sending);
+          setFailedOffline(false);
           return true;
-        } catch {
+        } catch (err) {
+          setFailedOffline(isNetworkFailure(err));
           setState("failed");
           return false;
         }
@@ -115,7 +122,16 @@ export function useOnefopServerSave(
 
   useSaveOnLeave(hasUnsavedChanges, () => void run(true).catch(() => {}));
 
-  return { state, savedAt, hasUnsavedChanges, saveNow };
+  return { state, savedAt, hasUnsavedChanges, failedOffline, saveNow };
+}
+
+/**
+ * A request that never reached the server: apiFetch reports it as an
+ * ApiError with status 0, and a bare fetch as a TypeError.
+ */
+export function isNetworkFailure(err: unknown): boolean {
+  if (err instanceof TypeError) return true;
+  return typeof err === "object" && err !== null && (err as { status?: unknown }).status === 0;
 }
 
 /**

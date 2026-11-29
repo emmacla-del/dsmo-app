@@ -360,6 +360,7 @@ function OnefopDeclarationContent() {
               state: serverSave.state,
               savedAt: serverSave.savedAt,
               hasUnsavedChanges: serverSave.hasUnsavedChanges,
+              failedOffline: serverSave.failedOffline,
               onRetry: () => void serverSave.saveNow(),
             }}
             onSubmitted={handleSubmitted}

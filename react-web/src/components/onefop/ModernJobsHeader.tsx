@@ -31,6 +31,8 @@ export interface ModernJobsHeaderProps {
     state: ServerSaveState;
     savedAt: Date | null;
     hasUnsavedChanges: boolean;
+    /** The last save could not reach the server (the phone's « Hors ligne »). */
+    failedOffline?: boolean;
     onRetry: () => void;
   };
   /**

@@ -6472,3 +6472,229 @@ textarea.sovereign-text-input {
     grid-row: 2;
   }
 }
+
+/* ── Phone questionnaire: top bar, save chip, overview ────────────────────
+   Owner, 2026-11-29 (docs/design/phone-wizard-phase1.md, screen A and the
+   top bar). Rendered below 600px only (ModernJobsWizard's isPhone); the
+   desktop and tablet wizard keep the masthead. Cards are allowed on phone
+   respondent screens (CLAUDE.md §8, 2026-11-28). */
+.cam-phone-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--cam-surface);
+  border-bottom: 1px solid var(--cam-border);
+}
+.cam-phone-bar-row {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 12px 0 4px;
+}
+.cam-phone-bar-close {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--cam-radius-full);
+  background: transparent;
+  color: var(--cam-text);
+  cursor: pointer;
+}
+.cam-phone-bar-titles { flex: 1; min-width: 0; }
+.cam-phone-bar-step { margin: 0; font-size: 12px; line-height: 1.3; color: var(--cam-text-muted); }
+.cam-phone-bar-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: var(--cam-font-weight-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cam-phone-bar-segments { display: flex; gap: 3px; padding: 0 16px 8px; }
+.cam-phone-bar-segments > span { flex: 1; height: 4px; border-radius: 2px; }
+.cam-phone-bar-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  font-size: 14px;
+  background: var(--cam-amber-bg);
+  color: var(--cam-amber-text);
+  border-top: 1px solid var(--cam-amber-border);
+}
+.cam-save-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: var(--cam-radius-full);
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--cam-font-weight-semibold);
+  white-space: nowrap;
+  background: var(--cam-green-tint);
+  color: var(--cam-green-dark);
+}
+button.cam-save-chip { cursor: pointer; }
+.cam-save-chip[data-state="offline"] { background: var(--cam-amber-badge); color: var(--cam-amber-text); }
+.cam-save-chip[data-state="failed"] { background: var(--cam-error-bg); color: var(--cam-error); }
+.cam-save-chip[data-state="saving"] { background: var(--cam-surface-subtle); color: var(--cam-text-muted); }
+
+.cam-phone-overview { min-height: 100dvh; display: flex; flex-direction: column; background: var(--cam-bg); }
+.cam-phone-overview-head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 16px 0 4px;
+  background: var(--cam-surface);
+  border-bottom: 1px solid var(--cam-border);
+}
+.cam-phone-overview-title { margin: 0; font-size: 16px; font-weight: var(--cam-font-weight-semibold); line-height: 1.3; }
+.cam-phone-overview-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--cam-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cam-phone-overview-main { flex: 1; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+.cam-phone-card { background: var(--cam-surface); border: 1px solid var(--cam-border); border-radius: var(--cam-radius-lg); }
+.cam-phone-progress-card { position: relative; overflow: hidden; padding: 16px 18px; }
+.cam-phone-tricolour { position: absolute; top: 0; left: 0; right: 0; height: 4px; display: flex; }
+.cam-phone-tricolour > span { flex: 1; }
+.cam-phone-tricolour > span:nth-child(1) { background: var(--cam-flag-green); }
+.cam-phone-tricolour > span:nth-child(2) { background: var(--cam-flag-red); }
+.cam-phone-tricolour > span:nth-child(3) { background: var(--cam-flag-yellow); }
+.cam-phone-progress-kicker { margin: 6px 0 0; font-size: 13px; font-weight: var(--cam-font-weight-medium); color: var(--cam-text-muted); }
+.cam-phone-progress-count { margin: 2px 0 0; display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.cam-phone-progress-figure {
+  font-family: var(--cam-font-serif);
+  font-weight: 600;
+  font-size: 40px;
+  line-height: 1.05;
+  color: var(--cam-green-dark);
+}
+.cam-phone-progress-segments { display: flex; gap: 4px; margin-top: 12px; }
+.cam-phone-progress-segments > span { flex: 1; height: 6px; border-radius: 3px; background: var(--cam-border); }
+.cam-phone-progress-segments > span[data-state="done"] { background: var(--cam-green); }
+.cam-phone-progress-segments > span[data-state="partial"] { background: var(--cam-success-border); }
+.cam-phone-progress-save { margin: 12px 0 0; font-size: 13px; color: var(--cam-green-dark); }
+.cam-phone-progress-save[data-state="offline"] { color: var(--cam-amber-text); }
+.cam-phone-progress-save[data-state="failed"] { color: var(--cam-error); }
+.cam-phone-steps { overflow: hidden; display: flex; flex-direction: column; }
+.cam-phone-step-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--cam-text);
+  text-align: left;
+  cursor: pointer;
+}
+.cam-phone-step-row + .cam-phone-step-row { border-top: 1px solid var(--cam-border-soft); }
+.cam-phone-step-row > svg { flex-shrink: 0; color: var(--cam-border-strong); }
+.cam-phone-step-row[data-state="current"] { background: var(--cam-green-tint); }
+.cam-phone-step-row[data-state="current"] > svg { color: var(--cam-green); }
+.cam-phone-step-row:disabled { cursor: default; }
+.cam-phone-step-mark {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--cam-radius-full);
+  border: 1.5px solid var(--cam-border-strong);
+  color: var(--cam-text-muted);
+  font-size: 14px;
+  font-weight: var(--cam-font-weight-semibold);
+}
+.cam-phone-step-row[data-state="done"] .cam-phone-step-mark { background: var(--cam-green); border-color: var(--cam-green); color: var(--cam-surface); }
+.cam-phone-step-row[data-state="current"] .cam-phone-step-mark { border: 2.5px solid var(--cam-green); color: var(--cam-green-dark); font-weight: 700; }
+.cam-phone-step-row[data-state="error"] .cam-phone-step-mark { border-color: var(--cam-error); color: var(--cam-error); }
+.cam-phone-step-row[data-state="locked"] .cam-phone-step-mark { border: 0; background: var(--cam-surface-subtle); }
+.cam-phone-step-dot { width: 8px; height: 8px; border-radius: var(--cam-radius-full); background: currentColor; }
+.cam-phone-step-text { flex: 1; min-width: 0; }
+.cam-phone-step-title { display: block; font-size: 15px; font-weight: var(--cam-font-weight-medium); }
+.cam-phone-step-row[data-state="current"] .cam-phone-step-title { font-weight: 700; }
+.cam-phone-step-status { display: block; margin-top: 1px; font-size: 13px; color: var(--cam-text-muted); }
+.cam-phone-step-row[data-state="current"] .cam-phone-step-status { color: var(--cam-green-dark); }
+.cam-phone-step-row[data-state="error"] .cam-phone-step-status { color: var(--cam-error); }
+.cam-phone-computer-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px dashed var(--cam-border-strong);
+  border-radius: var(--cam-radius-lg);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--cam-text);
+  text-align: left;
+  cursor: pointer;
+}
+.cam-phone-computer-row > svg { flex-shrink: 0; color: var(--cam-green); }
+.cam-phone-computer-row b { color: var(--cam-green); }
+.cam-phone-overview-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--cam-surface);
+  border-top: 1px solid var(--cam-border);
+}
+.cam-phone-primary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: var(--cam-radius-lg);
+  background: var(--cam-green);
+  color: var(--cam-surface);
+  font: inherit;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.cam-phone-primary-label { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: var(--cam-font-weight-semibold); }
+.cam-phone-primary-caption { font-size: 12px; font-weight: var(--cam-font-weight-medium); opacity: 0.85; }
+.cam-phone-sheet-body { margin: 0; padding: 0 0 16px; font-size: 16px; line-height: 1.5; }
+.cam-phone-bar-close:focus-visible,
+.cam-phone-step-row:focus-visible,
+.cam-phone-computer-row:focus-visible,
+.cam-phone-primary:focus-visible,
+.cam-save-chip:focus-visible { outline: 2px solid var(--cam-green); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cam-phone-overview { animation: cam-phone-fade 200ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cam-phone-overview { animation: cam-phone-fade 150ms linear; }
+}
+@keyframes cam-phone-fade { from { opacity: 0; } to { opacity: 1; } }
