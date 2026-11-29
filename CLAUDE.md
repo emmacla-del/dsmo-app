@@ -397,7 +397,20 @@ announced; « Enregistrement… » appears only after one second
 save to the account has failed — the draft still reaches the account when
 the respondent leaves (2026-10-11), not on every answer. The masthead —
 wider screens and the training-centre wizard — keeps the 2026-10-11 rule.
-Questions, quiz scoping, validation and stored keys are unchanged.
+Step 2, below 600px, same questionnaires: Section 0 is one card, labels
+14/500 over 50px boxes; a value still as the account gave it reads « Repris
+de votre compte » (`lib/account-prefill.ts`, display only); a respondent's
+phone shows a drawn « +237 » before the box and « 9 chiffres, sans le
++237. » under it — the stored value and `isValidPhone` are unchanged, and
+every tel box gets the digits keypad. The preliminary questions: the top
+bar reads « Questions préliminaires · thème n sur N », N the themes the form
+asks (8 employer, 4 project), plain « Questions préliminaires » on the
+answers' review; the theme name (teal 13/600) over the question (22/700) and
+« Vos réponses décident des tableaux à remplir… » on the employer quiz;
+Oui / Non as 56px choice cards and the follow-ups as chips (§9); Précédent
+an arrow alone (named for screen readers) and Continuer naming the next
+theme. The project quiz has the count, the cards and the type size, not
+the theme line. Questions, quiz scoping, validation and stored keys are unchanged.
 
 ---
 
@@ -411,6 +424,13 @@ Use:
 
 Do not visually enclose radio/checkbox options in unnecessary
 cards or decorative containers.
+
+Exception (owner, 2026-11-29, phone-wizard-phase1.md): below 600px, in
+the employer and project preliminary questions only, Oui / Non are drawn as
+two 56px choice cards and multiple choices as chips. They stay real
+radio-group and checkbox controls, the whole card or chip is clickable, and
+no other screen or width changes (`.cam-quiz-yesno`, `.cam-quiz-chips` in
+`globals.css`).
 
 "Not answered" must be distinguishable from:
 
