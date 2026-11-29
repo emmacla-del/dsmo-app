@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/i18n/l10n_ext.dart';
 import '../providers/locale_provider.dart';
+import '../ui/cam/cam_masthead.dart';
+import '../ui/cam/cam_tokens.dart';
 
 const kCamleapLogoAsset = 'assets/images/camleap_logo.png';
 
@@ -415,50 +417,21 @@ class PublicAuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mobile = MediaQuery.sizeOf(context).width < 600;
-    return Scaffold(
-      backgroundColor: PublicColors.bg,
-      body: Column(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Align(
-                alignment: Alignment.topRight,
-                child: PublicLanguageToggle(compact: mobile),
-              ),
-            ),
+    // The sign-in family's frame, as react-web's AuthFrame: the white
+    // CAMLEAP masthead (with the language link), the page, and ONEFOP in
+    // words at the foot. The card sits at the top of the page, as there.
+    return CamAuthFrame(
+      onHomeTap: onLogoTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: CamSpace.s4, vertical: CamSpace.s7),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: child,
           ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: maxWidth),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 16),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (showBrandHeader) ...[
-                              PublicCompactBrandHeader(onTap: onLogoTap),
-                              const SizedBox(height: 24),
-                            ],
-                            child,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

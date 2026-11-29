@@ -1,13 +1,7 @@
 import type { ReactNode } from "react";
-import { OfficialBand } from "@/components/brand/OfficialBand";
+import { AuthFrame } from "@/components/auth/AuthFrame";
 
-// The sign-in family opens under the official band, like the public site
-// (owner, 2026-11-11, option D). The page itself is unchanged.
+// The sign-in family opens under the CAMLEAP masthead (owner, 2026-11-25).
 export default function Layout({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <OfficialBand />
-      {children}
-    </>
-  );
+  return <AuthFrame>{children}</AuthFrame>;
 }

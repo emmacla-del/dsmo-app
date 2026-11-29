@@ -108,6 +108,10 @@ export function RadioGroup({
       aria-required={required || undefined}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
+      // A side-by-side row stacks below 600px (globals.css), one option per
+      // line: three options did not fit a phone's width and the last one
+      // wrapped alone, 28px under the others (2026-11-29).
+      className={layout === "horizontal" ? "cam-radio-row" : undefined}
       style={{
         display: "flex",
         flexDirection: layout === "horizontal" ? "row" : "column",
@@ -115,8 +119,9 @@ export function RadioGroup({
         // 36px from one option to the next: a 32px row and 4px between
         // (owner, 2026-10-12: 50px left a blank line between options). The
         // whole row stays clickable, above the 24px target minimum (WCAG
-        // 2.2, 2.5.8).
-        gap: layout === "horizontal" ? 28 : "var(--cam-space-1)",
+        // 2.2, 2.5.8). Side by side, 28px between options and, should the
+        // row wrap, 4px between lines, as in a column.
+        gap: layout === "horizontal" ? "var(--cam-space-1) 28px" : "var(--cam-space-1)",
       }}
     >
       {options.map((opt, index) => {

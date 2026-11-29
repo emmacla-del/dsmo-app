@@ -13,7 +13,7 @@ When this file and the spec disagree, the spec wins; fix this file.
 
 ## Console rail
 
-- Every console page opens with the institutional masthead (`AdminMasthead`): tricolour line, the official band (`OfficialBand console`: « République du Cameroun », the ONEFOP emblem at 56px, the ministry; no coat of arms, option D, 2026-11-11), then CAMLEAP, « Console des agents », the locked scope and notifications. Don't build page-level brand bars.
+- Every console page opens with the institutional masthead (`AdminMasthead`): one white bar, over a hairline with a short tricolour (`MastheadRibbon`), with CAMLEAP and its full name (`CamleapMark`), « Console des agents », the register search, the locked scope and notifications. The navy official band is gone (owner, 2026-11-25). Don't build page-level brand bars.
 - One rail on every page (`layout.tsx`, `AdminSidebar`): official navy, in four sections (Instruction, Collecte, Données, Système), **labelled by default** from 1024px; the open hub lists its pages under it. « Réduire le menu » turns it into an icon strip, remembered per browser (`lib/admin-rail-preference.ts`, stored only as `"0"`). Don't add page-specific rail rules; the shell classes are `is-rail-compact` / `is-rail-expanded`.
 - Below 1024px the rail is the drawer; flyouts and the expand control are hidden there.
 

@@ -57,6 +57,7 @@ export function ModernJobsNavigation({
       nextDisabled={!canAdvance || isSubmitting}
       nextIcon={isLast ? "\u2713" : "\u2192"}
       desktopSidebar={isDesktop}
+      fillOnPhone
       contentMaxWidth={(isScopeStage || isWideLayout)
         ? "min(1360px, 100%)"
         : "var(--vt-content-max, 940px)"}

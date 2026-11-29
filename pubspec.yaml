@@ -47,7 +47,6 @@ dependencies:
 
   # --- UI / Fonts & Animations ---
   shimmer: ^3.0.0
-  google_fonts: ^6.2.1
 
 dev_dependencies:
   flutter_test:
@@ -56,16 +55,21 @@ dev_dependencies:
   open_file: ^3.3.2
   flutter_launcher_icons: ^0.14.3
 
+# The app icon is react-web's square CAMLEAP mark (src/app/icon.svg, the
+# site's favicon): the wordmark's leaping A, navy with its two leaf
+# accents, on white. Regenerate with: dart run flutter_launcher_icons
 flutter_launcher_icons:
-  image_path: assets/images/camleap_logo.png
+  image_path: assets/images/app_icon.png
   android: true
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: assets/images/app_icon_foreground.png
   ios: true
   remove_alpha_ios: true
   macos:
     generate: true
   web:
     generate: true
-    image_path: assets/images/camleap_logo.png
+    image_path: assets/images/app_icon.png
     background_color: "#FFFFFF"
     theme_color: "#FFFFFF"
 
@@ -76,11 +80,39 @@ flutter:
   assets:
     - assets/images/onefop_logo.png
     - assets/images/camleap_logo.png
+    - assets/images/camleap_wordmark.png
     - assets/fonts/
 
   fonts:
+  # Inter and Newsreader, react-web's two faces (next/font): static
+  # weights so each one draws as on the site. Licences in *-OFL.txt.
   - family: Inter
     fonts:
-      - asset: assets/fonts/Inter.ttf
+      - asset: assets/fonts/Inter-Regular.ttf
+      - asset: assets/fonts/Inter-Medium.ttf
+        weight: 500
+      - asset: assets/fonts/Inter-SemiBold.ttf
+        weight: 600
+      - asset: assets/fonts/Inter-Bold.ttf
+        weight: 700
       - asset: assets/fonts/Inter-Italic.ttf
         style: italic
+  - family: Newsreader
+    fonts:
+      - asset: assets/fonts/Newsreader-Regular.ttf
+      - asset: assets/fonts/Newsreader-Medium.ttf
+        weight: 500
+  # Manrope, the wizard's and the polished fields' face: bundled so the
+  # form looks the same offline (it was fetched from Google at runtime).
+  # Static instances of the OFL variable font; licence in Manrope-OFL.txt.
+  - family: Manrope
+    fonts:
+      - asset: assets/fonts/Manrope-Regular.ttf
+      - asset: assets/fonts/Manrope-Medium.ttf
+        weight: 500
+      - asset: assets/fonts/Manrope-SemiBold.ttf
+        weight: 600
+      - asset: assets/fonts/Manrope-Bold.ttf
+        weight: 700
+      - asset: assets/fonts/Manrope-ExtraBold.ttf
+        weight: 800

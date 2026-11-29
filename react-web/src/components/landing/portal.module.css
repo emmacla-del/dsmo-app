@@ -13,13 +13,12 @@
    - Home follows the landing wireframe: hero, four phase columns, two
      participant columns, the confidentiality section, the green closing band.
    - Programme and help keep the aside column (.sectionGrid).
-   - A hairline between two sections: the page is one white sheet, so the
-     rule is what tells one section from the next.
+   - White and tinted grounds alternate (2026-11-25), a hairline at each edge.
    - The closing band is the one dark ground; text on it reads
-     --cam-on-dark. The footer is white under a hairline (2026-10-21).
+     --cam-on-dark. The footer is the official navy (2026-11-11).
    - The flag ribbon uses --cam-flag-* only.
-   - Reading tier: 14 label · 15 small · 17 body · 20 lead · 22 column
-     title · 28–40 h2 · 32–56 h1. Labels are set as written, never in
+   - Reading tier (one step up, 2026-11-25): 14 tag · 16 label · 17–18 body
+     · 20–22 lead · 24 column title · 30–48 h2 · 36–64 h1. Labels are set as written, never in
      spaced capitals. A section heading is an optional kicker and an h2,
      no decorative rule (2026-10-21). */
 
@@ -71,7 +70,6 @@
   flex: 1;
 }
 
-.serif,
 .page h1,
 .page h2,
 .page h3 {
@@ -83,14 +81,14 @@
 /* The one heading scale; components set margins and colour, not sizes.
    The exception is named where it is: the 22px column titles below. */
 .page h1 {
-  font-size: clamp(32px, 4.4vw, 56px);
+  font-size: clamp(36px, 3.9vw, 64px);
   line-height: 1.08;
-  max-width: 820px;
+  max-width: 17ch;
   margin: 0 0 var(--cam-space-5);
 }
 
 .page h2 {
-  font-size: clamp(28px, 3.4vw, 40px);
+  font-size: clamp(30px, 3.2vw, 48px);
   line-height: 1.15;
   margin: 0 0 var(--cam-space-4);
 }
@@ -105,7 +103,7 @@
 .card h3,
 .phases li h3,
 .participant h3 {
-  font-size: 22px;
+  font-size: 24px;
   color: var(--cam-portal-ink);
 }
 
@@ -130,11 +128,13 @@
   top: var(--cam-space-3);
 }
 
+/* The page's width (owner, 2026-11-25: « too narrow, large padding left
+   and right »): --cam-portal-max and --cam-portal-gutter in tokens.css. */
 .container {
   width: 100%;
-  max-width: 1380px;
+  max-width: var(--cam-portal-max);
   margin: 0 auto;
-  padding: 0 var(--cam-space-6);
+  padding: 0 var(--cam-portal-gutter);
 }
 
 /* ── Type helpers ─────────────────────────────────────────────────────── */
@@ -168,7 +168,7 @@
 .kicker {
   display: block;
   margin: 0 0 var(--cam-space-3);
-  font-size: var(--cam-font-size-sm);
+  font-size: 16px;
   font-weight: 600;
   color: var(--cam-portal-mint-deep);
 }
@@ -184,7 +184,7 @@
 .textLink {
   display: inline-block;
   margin-top: var(--cam-space-4);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--cam-portal-mint-deep);
   text-decoration: none;
@@ -202,14 +202,6 @@
 
 /* ── Masthead ─────────────────────────────────────────────────────────── */
 
-.masthead {
-  position: sticky;
-  top: 0;
-  z-index: var(--cam-z-nav);
-  background: color-mix(in srgb, var(--cam-portal-bg) 94%, transparent);
-  backdrop-filter: blur(8px);
-}
-
 /* Cameroon flag ribbon. Flag tokens only, never brand green. */
 .flagRibbon {
   height: 3px;
@@ -221,138 +213,6 @@
   );
 }
 
-.mastheadInner {
-  display: flex;
-  align-items: center;
-  gap: var(--cam-space-5);
-  min-height: var(--cam-header-height);
-}
-
-.lockup {
-  display: flex;
-  align-items: center;
-  gap: var(--cam-space-3);
-  margin-right: auto;
-  color: inherit;
-  text-decoration: none;
-  flex-shrink: 0;
-}
-
-.logo {
-  display: block;
-  height: 22px;
-  width: auto;
-}
-
-.endorsement {
-  font-size: var(--cam-font-size-sm);
-  color: var(--cam-text-muted);
-  font-weight: var(--cam-font-weight-semibold);
-  border-left: var(--cam-border-width) solid var(--cam-border);
-  padding-left: var(--cam-space-3);
-}
-
-.nav {
-  display: flex;
-  gap: var(--cam-space-5);
-  font-size: var(--cam-font-size-base);
-  align-self: stretch;
-}
-
-.nav a {
-  display: flex;
-  align-items: center;
-  color: var(--cam-portal-ink);
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: color var(--cam-transition-fast);
-}
-
-.nav a:hover {
-  color: var(--cam-portal-mint-deep);
-}
-
-/* The current tab: teal and heavier, no underline (2026-10-21). The weight
-   keeps it from resting on colour alone. */
-.nav a.navCurrent {
-  color: var(--cam-portal-mint-deep);
-  font-weight: 600;
-}
-
-/* The way in is a small outlined button, the hero's secondary outline at
-   masthead size: in teal text it read as a second current tab beside
-   "Home" (2026-10-21). Teal in the masthead now means "you are here". */
-.signIn {
-  padding: 6px var(--cam-space-4);
-  border: var(--cam-border-width) solid var(--cam-portal-rule);
-  border-radius: var(--cam-radius-full);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--cam-portal-ink);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: border-color var(--cam-transition-fast);
-}
-
-.signIn:hover {
-  border-color: var(--cam-portal-muted);
-}
-
-/* Sign-in and the language switch stay one control. Wrapped as a unit,
-   they never land on different rows. They sit as far apart as the tabs,
-   so "Connexion English" does not read as one phrase. */
-.mastheadTools {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: var(--cam-space-5);
-}
-
-/* The language control is LanguageLink: a plain text link, no ground.
-   In the masthead it drops its underline to sit with the tabs, and shows
-   it on hover. Elsewhere it keeps it. */
-.mastheadTools :global(.cam-language-link) {
-  text-decoration: none;
-  /* Ink, like the tabs: the shared muted grey read as disabled here. */
-  font-size: 15px;
-  color: var(--cam-portal-ink);
-}
-
-.mastheadTools :global(.cam-language-link):hover {
-  text-decoration: underline;
-}
-
-/* The language's name; its two-letter code only once the tabs fold behind
-   Menu (820px block). */
-.mastheadTools :global(.cam-language-link-code) {
-  display: none;
-}
-
-/* The phone's way to the tabs (2026-10-21). Hidden until the tabs no longer
-   fit beside the logo; see the 820px block. */
-.menuToggle {
-  display: none;
-  align-items: center;
-  gap: var(--cam-space-2);
-  padding: var(--cam-space-2) 0;
-  background: none;
-  border: none;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--cam-portal-ink);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.menuToggle:focus-visible {
-  outline: 2px solid var(--cam-focus);
-  outline-offset: 2px;
-  border-radius: var(--cam-radius-sm);
-}
-
 /* A small down-pointing chevron, turned up while the menu is open. */
 .menuChevron {
   width: 7px;
@@ -360,10 +220,6 @@
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
-}
-
-.menuToggle[aria-expanded="true"] .menuChevron {
-  transform: translateY(2px) rotate(-135deg);
 }
 
 /* ── Buttons ──────────────────────────────────────────────────────────── */
@@ -375,10 +231,9 @@
   gap: 10px;
   white-space: nowrap;
   font: inherit;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   padding: 14px 28px;
-  border-radius: var(--cam-radius-full);
   border: 1px solid transparent;
   background: var(--cam-portal-mint-deep);
   color: var(--cam-portal-panel);
@@ -426,8 +281,8 @@
    button below, and at 14px in slate it read as small print. No box and no
    badges (2026-10-21). */
 .hero .pilotNote {
-  margin: 0 0 var(--cam-space-7);
-  font-size: 16px;
+  margin: 0 0 var(--cam-space-6);
+  font-size: 18px;
   color: var(--cam-portal-ink);
 }
 
@@ -438,7 +293,6 @@
 /* ── Sections ─────────────────────────────────────────────────────────── */
 
 .hero {
-  padding: 120px 0 104px;
   background: var(--cam-portal-bg);
 }
 
@@ -470,7 +324,7 @@
 }
 
 .hero .lede {
-  font-size: 21px;
+  font-size: 22px;
   line-height: 1.55;
   max-width: 44ch;
   margin-bottom: var(--cam-space-4);
@@ -497,67 +351,6 @@
   height: auto;
 }
 
-.flowCol {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cam-space-3);
-}
-
-.flowNode,
-.flowNodeDashed,
-.flowHub,
-.flowObservatory {
-  margin: 0;
-  text-align: center;
-  font-size: var(--cam-font-size-xs);
-  font-weight: var(--cam-font-weight-semibold);
-  line-height: var(--cam-line-height-label);
-  border-radius: var(--cam-radius-control);
-  padding: var(--cam-space-3);
-}
-
-.flowNode {
-  background: var(--cam-bg);
-  border: var(--cam-border-width) solid var(--cam-border);
-  color: var(--cam-text);
-}
-
-.flowNodeDashed {
-  background: var(--cam-bg);
-  border: var(--cam-border-width) dashed var(--cam-border-strong);
-  color: var(--cam-text-muted);
-  font-weight: var(--cam-font-weight-medium);
-}
-
-.flowHub {
-  background: var(--cam-surface);
-  border: var(--cam-border-width) solid var(--cam-primary);
-  color: var(--cam-primary);
-}
-
-.flowObservatory {
-  background: var(--cam-primary-tint);
-  border: var(--cam-border-width) solid var(--cam-primary);
-  color: var(--cam-primary-dark);
-}
-
-.flowArrow {
-  width: var(--cam-space-4);
-  height: 1px;
-  background: var(--cam-border-strong);
-  position: relative;
-}
-
-.flowArrow::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: -3px;
-  border-width: 4px 0 4px 4px;
-  border-style: solid;
-  border-color: transparent transparent transparent var(--cam-border-strong);
-}
-
 .pageHead {
   padding: var(--cam-section-pad-standard) 0 var(--cam-space-7);
   background: var(--cam-portal-bg);
@@ -565,6 +358,7 @@
 }
 
 .pageHead h1 {
+  max-width: none;
   margin-bottom: var(--cam-space-3);
 }
 
@@ -599,17 +393,13 @@
   border-color: var(--cam-border-soft);
 }
 
-.section {
-  padding: var(--cam-space-8) 0;
-}
-
+/* The tinted ground: every other section stands on it (2026-11-25; the
+   band token had been white since 2026-10-21). */
 .sectionWash {
-  background: var(--cam-portal-band);
+  background: var(--cam-surface-subtle);
 }
 
-/* One separator between two sections. --cam-portal-band is white since
-   2026-10-21, so a washed section no longer tells itself apart: without the
-   hairline, sections were told apart by empty space alone. */
+/* One separator between two sections, at the edge of the tinted ground. */
 .hero + .section,
 .section + .section {
   border-top: var(--cam-border-width) solid var(--cam-portal-hairline);
@@ -618,9 +408,9 @@
 /* Title in the aside column, content beside it. */
 .sectionGrid {
   width: 100%;
-  max-width: 1380px;
+  max-width: var(--cam-portal-max);
   margin: 0 auto;
-  padding: 0 var(--cam-space-6);
+  padding: 0 var(--cam-portal-gutter);
   display: grid;
   grid-template-columns: var(--cam-portal-aside) minmax(0, 1fr);
   column-gap: var(--cam-portal-aside-gap);
@@ -631,14 +421,15 @@
   max-width: var(--cam-measure);
 }
 
-.stack > * + * {
+/* .page first: « .page p » sets the margin to 0 and outweighed this, so
+   paragraphs ran into each other (2026-11-25). */
+.page .stack > * + * {
   margin-top: var(--cam-space-4);
 }
 
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--cam-space-6);
 }
 
 /* ── Card ─────────────────────────────────────────────────────────────── */
@@ -647,8 +438,6 @@
   display: block;
   background: var(--cam-portal-panel);
   border: 1px solid var(--cam-portal-rule);
-  border-radius: 20px;
-  padding: 34px 30px;
   box-shadow: none;
   color: inherit;
   text-decoration: none;
@@ -659,7 +448,7 @@
 }
 
 .card p {
-  font-size: 15.5px;
+  font-size: 17px;
   color: var(--cam-portal-muted);
 }
 
@@ -737,7 +526,6 @@
   padding: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--phase-gap);
 }
 
 /* Under the programme page's intro sentence: more than the stack's gap, so
@@ -771,8 +559,6 @@
 }
 
 .phases > li.phaseNow .phaseMarker {
-  border-color: var(--cam-portal-mint-deep);
-  background: var(--cam-portal-mint-deep);
   color: var(--cam-portal-panel);
 }
 
@@ -806,7 +592,7 @@
 
 .phases > li > p {
   color: var(--cam-portal-muted);
-  font-size: 15.5px;
+  font-size: 17px;
 }
 
 .phases > li.phaseNow .state {
@@ -816,24 +602,6 @@
 @media (min-width: 821px) {
   .phases:not(.phasesVertical) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--cam-space-7) var(--cam-space-5);
-  }
-
-  .phases:not(.phasesVertical) > li {
-    padding-left: 0;
-  }
-
-  .phases:not(.phasesVertical) .phaseMarker {
-    position: relative;
-    margin-bottom: var(--cam-space-4);
-  }
-
-  .phases:not(.phasesVertical) .state {
-    min-height: 0;
-  }
-
-  .phases:not(.phasesVertical) > li::after {
-    display: none;
   }
 }
 
@@ -845,7 +613,6 @@
   /* Across, from this marker's right edge to the next column's marker; the
      last column's runs to its own right edge. */
   .phases:not(.phasesVertical) > li::after {
-    display: block;
     top: calc(var(--phase-marker) / 2);
     bottom: auto;
     left: var(--phase-marker);
@@ -874,8 +641,6 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  padding-top: var(--cam-space-5);
-  border-top: var(--cam-border-width) solid var(--cam-portal-hairline);
 }
 
 .participant h3 a {
@@ -897,15 +662,10 @@
 .participant:focus-within {
   outline: 2px solid var(--cam-portal-mint-deep);
   outline-offset: var(--cam-space-2);
-  border-radius: var(--cam-radius-md);
-}
-
-.participant h3 {
-  margin: 0 0 var(--cam-space-2);
 }
 
 .participant p {
-  font-size: 15.5px;
+  font-size: 18px;
 }
 
 .participant:hover h3 {
@@ -919,7 +679,6 @@
 
 .participant .textLink {
   margin-top: auto;
-  padding-top: var(--cam-space-4);
 }
 
 .bullets {
@@ -931,7 +690,7 @@
 .bullets li {
   position: relative;
   padding: var(--cam-space-1) 0 var(--cam-space-1) var(--cam-space-5);
-  color: var(--cam-text-muted);
+  color: var(--cam-portal-muted);
 }
 
 .bullets li::before {
@@ -1023,14 +782,14 @@
 }
 
 .steps > li p {
-  color: var(--cam-text-muted);
+  color: var(--cam-portal-muted);
 }
 
 .substeps {
   list-style: decimal;
   margin: var(--cam-space-3) 0 0;
   padding-left: var(--cam-space-5);
-  color: var(--cam-text-muted);
+  color: var(--cam-portal-muted);
 }
 
 .substeps li {
@@ -1038,23 +797,6 @@
 }
 
 /* ── Trust ────────────────────────────────────────────────────────────── */
-
-.trust {
-  border-left: 4px solid var(--cam-primary);
-  background: var(--cam-primary-tint);
-  border-radius: 0 var(--cam-radius-lg) var(--cam-radius-lg) 0;
-  padding: var(--cam-space-5) var(--cam-space-6);
-}
-
-.trust h3 {
-  color: var(--cam-primary-dark);
-  margin-bottom: var(--cam-space-2);
-}
-
-.trust p {
-  color: var(--cam-text);
-  max-width: var(--cam-measure);
-}
 
 /* ── FAQ ──────────────────────────────────────────────────────────────── */
 
@@ -1078,7 +820,7 @@
   align-items: center;
   gap: var(--cam-space-4);
   font-family: var(--cam-font-serif);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 500;
   color: var(--cam-portal-ink);
   cursor: pointer;
@@ -1124,8 +866,8 @@
   margin: 0;
   padding: 0 0 26px;
   color: var(--cam-portal-muted);
-  max-width: 60ch;
-  font-size: 16px;
+  max-width: var(--cam-measure);
+  font-size: 18px;
   line-height: 1.6;
 }
 
@@ -1158,7 +900,6 @@
 .closing {
   background: var(--cam-portal-teal-dark);
   color: var(--cam-portal-panel);
-  padding: var(--cam-space-9) 0;
 }
 
 /* Heading and sentence on the left, the one button on the right; stacked
@@ -1184,7 +925,7 @@
   color: var(--cam-portal-closing-muted);
   max-width: 52ch;
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .closing .btn {
@@ -1221,60 +962,18 @@
    read as one slab, and the band stopped being a moment of its own. */
 .footer {
   padding: var(--cam-space-8) 0 var(--cam-space-7);
-  background: var(--cam-portal-bg);
-  font-size: var(--cam-font-size-base);
-  color: var(--cam-portal-muted);
-  border-top: var(--cam-border-width) solid var(--cam-portal-hairline);
-}
-
-.footerInner {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--cam-space-6);
-  flex-wrap: wrap;
+  font-size: 16px;
 }
 
 .footerOrg {
-  color: var(--cam-portal-ink);
   font-weight: var(--cam-font-weight-bold);
-  font-size: var(--cam-font-size-lg);
-}
-
-.footerContact {
-  margin-top: var(--cam-space-2);
-}
-
-.footerContact a {
-  color: var(--cam-portal-mint-deep);
-  font-weight: var(--cam-font-weight-semibold);
-  text-decoration: none;
-}
-
-.footerContact a:hover {
-  text-decoration: underline;
-}
-
-.footerNav {
-  display: flex;
-  gap: var(--cam-space-5);
-  flex-wrap: wrap;
-}
-
-.footerNav a {
-  color: var(--cam-portal-ink);
-  text-decoration: none;
-}
-
-.footerNav a:hover {
-  text-decoration: underline;
+  font-size: 17px;
 }
 
 .footerLegal {
-  margin-top: var(--cam-space-5);
   padding-top: var(--cam-space-4);
   border-top: var(--cam-border-width) solid var(--cam-portal-hairline);
-  font-size: var(--cam-font-size-xs);
-  color: var(--cam-portal-muted);
+  font-size: 15px;
 }
 
 /* ── Narrow screens ───────────────────────────────────────────────────── */
@@ -1288,51 +987,9 @@
   .grid2 {
     grid-template-columns: 1fr;
   }
-
-  .hero {
-    padding: var(--cam-space-8) 0 var(--cam-space-9);
-  }
-
-  .flowArrow {
-    width: 1px;
-    height: var(--cam-space-4);
-    justify-self: center;
-  }
-
-  .flowArrow::after {
-    right: auto;
-    left: -3px;
-    top: auto;
-    bottom: 0;
-    border-width: 4px 4px 0 4px;
-    border-color: var(--cam-border-strong) transparent transparent transparent;
-  }
 }
 
-/* The endorsement is what makes the header row about 910px wide. Hidden
-   below 1100px, the logo, three tabs and the tools fit one row down to the
-   Menu block (820px), in both languages. This replaced a second row of
-   tabs that scrolled sideways inside a 128px sticky header (2026-10-21).
-   The endorsement is still in the footer. */
-@media (max-width: 1100px) {
-  .endorsement {
-    display: none;
-  }
-
-  .nav a {
-    white-space: nowrap;
-  }
-}
-
-/* On a phone the header is one row: logo, sign-in, language, Menu. The tabs
-   wait behind Menu and open as a list under that row, pushing the page down
-   (2026-10-21). From 820px rather than at the phone block: in French
-   ("Accueil · Le programme · Assistance · Connexion · English") the one row
-   needs about 740px, and the tablet header no longer wraps to a second row. */
 @media (max-width: 820px) {
-  .page {
-    --cam-header-height: 64px;
-  }
 
   .page [id] {
     scroll-margin-top: calc(var(--cam-header-height) + var(--cam-space-4));
@@ -1343,63 +1000,6 @@
     scroll-margin-top: calc(var(--cam-header-height) + var(--cam-space-8));
   }
 
-  .mastheadInner {
-    flex-wrap: wrap;
-    gap: 0 var(--cam-space-3);
-  }
-
-  .mastheadTools {
-    gap: var(--cam-space-3);
-  }
-
-  .mastheadTools :global(.cam-language-link-name) {
-    display: none;
-  }
-
-  .mastheadTools :global(.cam-language-link-code) {
-    display: inline;
-  }
-
-  .logo {
-    height: 16px;
-  }
-
-  /* The tabs are behind Menu, so nothing teal sits beside it: a plain link
-     again, which keeps "Connexion" / "Mon espace" on the one row. */
-  .signIn {
-    padding: 0;
-    border: 0;
-    color: var(--cam-portal-mint-deep);
-  }
-
-  .menuToggle {
-    display: inline-flex;
-  }
-
-  /* Opened, the tabs take a row of their own under the logo row. */
-  .nav {
-    display: none;
-    order: 3;
-    flex: 1 0 100%;
-    min-width: 0;
-  }
-
-  /* Ruled above and below: without the lower rule the last tab ran into the
-     hero's teal kicker and read as a fourth tab (2026-10-21). */
-  .nav.navOpen {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    overflow: visible;
-    padding-bottom: var(--cam-space-3);
-    border-top: var(--cam-border-width) solid var(--cam-portal-hairline);
-    border-bottom: var(--cam-border-width) solid var(--cam-portal-hairline);
-  }
-
-  .nav a {
-    padding: var(--cam-space-3) 0;
-    font-size: 16px;
-  }
 }
 
 @media (max-width: 720px) {
@@ -1407,26 +1007,18 @@
     grid-template-columns: 1fr;
   }
 
-  .section {
-    padding: var(--cam-space-7) 0;
-  }
-
   /* On a phone the type steps down and the gaps close up: at the desktop
      sizes the lede ran to six lines, the hero took a screen and a half and
      the journey figure began below the fold (2026-10-21). The h1 and body
      text keep their sizes. */
   .page h2 {
-    font-size: 26px;
+    font-size: 30px;
   }
 
   .card h3,
   .phases li h3,
   .participant h3 {
-    font-size: 19px;
-  }
-
-  .hero {
-    padding: var(--cam-space-6) 0 var(--cam-space-7);
+    font-size: 22px;
   }
 
   .heroGrid {
@@ -1442,12 +1034,8 @@
   }
 
   .faq summary {
-    font-size: 18px;
+    font-size: 20px;
     padding: 20px 0;
-  }
-
-  .closing {
-    padding: var(--cam-space-8) 0;
   }
 
   .closingInner {
@@ -1460,10 +1048,6 @@
 
   .closing p {
     margin-bottom: var(--cam-space-6);
-  }
-
-  .card {
-    padding: var(--cam-space-5);
   }
 
   .actions .btn,
@@ -1489,63 +1073,22 @@
   outline-color: var(--cam-official-motto);
 }
 
-/* The CAMLEAP bar: solid white under a rule, no frosted glass. */
-.masthead {
-  background: var(--cam-portal-bg);
-  backdrop-filter: none;
-  border-bottom: var(--cam-border-width) solid var(--cam-portal-rule);
-}
-
-.logo {
-  height: 26px;
-}
-
-.endorsement {
-  display: flex;
-  flex-direction: column;
-  max-width: 250px;
-  font-size: 12px;
-  line-height: 1.35;
-  font-weight: var(--cam-font-weight-regular);
-  color: var(--cam-portal-muted);
-}
-
-.platformName {
-  color: var(--cam-portal-ink);
-  font-weight: var(--cam-font-weight-medium);
-}
-
-/* The current tab: navy, heavier, and a teal rule along the bar's foot. */
-.nav a.navCurrent {
-  color: var(--cam-official);
-  box-shadow: inset 0 -3px 0 var(--cam-primary);
-}
-
-.signIn {
+/* The logo's own ground: white, so its navy and greens read as drawn. */
+.logoPlate {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 var(--cam-space-4);
-  border-color: var(--cam-official);
+  padding: var(--cam-space-2) var(--cam-space-3);
   border-radius: var(--cam-radius-sm);
-  color: var(--cam-official);
-}
-
-.signIn:hover {
-  border-color: var(--cam-official);
-  background: var(--cam-surface-subtle);
+  background: var(--cam-white);
 }
 
 .btn {
   border-radius: var(--cam-radius-sm);
 }
 
-.hero {
-  padding: 80px 0 64px;
-}
-
 .hero h1,
 .pageHead h1,
+.services h2,
 .section h2,
 .sectionGrid h2 {
   color: var(--cam-official);
@@ -1553,40 +1096,21 @@
 
 /* Online services: one framed row of doors under the hero. */
 .services {
-  padding: 0 0 var(--cam-space-8);
   background: var(--cam-portal-bg);
-}
-
-.page .servicesTitle {
-  margin: 0 0 var(--cam-space-3);
-  font-family: var(--cam-font-sans);
-  font-size: 16px;
-  font-weight: var(--cam-font-weight-semibold);
-  letter-spacing: 0;
-  color: var(--cam-official);
 }
 
 .servicesGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  border: var(--cam-border-width) solid var(--cam-official);
   border-radius: var(--cam-radius-sm);
-  background: var(--cam-portal-panel);
 }
 
 .service {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--cam-space-1);
-  padding: var(--cam-space-5) var(--cam-space-8) var(--cam-space-5) var(--cam-space-5);
   color: var(--cam-portal-ink);
   text-decoration: none;
   transition: background var(--cam-transition-fast);
-}
-
-.service + .service {
-  border-left: var(--cam-border-width) solid var(--cam-portal-rule);
 }
 
 /* A right-pointing chevron, drawn like the menu's. */
@@ -1602,22 +1126,8 @@
   transform: translateY(-50%) rotate(-45deg);
 }
 
-.service:hover {
-  background: var(--cam-surface-subtle);
-}
-
-.service:hover .serviceTitle {
-  text-decoration: underline;
-}
-
-.serviceTitle {
-  font-size: 18px;
-  font-weight: var(--cam-font-weight-semibold);
-  color: var(--cam-primary);
-}
-
 .serviceBody {
-  font-size: 15px;
+  font-size: 17px;
   color: var(--cam-portal-muted);
 }
 
@@ -1628,12 +1138,6 @@
 }
 
 /* Participant families and programme cards: framed panels, square corners. */
-.participant {
-  padding: var(--cam-space-6);
-  border: var(--cam-border-width) solid var(--cam-portal-rule);
-  border-radius: var(--cam-radius-sm);
-  background: var(--cam-portal-panel);
-}
 
 .participant h3,
 .card h3 {
@@ -1666,8 +1170,6 @@
 
 .footerIdentity {
   display: flex;
-  align-items: flex-start;
-  gap: var(--cam-space-5);
 }
 
 .footerEmblem {
@@ -1687,14 +1189,8 @@
   height: auto;
 }
 
-.footerOrg,
-.footerNav a,
-.footerContact a {
+.footerOrg {
   color: var(--cam-on-official);
-}
-
-.footerContact a {
-  text-decoration: underline;
 }
 
 .footerLegal {
@@ -1703,34 +1199,859 @@
   border-top-color: var(--cam-official-rule);
 }
 
-@media (max-width: 1100px) {
-  .endorsement {
-    display: none;
+@media (max-width: 820px) {
+
+  .logoPlate {
+    padding: 6px var(--cam-space-2);
   }
 }
 
-@media (max-width: 820px) {
-  .logo {
-    height: 18px;
+/* ── Home page redesign (owner, 2026-11-24) ───────────────────────────────
+   The « CAMLEAP homepage » mock-up, in the app's own palette and words:
+   its flag green is the app's teal (--cam-primary), its orange is the
+   motto gold (--cam-gold, as an accent edge only: on white it is too light
+   for text), its serif is Newsreader, its navy is --cam-official. Appended
+   last on purpose, like the option D block above: each rule here
+   re-points one there. */
+
+/* 1. The masthead (owner, 2026-11-25): one white row, sticky, the flag
+   ribbon under it. Left the front-door lockup: the ONEFOP emblem, a thin
+   rule, the CAMLEAP wordmark in navy and, on two lines under it, what the
+   acronym stands for; the three are one block as tall as the emblem. Right
+   the tabs, the current one underlined in teal on the row's foot, then,
+   past a rule, the other language as a text link and « Connexion » as a
+   navy outlined button. */
+.page {
+  --cam-header-height: 97px;
+}
+
+.simpleHeader {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--cam-portal-bg);
+}
+
+/* The lockup at the page's left edge, the tabs and tools at its right. */
+.simpleInner {
+  display: flex;
+  align-items: stretch;
+  gap: 0 var(--cam-space-6);
+  min-height: 92px;
+}
+
+.simpleLockup {
+  display: flex;
+  align-items: center;
+  gap: var(--cam-space-4);
+  margin-right: auto;
+  padding: var(--cam-space-2) 0;
+  text-decoration: none;
+}
+
+/* Never below 56px (brand.md). */
+.simpleEmblem {
+  display: block;
+  flex: none;
+  width: 66px;
+  height: auto;
+}
+
+.simpleRule {
+  flex: none;
+  width: 1px;
+  height: 56px;
+  background: var(--cam-portal-rule);
+}
+
+.simpleBrand {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.simpleLogo {
+  display: block;
+  width: 204px;
+  height: auto;
+}
+
+/* The full name: two balanced lines, no wider than the wordmark. */
+.simpleName {
+  max-width: 232px;
+  color: var(--cam-official);
+  font-size: 13px;
+  font-weight: var(--cam-font-weight-medium);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.simpleNav {
+  display: flex;
+  align-items: stretch;
+  gap: var(--cam-space-6);
+}
+
+.simpleNav a {
+  display: inline-flex;
+  align-items: center;
+  /* The same 3px above and below, so the words stay centred on the row. */
+  border-block: 3px solid transparent;
+  color: var(--cam-official);
+  font-size: 17px;
+  font-weight: var(--cam-font-weight-medium);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.simpleNav a:hover {
+  border-bottom-color: var(--cam-portal-rule);
+}
+
+/* The current tab: teal, heavier, and underlined, so colour is not the
+   only sign. */
+.simpleNav a.simpleNavCurrent {
+  border-bottom-color: var(--cam-primary);
+  color: var(--cam-primary);
+  font-weight: var(--cam-font-weight-semibold);
+}
+
+.simpleTools {
+  display: flex;
+  align-items: center;
+  gap: var(--cam-space-5);
+}
+
+/* The rule between the pages and the tools. */
+.simpleTools::before {
+  content: "";
+  width: 1px;
+  height: 32px;
+  background: var(--cam-portal-rule);
+}
+
+.simpleSignIn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--cam-space-5);
+  border: 1.5px solid var(--cam-official);
+  border-radius: var(--cam-radius-sm);
+  color: var(--cam-official);
+  font-size: 16px;
+  font-weight: var(--cam-font-weight-semibold);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.simpleSignIn:hover {
+  background: var(--cam-official);
+  color: var(--cam-on-dark);
+}
+
+/* The other language, as a text link. */
+.simpleLanguage :global(.cam-language-link) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  color: var(--cam-official);
+  font-size: 16px;
+  font-weight: var(--cam-font-weight-medium);
+  text-underline-offset: 4px;
+}
+
+.simpleLanguage :global(.cam-language-link-code) {
+  display: none;
+}
+
+.simpleMenuToggle {
+  display: none;
+  align-items: center;
+  gap: var(--cam-space-2);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cam-official);
+  font: inherit;
+  font-size: 16px;
+  font-weight: var(--cam-font-weight-semibold);
+  cursor: pointer;
+}
+
+.simpleMenuToggle[aria-expanded="true"] .menuChevron {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+/* The tricolour under the row, three equal thirds. */
+.simpleRibbon {
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--cam-flag-green) 0 33.33%,
+    var(--cam-flag-red) 33.33% 66.66%,
+    var(--cam-flag-yellow) 66.66% 100%
+  );
+}
+
+/* Small laptop: the row holds in both languages, set a little closer. */
+@media (max-width: 1180px) {
+  .simpleInner {
+    gap: 0 var(--cam-space-5);
   }
 
-  .signIn {
-    min-height: 0;
+  .simpleNav {
+    gap: var(--cam-space-5);
+  }
+
+  .simpleNav a {
+    font-size: 16px;
+  }
+
+  .simpleTools {
+    gap: var(--cam-space-4);
+  }
+
+  .simpleSignIn {
+    padding: 0 var(--cam-space-4);
+  }
+}
+
+/* Tablet and phone: the tabs fold behind Menu and open as a list under
+   the row; the language shows its code. */
+@media (max-width: 1023px) {
+  .simpleInner {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--cam-space-4);
+  }
+
+  .simpleMenuToggle {
+    display: inline-flex;
+  }
+
+  .simpleTools::before {
+    display: none;
+  }
+
+  .simpleNav {
+    display: none;
+    order: 3;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: 0;
+    padding: var(--cam-space-2) 0 var(--cam-space-3);
+    border-top: var(--cam-border-width) solid var(--cam-portal-hairline);
+  }
+
+  .simpleNav.simpleNavOpen {
+    display: flex;
+  }
+
+  .simpleNav a {
+    min-height: 48px;
+    border-block: 0;
+    font-size: 17px;
+  }
+
+  .simpleNav a.simpleNavCurrent {
+    padding-left: var(--cam-space-3);
+    box-shadow: inset 3px 0 0 var(--cam-primary);
+  }
+
+  .simpleLanguage :global(.cam-language-link-name) {
+    display: none;
+  }
+
+  .simpleLanguage :global(.cam-language-link-code) {
+    display: inline;
+  }
+}
+
+/* A phone: two rows, the lockup on the first, « Connexion », the
+   language and Menu on the second. At that height the header scrolls away
+   instead of staying pinned. */
+@media (max-width: 640px) {
+  .page {
+    --cam-header-height: 0px;
+  }
+
+  .simpleHeader {
+    position: static;
+  }
+
+  .simpleLockup {
+    flex-basis: 100%;
+    gap: var(--cam-space-3);
+    margin-right: 0;
+    padding: var(--cam-space-3) 0 var(--cam-space-2);
+  }
+
+  .simpleEmblem {
+    width: 60px;
+  }
+
+  .simpleLogo {
+    width: 178px;
+  }
+
+  .simpleName {
+    font-size: 12.5px;
+  }
+
+  .simpleTools {
+    order: 2;
+    flex-basis: 100%;
+    justify-content: flex-end;
+    border-top: var(--cam-border-width) solid var(--cam-portal-hairline);
+    padding: var(--cam-space-1) 0;
+  }
+
+  .simpleTools .simpleSignIn {
+    order: -1;
+    margin-right: auto;
     padding: 0;
     border: 0;
-    color: var(--cam-primary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 
-  .signIn:hover {
+  .simpleTools .simpleSignIn:hover {
     background: none;
+    color: var(--cam-official);
+  }
+}
+
+.footer :focus-visible {
+  outline-color: var(--cam-official-motto);
+}
+
+/* 3. Hero: the journey on a tinted panel, given a little more of the row
+   than before so its three controls keep one line inside the panel. */
+@media (min-width: 1081px) {
+  .heroGrid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(440px, 1fr);
+  }
+}
+
+.heroPanel {
+  padding: var(--cam-space-4);
+  background: var(--cam-surface-subtle);
+}
+
+/* 4. Online services: three cards on the tinted ground, a coloured top
+   edge each (teal: the way in; gold: coming back; navy: help). */
+.services.sectionWash {
+  background: var(--cam-surface-subtle);
+  border-top: var(--cam-border-width) solid var(--cam-portal-hairline);
+  border-bottom: var(--cam-border-width) solid var(--cam-portal-hairline);
+}
+
+.servicesGrid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  border: 0;
+  background: none;
+}
+
+.service {
+  gap: var(--cam-space-3);
+  border: var(--cam-border-width) solid var(--cam-portal-hairline);
+  border-top-width: 6px;
+  border-radius: 0;
+  background: var(--cam-portal-panel);
+}
+
+.service + .service {
+  border-left: var(--cam-border-width) solid var(--cam-portal-hairline);
+}
+
+/* No chevron: the cue line under the sentence says where the card goes. */
+.service::after {
+  display: none;
+}
+
+.serviceTeal {
+  border-top-color: var(--cam-primary);
+}
+
+.serviceGold {
+  border-top-color: var(--cam-gold);
+}
+
+.serviceNavy {
+  border-top-color: var(--cam-official);
+}
+
+.serviceIcon {
+  color: var(--cam-primary);
+}
+
+.serviceGold .serviceIcon {
+  color: var(--cam-gold-dark);
+}
+
+.serviceNavy .serviceIcon {
+  color: var(--cam-official);
+}
+
+.serviceTitle {
+  color: var(--cam-portal-ink);
+  font-size: 22px;
+  font-weight: var(--cam-font-weight-bold);
+}
+
+.serviceBody {
+  flex: 1;
+}
+
+/* Teal text on the teal card, navy on the other two: gold is too light for
+   text on white (2.2:1), so it stays an edge. */
+.serviceCue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cam-space-1);
+  font-size: 17px;
+  font-weight: var(--cam-font-weight-semibold);
+  color: var(--cam-official);
+}
+
+.serviceTeal .serviceCue {
+  color: var(--cam-primary);
+}
+
+.service:hover {
+  background: var(--cam-portal-panel);
+  box-shadow: var(--cam-shadow-md);
+}
+
+.service:hover .serviceTitle {
+  text-decoration: none;
+}
+
+.service:hover .serviceCue {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* 5. The programme's phases as cards (home page only; the programme page
+   keeps its stacked list). The pilot's card is outlined in teal; each
+   state is a tag on the number's line. */
+.phases:not(.phasesVertical) > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cam-space-3);
+  border: var(--cam-border-width) solid var(--cam-portal-rule);
+  background: var(--cam-portal-panel);
+}
+
+.phases:not(.phasesVertical) > li.phaseNow {
+  border: 2px solid var(--cam-primary);
+}
+
+.phases:not(.phasesVertical) > li::after,
+.phases:not(.phasesVertical) > li:last-child::after {
+  display: none;
+}
+
+.phaseHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cam-space-3);
+}
+
+.phases:not(.phasesVertical) .phaseMarker {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--cam-official);
+  font-family: var(--cam-font-serif);
+  font-size: 40px;
+  font-weight: var(--cam-font-weight-bold);
+  line-height: 1;
+}
+
+.phases:not(.phasesVertical) > li.phaseNow .phaseMarker {
+  background: none;
+  color: var(--cam-primary);
+}
+
+.phases:not(.phasesVertical) .state {
+  white-space: nowrap;
+  min-height: 0;
+  margin: 0;
+  padding: 3px 10px;
+  font-size: 14px;
+  font-weight: var(--cam-font-weight-bold);
+  line-height: 1.4;
+  text-align: right;
+}
+
+.phaseTag1 {
+  background: var(--cam-primary);
+  color: var(--cam-on-dark);
+}
+
+.phases > li.phaseNow .phaseTag1 {
+  color: var(--cam-on-dark);
+}
+
+.phaseTag2 {
+  background: var(--cam-official);
+  color: var(--cam-on-dark);
+}
+
+.phaseTag3 {
+  border: var(--cam-border-width) solid var(--cam-official);
+  color: var(--cam-official);
+}
+
+.phaseTag4 {
+  background: var(--cam-surface-subtle);
+  color: var(--cam-portal-muted);
+}
+
+.phases:not(.phasesVertical) > li h3 {
+  margin: 0;
+  color: var(--cam-official);
+}
+
+@media (min-width: 821px) {
+  .phases:not(.phasesVertical) {
+    gap: var(--cam-space-5);
+  }
+}
+
+/* 6. Who participates: white cards on the tinted ground, a plain icon. */
+.participant {
+  gap: var(--cam-space-3);
+  border: var(--cam-border-width) solid var(--cam-portal-hairline);
+  border-radius: 0;
+  background: var(--cam-portal-panel);
+}
+
+.participantIcon {
+  color: var(--cam-primary);
+}
+
+.participant h3 {
+  margin: 0;
+  color: var(--cam-official);
+}
+
+.participant .textLink {
+  padding-top: var(--cam-space-2);
+}
+
+/* The data promise: a navy band under the two families. */
+.privacyBand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cam-space-6) var(--cam-space-7);
+  background: var(--cam-official);
+  color: var(--cam-on-dark);
+}
+
+.privacyIcon {
+  flex: none;
+  color: var(--cam-on-official);
+}
+
+.privacyText {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cam-space-2);
+}
+
+.page .privacyText h2 {
+  margin: 0;
+  font-size: 30px;
+  color: var(--cam-on-dark);
+}
+
+.page .privacyText p {
+  font-size: 18px;
+  color: var(--cam-on-official-muted);
+}
+
+.privacyAction {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--cam-space-6);
+  border: 2px solid var(--cam-on-dark);
+  color: var(--cam-on-dark);
+  font-size: 17px;
+  font-weight: var(--cam-font-weight-semibold);
+  text-decoration: none;
+}
+
+.privacyAction:hover {
+  background: var(--cam-official-hover);
+}
+
+.privacyBand :focus-visible {
+  outline-color: var(--cam-official-motto);
+}
+
+/* 7. FAQ: where to write, beside the questions. */
+.faqLayout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cam-space-7) var(--cam-space-9);
+}
+
+.faqIntro {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cam-space-3);
+}
+
+.page .faqIntro h2 {
+  margin: 0;
+}
+
+.faqIntro a {
+  color: var(--cam-primary);
+  font-weight: var(--cam-font-weight-semibold);
+}
+
+.faqLayout .faq {
+  flex: 2 1 480px;
+  min-width: 0;
+  max-width: none;
+  border-top: 2px solid var(--cam-official);
+}
+
+.faqLayout .faq details:first-child {
+  border-top: 0;
+}
+
+@media (max-width: 720px) {
+
+  .heroPanel {
+    padding: var(--cam-space-3);
+  }
+}
+
+/* 8. Footer: three columns, then the legal basis and the ribbon. */
+.footerColumns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cam-space-7) var(--cam-space-9);
+}
+
+.footerIdentity {
+  flex: 2 1 320px;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cam-space-3);
+}
+
+.footerMarks {
+  display: flex;
+  align-items: center;
+  gap: var(--cam-space-5);
+  margin-bottom: var(--cam-space-2);
+}
+
+.footerLogo {
+  display: block;
+  height: 24px;
+  width: auto;
+}
+
+.footerColumn {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cam-space-3);
+}
+
+.page .footerHeading {
+  margin: 0 0 var(--cam-space-1);
+  font-family: var(--cam-font-sans);
+  font-size: 17px;
+  font-weight: var(--cam-font-weight-bold);
+  letter-spacing: 0;
+  color: var(--cam-on-dark);
+}
+
+.footerColumn a {
+  color: var(--cam-on-official-muted);
+  text-decoration: none;
+}
+
+.footerColumn a:hover {
+  color: var(--cam-on-dark);
+  text-decoration: underline;
+}
+
+.footerLegal {
+  margin-top: var(--cam-space-7);
+}
+
+/* A small phone: the footer's plated logo. */
+@media (max-width: 440px) {
+  .logoPlate {
+    padding: 5px 6px;
+  }
+}
+
+/* ── Tidy: one spacing standard for the home page (owner, 2026-11-25) ──
+   Every band breathes the same: 80px above and below on a wide screen,
+   64px on a tablet, 48px on a phone. Every row of cards sits 24px apart
+   and every card is padded 32px (24px on a phone). Rules above that
+   said otherwise were written one section at a time. */
+.hero,
+.services,
+.services.sectionWash,
+.section,
+.closing {
+  padding: var(--cam-portal-band-pad) 0;
+}
+
+/* The hero is closer to the header than a band to the next, so it ends
+   inside the first screen of a laptop. */
+.hero {
+  padding-block: var(--cam-portal-hero-pad);
+}
+
+/* A heading runs on one line where it fits; a sentence under it keeps the
+   measure. */
+.sectionHead {
+  max-width: none;
+  margin-bottom: var(--cam-space-6);
+}
+
+.closing p,
+.serviceBody,
+.participant p {
+  text-wrap: pretty;
+}
+
+.servicesGrid,
+.phases,
+.grid2 {
+  gap: var(--cam-portal-card-gap);
+}
+
+.service,
+.phases:not(.phasesVertical) > li,
+.participant {
+  padding: var(--cam-portal-card-pad);
+}
+
+.privacyBand {
+  margin-top: var(--cam-space-7);
+  padding: var(--cam-portal-card-pad) var(--cam-space-7);
+}
+
+/* The footer: the legal line had lost its margin to a reset and sat on
+   the flag ribbon. */
+.footer {
+  padding-top: var(--cam-space-8);
+}
+
+.page .footerLegal {
+  margin: var(--cam-space-7) 0 0;
+  padding: var(--cam-space-5) 0 var(--cam-space-6);
+}
+
+@media (max-width: 900px) {
+  .page {
+    --cam-portal-band-pad: var(--cam-space-8);
+  }
+}
+
+@media (max-width: 720px) {
+  .page {
+    --cam-portal-hero-pad: var(--cam-space-6);
+    --cam-portal-band-pad: var(--cam-space-7);
+    --cam-portal-card-pad: var(--cam-space-5);
+    --cam-portal-card-gap: var(--cam-space-4);
   }
 
-  .service + .service {
-    border-left: 0;
-    border-top: var(--cam-border-width) solid var(--cam-portal-rule);
+  .privacyBand {
+    padding: var(--cam-portal-card-pad);
   }
 
-  .footerIdentity {
-    flex-direction: column;
+  .footer {
+    padding-top: var(--cam-space-7);
   }
+
+  .page .footerLegal {
+    margin-top: var(--cam-space-6);
+  }
+}
+
+/* On a wide screen the hero's figure stops at 760px (it reaches that at
+   about 1700px): wider, its 4:3 frame filled the first screen. */
+@media (min-width: 1700px) {
+  .heroGrid {
+    grid-template-columns: minmax(0, 1fr) 760px;
+  }
+}
+
+/* Footer: what CAMLEAP stands for, then who runs it. */
+.footerName {
+  color: var(--cam-on-official);
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.footerColumn {
+  font-size: 17px;
+}
+
+/* Programme and help: the headings fit the aside, the text reads at the
+   home page's sizes, and everything starts on the page's left edge. */
+.page .sectionGrid > h2 {
+  font-size: clamp(28px, 2.4vw, 38px);
+  text-wrap: balance;
+}
+
+.page .phasesVertical,
+.page .stack > .grid2 {
+  margin-top: var(--cam-space-6);
+}
+
+/* The tabs' own padding (12px) hangs in the gutter; 4px of it is the
+   focus ring's room. */
+.subnav {
+  font-size: 16px;
+}
+
+.subnav a:first-child {
+  margin-left: calc(-1 * var(--cam-space-3));
+}
+
+.sectionGrid .faq {
+  max-width: none;
+}
+
+.facts dt,
+.facts dd,
+.tags li,
+.state {
+  font-size: 16px;
+}
+
+.sectionWash .note {
+  background: var(--cam-portal-panel);
+}
+
+.phasesVertical .phaseMarker {
+  font-size: 15px;
 }

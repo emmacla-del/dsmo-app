@@ -1,0 +1,230 @@
+/* The white CAMLEAP masthead. Tokens only (hex-in-module-css). See
+   AppMasthead.tsx and CamleapMark.tsx; the public site's own header is in
+   landing/portal.module.css (.simpleHeader) and shares these measures. */
+
+.masthead,
+.masthead *,
+.mark {
+  box-sizing: border-box;
+}
+
+.masthead {
+  background: var(--cam-surface);
+  font-family: var(--cam-font-sans);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cam-space-4);
+  height: calc(var(--cam-app-masthead-height) - 5px);
+  padding: 0 var(--masthead-gutter);
+}
+
+.masthead {
+  --masthead-gutter: var(--cam-space-8);
+}
+
+.home {
+  text-decoration: none;
+}
+
+.home:focus-visible {
+  outline: 2px solid var(--cam-focus);
+  outline-offset: 4px;
+  border-radius: var(--cam-radius-sm);
+}
+
+/* A hairline from gutter to gutter, opened by a short tricolour of three
+   equal thirds. */
+.ribbon {
+  height: 5px;
+  margin: 0 var(--masthead-gutter);
+  background:
+    linear-gradient(
+        90deg,
+        var(--cam-flag-green) 0 33.33%,
+        var(--cam-flag-red) 33.33% 66.66%,
+        var(--cam-flag-yellow) 66.66% 100%
+      )
+      left / 120px 100% no-repeat,
+    linear-gradient(var(--cam-border), var(--cam-border)) left bottom / 100% 1px no-repeat;
+}
+
+.ribbonFlush {
+  margin: 0;
+  background:
+    linear-gradient(
+        90deg,
+        var(--cam-flag-green) 0 33.33%,
+        var(--cam-flag-red) 33.33% 66.66%,
+        var(--cam-flag-yellow) 66.66% 100%
+      )
+      left var(--masthead-gutter) top / 120px 100% no-repeat,
+    linear-gradient(var(--cam-border), var(--cam-border)) left bottom / 100% 1px no-repeat;
+}
+
+.tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cam-space-4);
+}
+
+.language :global(.cam-language-link) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  color: var(--cam-official);
+  font-size: 16px;
+  font-weight: var(--cam-font-weight-medium);
+  text-underline-offset: 4px;
+}
+
+.language :global(.cam-language-link-code) {
+  display: none;
+}
+
+/* ── The mark ── */
+
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.logo {
+  display: block;
+  flex: none;
+  width: 204px;
+  height: auto;
+}
+
+/* Two balanced lines beside the wordmark, after a thin rule. */
+.name {
+  max-width: 260px;
+  padding-left: 18px;
+  border-left: var(--cam-border-width) solid var(--cam-slate-300);
+  color: var(--cam-slate-600);
+  font-size: 13px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* Never squeezed: the search or the title beside it gives way. */
+.markCompact {
+  flex: none;
+  gap: 14px;
+}
+
+.markCompact .logo {
+  width: 152px;
+}
+
+.markCompact .name {
+  width: max-content;
+  max-width: 210px;
+  padding-left: 14px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+/* A bar that also carries a title or a search: no room beside the wordmark
+   below 1360px, so the name goes under it. */
+@media (max-width: 1359px) {
+  .markCompact {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .markCompact .name {
+    max-width: 196px;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* The questionnaire header is pinned and holds three things: on a phone it
+   keeps the wordmark alone. */
+@media (max-width: 599px) {
+  .markShort .name {
+    display: none;
+  }
+}
+
+/* ── Over a rail (the respondent's space) ── */
+
+.workspace {
+  --masthead-gutter: var(--cam-space-4);
+}
+
+@media (min-width: 641px) and (max-width: 1023px) {
+  .masthead {
+    --masthead-gutter: var(--cam-space-5);
+  }
+}
+
+@media (min-width: 900px) {
+  .workspace {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+}
+
+@media (max-width: 640px) {
+  .masthead {
+    --masthead-gutter: var(--cam-space-4);
+  }
+
+  .row {
+    height: 84px;
+  }
+
+  .mark {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .logo {
+    width: 178px;
+  }
+
+  .name {
+    max-width: 205px;
+    padding-left: 0;
+    border-left: 0;
+    font-size: 12px;
+  }
+
+  .markCompact .logo {
+    width: 128px;
+  }
+
+  .markCompact .name {
+    max-width: 190px;
+  }
+
+  .language :global(.cam-language-link-name) {
+    display: none;
+  }
+
+  .language :global(.cam-language-link-code) {
+    display: inline;
+  }
+}
+
+/* The printed registration receipt keeps the mark, at its paper margin. */
+@media print {
+  .masthead {
+    --masthead-gutter: 20mm;
+  }
+
+  .tools {
+    display: none;
+  }
+}

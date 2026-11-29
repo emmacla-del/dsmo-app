@@ -32,10 +32,14 @@ export function FormSectionCard({
   className,
   style,
 }: FormSectionCardProps) {
+  const flat = style?.background === "transparent";
   return (
     <div
       id={id}
-      className={className}
+      // A real card only: the table sections pass a transparent, borderless
+      // style and stay flat (SectionRenderer), so they keep their padding
+      // and their pinned heading paints the page's ground.
+      className={[flat ? null : "cam-form-card", className].filter(Boolean).join(" ") || undefined}
       style={{
         background: "var(--cam-surface)",
         border: "1px solid var(--cam-border)",
@@ -50,6 +54,8 @@ export function FormSectionCard({
     >
       {(title || badge || status) && (
         <div
+          // Unpinned while the phone keyboard is up (globals.css).
+          className={title ? "cam-pinned-head" : undefined}
           style={{
             ...(title ? pinnedSubsectionHeadStyle : { marginBottom: 16 }),
             display: "flex",
@@ -82,6 +88,7 @@ export function FormSectionCard({
                 wizards' group headings. */}
             {title && (
               <h2
+                className="cam-form-card-title"
                 style={{
                   fontSize: "var(--cam-font-size-xl)",
                   fontWeight: "var(--cam-font-weight-bold)",
@@ -95,6 +102,8 @@ export function FormSectionCard({
             )}
             {description && (
               <p
+                // 14px on a phone (globals.css, .cam-form-desc).
+                className="cam-form-desc"
                 style={{
                   fontSize: "var(--cam-font-size-xs, 0.8125rem)",
                   color: "var(--cam-text-muted)",

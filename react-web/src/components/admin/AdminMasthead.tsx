@@ -6,7 +6,8 @@ import { Suspense, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Lock, Search } from "lucide-react";
 import { NotificationBell } from "./NotificationBell";
-import { OfficialBand } from "@/components/brand/OfficialBand";
+import { CamleapMark } from "@/components/brand/CamleapMark";
+import { MastheadRibbon } from "@/components/brand/MastheadRibbon";
 import { LanguageLink } from "@/components/LanguageLink";
 import { useAuthStore } from "@/lib/auth-store";
 import { adminHomeFor } from "@/lib/nav-profiles";
@@ -25,15 +26,12 @@ export interface AdminMastheadProps {
 
 /**
  * Institutional header of every staff-console page (admin-layout-spec §2,
- * revision 3): the national tricolour, then the official band of the whole
- * platform (OfficialBand, option D: the Republic, the ONEFOP emblem on its
- * white disc, the ministry; owner, 2026-11-11, replacing the coat of arms of
- * 2026-11-08), then the application bar (CAMLEAP, the console name, a
+ * revision 3): one white bar (CAMLEAP and its full name, the console name, a
  * search of the establishment register, the enforced territorial scope, the
- * other language, notifications and the account). It spans the window above
- * the rail, as on the canvas boards (2026-11-08). Brand rule (docs/standards/brand.md): the State speaks in the
- * band, CAMLEAP is the product in the bar; the ONEFOP emblem is
- * never drawn below 56px, so below 820px the band names ONEFOP in words.
+ * other language, notifications and the account) over a hairline that opens
+ * with a short tricolour, as on every screen but the public site. It spans the window above the rail, as on the canvas boards
+ * (2026-11-08). The navy official band that stood over the bar is gone, as
+ * everywhere (owner, 2026-11-25; docs/standards/brand.md).
  */
 export function AdminMasthead({ scopeLabel, scopeTitle, menuButton, account }: AdminMastheadProps) {
   const t = useTranslations("adminLayout");
@@ -45,12 +43,10 @@ export function AdminMasthead({ scopeLabel, scopeTitle, menuButton, account }: A
 
   return (
     <header className="cam-admin-masthead" aria-label={t("mastheadAriaLabel")}>
-      <OfficialBand console />
       <div className="cam-admin-masthead-bar">
         {menuButton}
         <Link href={adminHomeFor(role)} className="cam-admin-masthead-brand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/camleap-logo.svg" alt="CAMLEAP" width={142} height={20} />
+          <CamleapMark compact />
           <span className="cam-admin-masthead-console">{t("consoleName")}</span>
         </Link>
         {canSearch && (
@@ -70,6 +66,7 @@ export function AdminMasthead({ scopeLabel, scopeTitle, menuButton, account }: A
           {account}
         </div>
       </div>
+      <MastheadRibbon flush />
     </header>
   );
 }

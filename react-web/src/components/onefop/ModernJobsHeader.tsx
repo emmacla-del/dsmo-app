@@ -4,7 +4,13 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { asUiLocale } from "@/lib/register-i18n";
 import { referencePeriodPhrases } from "@/lib/onefop-period-label";
+import { CamleapMark } from "@/components/brand/CamleapMark";
 import type { ServerSaveState } from "@/lib/use-onefop-server-save";
+import { useTextEntryFocus } from "@/lib/use-text-entry-focus";
+
+/** Where the masthead lets go while the keyboard is up: phones and tablets,
+ * the widths at which the Flutter wizard does the same. */
+const UNPIN_QUERY = "(max-width: 1023px)";
 
 export interface ModernJobsHeaderProps {
   entityType: string;
@@ -43,7 +49,7 @@ export interface ModernJobsHeaderProps {
 
 /**
  * The sticky masthead of both respondent wizards (Modern Jobs and VT), on
- * white: the ONEFOP wordmark on the left; the establishment, the survey
+ * white: CAMLEAP and its full name on the left; the establishment, the survey
  * and the campaign centred between them; the auto-save status, PDF preview and workspace on
  * the right. Saving on demand lives in each wizard's footer, and the
  * language is chosen before the wizard (login page, or the browser's
@@ -63,7 +69,6 @@ export function ModernJobsHeader({
 }: ModernJobsHeaderProps) {
   const locale = useLocale();
   const t = useTranslations("modernJobs.header");
-  const tLanding = useTranslations("landingPage");
 
   const isVt = ["vt", "vocationaltraining", "vocational_training"].includes(entityType.toLowerCase());
 
@@ -92,24 +97,43 @@ export function ModernJobsHeader({
   // Publish the header height so the rail and subsection headings stay pinned
   // directly below it, and so focus/scroll targets remain visible.
   const headerRef = useRef<HTMLElement | null>(null);
+  // The wizard the masthead heads: its parent, which also receives the
+  // published height.
+  const rootRef = useRef<HTMLElement | null>(null);
+  // Below 1024px, while a text field of the wizard has focus — that is,
+  // while the phone's keyboard is up — the masthead stops being pinned and
+  // scrolls away with the page, so the questions get the room above the
+  // keyboard (owner, 2026-11-28, as in the Flutter wizard). Pinned again as
+  // soon as the field loses focus. Wide screens keep it pinned throughout.
+  const typing = useTextEntryFocus(rootRef);
   useEffect(() => {
     const header = headerRef.current;
     const root = header?.parentElement;
     if (!header || !root) return;
+    rootRef.current = root;
+    const narrow =
+      typeof window.matchMedia === "function" ? window.matchMedia(UNPIN_QUERY) : null;
     const publish = () => {
-      const height = `${header.offsetHeight}px`;
+      // Unpinned, it covers nothing: the rail, the section headings and the
+      // focus margins that sit under it move to the top.
+      const unpinned = typing && (narrow?.matches ?? false);
+      const height = unpinned ? "0px" : `${header.offsetHeight}px`;
       root.style.setProperty("--mj-header-h", height);
       root.style.setProperty("--mj-header-block", height);
       root.style.setProperty("--cam-wizard-rail-top", height);
     };
     publish();
-    if (typeof ResizeObserver === "undefined") return;
+    narrow?.addEventListener?.("change", publish);
+    if (typeof ResizeObserver === "undefined") {
+      return () => narrow?.removeEventListener?.("change", publish);
+    }
     const observer = new ResizeObserver(publish);
     observer.observe(header);
     return () => {
       observer.disconnect();
+      narrow?.removeEventListener?.("change", publish);
     };
-  }, []);
+  }, [typing]);
 
   const isEn = locale.startsWith("en");
   // One sentence names the declaration: "Recensement emplois modernes des
@@ -145,13 +169,19 @@ export function ModernJobsHeader({
     whiteSpace: "nowrap",
   } as const;
 
+  const pdfLabel = isGeneratingPdf
+    ? "PDF..."
+    : isEn
+      ? (isPreviewActive ? "Hide Preview" : "PDF Preview")
+      : (isPreviewActive ? "Masquer l'aperçu" : "Aperçu PDF");
+
   return (
     <header
       ref={headerRef}
       className="cam-masthead"
+      data-typing={typing ? "" : undefined}
       style={{
         background: "var(--cam-surface)",
-        borderBottom: "1px solid var(--cam-border)",
       }}
     >
       <style>{`
@@ -160,6 +190,7 @@ export function ModernJobsHeader({
           position: sticky;
           top: 0;
           z-index: 50;
+          --masthead-gutter: 24px;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
           text-rendering: optimizeLegibility;
@@ -174,22 +205,11 @@ export function ModernJobsHeader({
           grid-template-areas: "brand title actions";
           align-items: center;
           gap: 24px;
-          padding: 10px 24px;
+          padding: 10px var(--masthead-gutter);
         }
         .cam-masthead-brand {
           grid-area: brand;
           justify-self: start;
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          gap: var(--cam-space-1);
-        }
-        .cam-masthead-brand img { display: block; width: 120px; height: auto; }
-        .cam-masthead-brand span {
-          font-size: var(--cam-font-size-2xs);
-          line-height: var(--cam-line-height-ui);
-          color: var(--cam-text-muted);
-          white-space: nowrap;
         }
         /* Centred in the room between wordmark and actions (owner,
            2026-10-22), not on the bar's own centre: that needs equal side
@@ -201,27 +221,53 @@ export function ModernJobsHeader({
           .cam-masthead-workspace-label { display: none; }
         }
         .cam-masthead-actions { grid-area: actions; justify-self: end; }
+        /* Keyboard up on a phone or tablet: the masthead scrolls away. */
+        @media (max-width: 1023px) {
+          .cam-masthead[data-typing] { position: relative; }
+        }
         /* Narrow viewports: wordmark and actions on the first line, the centre block below. */
         @media (max-width: 899px) {
+          .cam-masthead { --masthead-gutter: 16px; }
           .cam-masthead-row {
             grid-template-columns: auto 1fr;
             grid-template-areas: "brand actions" "title title";
             gap: 8px 16px;
-            padding: 8px 16px;
+            padding: 8px var(--masthead-gutter);
           }
           .cam-masthead-actions { flex-wrap: wrap; justify-content: flex-end; }
+        }
+        /* Phones: one pinned line — the wordmark, who is declaring, and
+           the PDF and workspace buttons as icons (owner, 2026-11-29). The
+           survey sentence is not shown: it is the same on every screen, and
+           the start screen names the survey (owner, 2026-11-29). */
+        @media (max-width: 599px) {
+          .cam-masthead-row {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            grid-template-areas: "brand title actions";
+            gap: 12px;
+          }
+          .cam-masthead-brand img { width: 104px; }
+          .cam-masthead-title { text-align: left; }
+          .cam-masthead-title > div:first-child {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .cam-masthead-title > div:first-child > span:first-child {
+            font-size: var(--cam-font-size-base) !important;
+          }
+          .cam-masthead-survey { display: none; }
+          .cam-masthead-pdf-label { display: none; }
+          .cam-masthead-actions { flex-wrap: nowrap; gap: 6px !important; }
         }
       `}</style>
       {/* Two sizes: 18 for who is declaring, 13 for the survey line and the
           buttons. The name is
           semibold, not bold: the page's own title is the one bold anchor. */}
       <div className="cam-masthead-row">
-        {/* A working screen: the CAMLEAP logo alone, ONEFOP as a line of
-            text under it, not a second logo (docs/standards/brand.md). */}
+        {/* CAMLEAP and its full name, as on every screen (owner, 2026-11-25). */}
         <div className="cam-masthead-brand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/camleap-logo.svg" alt="CAMLEAP" width={270} height={38} />
-          <span>{tLanding("endorsement")}</span>
+          <CamleapMark compact shortOnPhone />
         </div>
 
         {/* After the wordmark: who is declaring, in which survey, for which round */}
@@ -282,12 +328,14 @@ export function ModernJobsHeader({
                 opacity: isGeneratingPdf ? 0.7 : 1,
               }}
               title={isEn ? "Official PDF Preview" : "Aperçu PDF officiel"}
+              // Its name, for the phone where the words are hidden.
+              aria-label={pdfLabel}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <path d="M14 2v6h6M8 13h8M8 17h8" />
               </svg>
-              {isGeneratingPdf ? "PDF..." : isEn ? (isPreviewActive ? "Hide Preview" : "PDF Preview") : (isPreviewActive ? "Masquer l'aperçu" : "Aperçu PDF")}
+              <span className="cam-masthead-pdf-label">{pdfLabel}</span>
             </button>
           )}
 
@@ -316,6 +364,9 @@ export function ModernJobsHeader({
           </button>
         </div>
       </div>
+      {/* No tricolour ribbon under the wordmark here (owner, 2026-11-29):
+          the questionnaire's bar is a working tool. The other mastheads
+          keep theirs. */}
     </header>
   );
 }

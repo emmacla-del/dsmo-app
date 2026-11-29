@@ -264,7 +264,7 @@ export function FieldRenderer({
         </legend>
         <FieldControl field={field} value={value} onChange={onChange} hasError={hasError} locale={locale} />
         {hasError && (
-          <p id={errorId} role="alert" style={errorTextStyle}>
+          <p id={errorId} role="alert" className="cam-field-error" style={errorTextStyle}>
             {cleanMessage}
           </p>
         )}
@@ -288,7 +288,7 @@ export function FieldRenderer({
         <p style={selectAllHintStyle}>{t("fieldRenderer.selectAllApply")}</p>
         <FieldControl field={field} value={value} onChange={onChange} hasError={hasError} locale={locale} />
         {hasError && (
-          <p id={errorId} role="alert" style={errorTextStyle}>
+          <p id={errorId} role="alert" className="cam-field-error" style={errorTextStyle}>
             {cleanMessage}
           </p>
         )}

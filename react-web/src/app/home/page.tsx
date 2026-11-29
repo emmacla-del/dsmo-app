@@ -18,6 +18,7 @@ import { NewDeclarationDialog } from "@/components/NewDeclarationDialog";
 import { activeQuarterQueryOptions, meQueryOptions, myCompanyQueryOptions, mySubmissionsQueryOptions, myNotificationsQueryOptions } from "@/lib/shared-queries";
 import { campaignPhrase, respondentTypeLabel } from "@/lib/respondent-identity";
 import { formatCampaignDate } from "@/lib/campaigns";
+import { daysLeftToFile } from "@/lib/campaign-days-left";
 import { formatDoualaDate } from "@/lib/douala-date";
 import { asUiLocale } from "@/lib/register-i18n";
 import { referencePeriodLabel } from "@/lib/onefop-period-label";
@@ -246,6 +247,13 @@ export default function HomeLandingPage() {
       ? (campaignSubmission?.raw as { rejectionReason?: string | null }).rejectionReason ?? null
       : null;
 
+  // Days left to file, while the survey is still the respondent's to do
+  // (owner, 2026-11-28, as in the Flutter home): amber in the last week.
+  const daysLeft =
+    quarter?.isOpen && !surveyLoading && (surveyState === "none" || surveyState === "draft" || surveyState === "correction")
+      ? daysLeftToFile(quarter.deadline)
+      : null;
+
   const locationParts = [company?.subdivision, company?.department, company?.region].filter(Boolean);
   const locationText = locationParts.length > 0 ? locationParts.join(", ") : null;
   // Identity line: what the respondent is and the number they sign in with.
@@ -272,11 +280,18 @@ export default function HomeLandingPage() {
 
       {/* ── The one thing to do: this campaign's survey ──
           Its state and a single action that follows it. No box: sections are
-          told apart by their headings and a hairline (CLAUDE.md §8). */}
-      <section aria-labelledby="home-survey-heading" className="cam-home-section">
+          told apart by their headings and a hairline (CLAUDE.md §8); on a
+          phone, a card with the tricolour across its top (§8, third exception). */}
+      <section aria-labelledby="home-survey-heading" className="cam-home-section is-campaign">
         <h2 id="home-survey-heading" className="cam-home-h2">
           {campaign || (quarter?.label ?? t("homeLandingPage.campaignStatusTitle"))}
         </h2>
+        {daysLeft !== null && (
+          <p className={`cam-home-days-left${daysLeft <= 7 ? " is-soon" : ""}`}>
+            <span className="cam-home-days-left-count">{t("homeLandingPage.daysLeft", { days: daysLeft })}</span>{" "}
+            <span className="cam-home-body">{t("homeLandingPage.daysLeftTail")}</span>
+          </p>
+        )}
         <div className="cam-home-row-side">
           {quarter && !quarter.isOpen && (
             <span className="cam-badge cam-badge-neutral">{t("homeLandingPage.campaignClosedBadge")}</span>

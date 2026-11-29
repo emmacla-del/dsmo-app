@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ApiError, getResetQuestions, verifyResetAnswers } from "@/lib/api-client";
-import { AuthHeader } from "@/components/auth/AuthHeader";
 import { PasswordVisibilityToggle } from "@/components/auth/PasswordVisibilityToggle";
 
 type Question = { key: string; question: string };
@@ -68,8 +67,6 @@ export default function ForgotPasswordPage() {
   return (
     <main className="cam-auth-page">
       <div className="wrap">
-        <AuthHeader />
-
         <div className="card">
           <div className="card-body">
             <h1 className="brand-name receipt-title">

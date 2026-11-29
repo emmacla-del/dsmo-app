@@ -15,7 +15,6 @@ import {
   previewStaffInvitation,
   territoryPhrase,
 } from "@/lib/staff-invitations";
-import { AuthHeader } from "@/components/auth/AuthHeader";
 import { GroupSignUpForm } from "@/components/auth/GroupSignUpForm";
 import { PasswordVisibilityToggle } from "@/components/auth/PasswordVisibilityToggle";
 
@@ -257,7 +256,6 @@ function InscriptionAgentContent() {
   return (
     <main className="cam-auth-page">
       <div className="wrap">
-        <AuthHeader />
         <div className="card">
           <div className="card-body">{body}</div>
           {/* The way back to sign-in, as on the other auth cards. Left out

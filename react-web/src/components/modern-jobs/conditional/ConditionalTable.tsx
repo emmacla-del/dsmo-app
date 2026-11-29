@@ -12,7 +12,7 @@ import {
 } from "./gateway-catalog";
 
 import { extractCleanErrorMessage } from "@/lib/onefop-validation";
-import { TableInstructionContext } from "@/components/onefop/table/TableQuestionHeading";
+import { TableErrorContext, TableInstructionContext } from "@/components/onefop/table/TableQuestionHeading";
 
 export { isCompanionHiddenByGateway, resolveTableStatusFieldId } from "./gateway-catalog";
 
@@ -64,9 +64,11 @@ export function ConditionalTable({
   // one table off from the next, and the two together drew two lines and
   // some 100px between tables (owner, 2026-10-22).
   const frameStyle: React.CSSProperties = {};
-  const errorBox = errorMessage && (
+  const cleanError = errorMessage ? extractCleanErrorMessage(errorMessage) : null;
+  const errorBox = cleanError && (
     <div
       role="alert"
+      className="cam-table-error-top"
       style={{
         padding: "8px 12px",
         marginBottom: 12,
@@ -78,17 +80,21 @@ export function ConditionalTable({
         fontWeight: 600,
       }}
     >
-      {extractCleanErrorMessage(errorMessage)}
+      {cleanError}
     </div>
   );
 
   if (status === "REPORTED" || !isQuizGovernedTable(tableField)) {
     return (
-      <div style={frameStyle}>
+      <div className="cam-conditional-table" style={frameStyle}>
+        {/* Hidden on a phone in Guidé, where the table draws it under its
+            name (globals.css, TableErrorContext). */}
         {errorBox}
         {/* The instruction is an ⓘ on the table's question
             (TableQuestionHeading), not a line above it. */}
-        <TableInstructionContext.Provider value={followUp}>{children}</TableInstructionContext.Provider>
+        <TableInstructionContext.Provider value={followUp}>
+          <TableErrorContext.Provider value={cleanError}>{children}</TableErrorContext.Provider>
+        </TableInstructionContext.Provider>
       </div>
     );
   }

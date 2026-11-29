@@ -21,6 +21,9 @@ export interface Section1ThematicRendererProps {
   locale?: "fr" | "en";
   touchedFields?: Set<string>;
   onFieldTouch?: (fieldId: string) => void;
+  /** The text field being typed in whose error waits until it is left
+   * (ModernJobsWizard): never shown while it has focus. */
+  quietFieldId?: string | null;
   attemptedContinue?: boolean;
 }
 
@@ -283,6 +286,7 @@ export function Section1ThematicRenderer({
   locale = "fr",
   touchedFields,
   onFieldTouch,
+  quietFieldId = null,
   attemptedContinue = false,
 }: Section1ThematicRendererProps) {
   const t = useTranslations("modernJobs.section1");
@@ -312,7 +316,11 @@ export function Section1ThematicRenderer({
   );
 
   const shouldShowError = (fieldId: string) => {
-    return (touchedFields?.has(fieldId) || attemptedContinue) && issueByFieldId.has(fieldId);
+    return (
+      fieldId !== quietFieldId &&
+      (touchedFields?.has(fieldId) || attemptedContinue) &&
+      issueByFieldId.has(fieldId)
+    );
   };
 
   return (
@@ -356,10 +364,14 @@ export function Section1ThematicRenderer({
           >
             {description && (
               <p
+                // 14px on a phone (globals.css, .cam-form-desc).
+                className="cam-form-desc"
                 style={{
                   fontSize: "var(--cam-font-size-xs)",
                   color: "var(--cam-text-muted)",
-                  marginTop: -4,
+                  // 0, not -4: the group heading above is pinned and opaque,
+                  // and the top of this line went under it (2026-11-29).
+                  marginTop: 0,
                   marginBottom: 16,
                   lineHeight: 1.4,
                 }}

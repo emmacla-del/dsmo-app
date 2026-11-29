@@ -10,10 +10,10 @@ import { useAuthStore } from "@/lib/auth-store";
 import { useRequireAuth } from "@/lib/use-require-auth";
 import { navItemsForRole, resolveEffectiveRole, roleLabelKey } from "@/lib/role-navigation";
 import { respondentRailItems } from "@/lib/respondent-rail";
-import { LanguageLink } from "@/components/LanguageLink";
-import { OfficialBand } from "@/components/brand/OfficialBand";
+import { AppMasthead } from "@/components/brand/AppMasthead";
 import { AuthLoadingSplash } from "@/components/auth/AuthLoadingSplash";
 import { NewDeclarationDialog } from "@/components/NewDeclarationDialog";
+import { RespondentTabBar } from "@/components/home/RespondentTabBar";
 import {
   activeQuarterQueryOptions,
   meQueryOptions,
@@ -175,6 +175,12 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
     awaitingApproval,
   );
 
+  // Below 900px an approved respondent moves between pages with a bottom tab
+  // bar, not the « Menu » drawer (owner, 2026-11-28, as in the Flutter
+  // respondent area); the CSS shows one or the other at that width. Staff and
+  // a registration awaiting approval keep the drawer.
+  const tabs = isCompany && !awaitingApproval;
+
   const campaignLine = awaitingApproval ? null : formatCampaignLine(quarter, uiLocale);
   const companyName = companyQuery.data?.name || [user?.firstName, user?.lastName].filter(Boolean).join(" ");
   const companyType = respondentTypeLabel(companyQuery.data?.entityType, uiLocale);
@@ -192,26 +198,23 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-    {/* The State in words above the workspace (owner, 2026-11-11). */}
-    <OfficialBand slim />
-    <div className={`cam-home${menuOpen ? " is-menu-open" : ""}`}>
-      <div className="cam-home-mobilebar">
-        <button
-          type="button"
-          className="cam-home-menu-button"
-          aria-label={t("adminLayout.openMenuAriaLabel")}
-          aria-expanded={menuOpen}
-          aria-controls="cam-home-rail"
-          onClick={() => setMenuOpen(true)}
-        >
-          <span aria-hidden="true">☰</span>
-          <span aria-hidden="true">{t("homeLayout.menuLabel")}</span>
-        </button>
-        <Link href="/" title={t("homeLayout.backToPublicPortal")}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/camleap-logo.svg" alt="CAMLEAP" width={270} height={38} style={{ display: "block", width: 120, height: "auto" }} />
-        </Link>
-      </div>
+    {/* The same masthead as the sign-in page (owner, 2026-11-25). It
+        carries the logo and the language, and the drawer's opener below
+        900px, so the rail repeats none of them. */}
+    <AppMasthead workspace>
+      <button
+        type="button"
+        className={`cam-home-menu-button${tabs ? " is-tabbed" : ""}`}
+        aria-label={t("adminLayout.openMenuAriaLabel")}
+        aria-expanded={menuOpen}
+        aria-controls="cam-home-rail"
+        onClick={() => setMenuOpen(true)}
+      >
+        <span aria-hidden="true">☰</span>
+        <span aria-hidden="true">{t("homeLayout.menuLabel")}</span>
+      </button>
+    </AppMasthead>
+    <div className={`cam-home${menuOpen ? " is-menu-open" : ""}${tabs ? " has-tabs" : ""}`}>
       <div className="cam-home-backdrop" aria-hidden="true" onClick={() => setMenuOpen(false)} />
       <aside
         id="cam-home-rail"
@@ -219,13 +222,6 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
         className="cam-home-rail"
         {...(menuOpen ? { role: "dialog", "aria-modal": true, "aria-label": t("homeLayout.menuLabel") } : {})}
       >
-        <div className="cam-home-rail-brand">
-          <Link href="/" title={t("homeLayout.backToPublicPortal")}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/camleap-logo.svg" alt="CAMLEAP" width={270} height={38} style={{ display: "block", width: 120, height: "auto" }} />
-          </Link>
-        </div>
-
         {/* Survey state action button: follows state (Take the survey, Resume, Correct), disappears once submitted */}
         {showSurveyButton && (
           <div className="cam-home-rail-action">
@@ -291,7 +287,7 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
           {awaitingApproval && <p className="cam-home-rail-note">{t("homeLayout.pendingNavHint")}</p>}
         </nav>
 
-        {/* Footer: Establishment identity + language switcher and Logout */}
+        {/* Footer: Establishment identity and Logout */}
         <div className="cam-home-rail-foot">
           {user && (
             <div>
@@ -308,7 +304,6 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
           )}
 
           <div className="cam-home-rail-tools">
-            <LanguageLink />
             <button
               type="button"
               onClick={() => {
@@ -331,7 +326,34 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
           </p>
         )}
         {children}
+        {/* On a phone, help and sign-out sit at the foot of the Établissement
+            tab: the drawer's foot held them before. */}
+        {tabs && pathname === "/home/etablissement" && (
+          <section className="cam-home-section cam-home-account-foot" aria-labelledby="cam-home-account-foot-heading">
+            <h2 id="cam-home-account-foot-heading" className="cam-home-h2">{t("homeNav.item.help")}</h2>
+            <p className="cam-home-body">{t("homeHelpPage.pageSubtitle")}</p>
+            <div className="cam-home-account-foot-actions">
+              <Link href="/home/aide" className="cam-button cam-button-secondary">
+                {t("homeNav.tab.helpOpen")}
+              </Link>
+              <button
+                type="button"
+                className="cam-button cam-button-secondary"
+                onClick={() => {
+                  logout({ intentional: true });
+                  router.replace("/");
+                }}
+              >
+                {t("homeLayout.logoutButton")}
+              </button>
+            </div>
+          </section>
+        )}
       </main>
+
+      {tabs && (
+        <RespondentTabBar pathname={pathname} surveysCount={actionRequiredCount} unread={unreadCount} />
+      )}
 
       {/* New Declaration Dialog (DSMO vs ONEFOP -> Entity selection) */}
       <NewDeclarationDialog

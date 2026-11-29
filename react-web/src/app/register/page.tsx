@@ -93,7 +93,7 @@ import {
   validatePassword,
 } from "@/lib/password-strength";
 import { sectionSummary, summaryRows, type SummaryState } from "@/lib/register-summary";
-import { AuthHeader } from "@/components/auth/AuthHeader";
+import { AuthFrame } from "@/components/auth/AuthFrame";
 import { BlankOption } from "@/components/auth/BlankOption";
 import { ConfirmDialog } from "@/components/auth/ConfirmDialog";
 import { FormRow, type FieldSize } from "@/components/auth/FormRow";
@@ -791,6 +791,7 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
               type={isTel ? "tel" : field.kind === "date" ? "date" : "text"}
               autoComplete={ENTITY_AUTOCOMPLETE[field.key] ?? "off"}
               inputMode={digitsOnly ? "numeric" : isTel ? "tel" : undefined}
+              placeholder={isTel ? t("registerPage.phonePlaceholder") : undefined}
             />
           )}
         </div>
@@ -1763,9 +1764,9 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
     };
 
     return (
+      <AuthFrame>
       <main className="cam-auth-page cam-auth-page--receipt">
         <div className="wrap" style={{ maxWidth: "560px", margin: "0 auto" }}>
-          <AuthHeader />
           {/* Confirmation-page pattern (owner's decision, 2026-10-20): one
               solid panel with the title and the ID, the one value to keep.
               Every file has its ID at registration, so the wording follows
@@ -1873,6 +1874,7 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
           <style>{"@media print { @page { margin: 0; } }"}</style>
         </div>
       </main>
+      </AuthFrame>
     );
   }
 
@@ -1943,6 +1945,7 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
                 htmlFor="reg-first-name"
                 label={t("registerPage.firstNameLabel")}
                 required
+                size="half"
                 error={fieldErrorLine("reg-first-name")}
               >
                 <div className="input-row">
@@ -1968,6 +1971,7 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
                 htmlFor="reg-last-name"
                 label={t("registerPage.lastNameLabel")}
                 required
+                size="half"
                 error={fieldErrorLine("reg-last-name")}
               >
                 <div className="input-row">
@@ -1997,7 +2001,7 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
                     value={respondent.function}
                     onChange={(e) => setRespondentField("function", e.target.value)}
                   >
-                    <BlankOption />
+                    <BlankOption label={t("registerPage.functionPlaceholder")} />
                     {getRespondentFunctionOptions(entityType).map((o) => (
                       <option key={o.value} value={o.value}>
                         {localized(o.label, locale)}
@@ -2084,6 +2088,7 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel-national"
+                    placeholder={t("registerPage.phonePlaceholder")}
                     value={respondent.phone1}
                     onChange={(e) => setRespondentField("phone1", e.target.value)}
                   />
@@ -2103,6 +2108,7 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
                     id="reg-phone2"
                     type="tel"
                     inputMode="tel"
+                    placeholder={t("registerPage.phonePlaceholder")}
                     {...invalidProps("reg-phone2", "reg-phone1-hint")}
                     value={respondent.phone2}
                     onChange={(e) => setRespondentField("phone2", e.target.value)}
@@ -2458,10 +2464,8 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
     return t("registerPage.stepIndicator", { current: STEPS.indexOf(id) + 1, total: STEPS.length });
   }
 
-  // The step list in the side column on a wide screen (canvas, option D,
-  // 2026-11-11). Same states and same click behaviour as the rail in the
-  // header, which takes over below 1080px: both read railItemState() and
-  // call goToSection(), so a locked step still answers its click by naming
+  // The step list, in the left panel on a wide screen and in a sheet below
+  // 1024px. A locked step still answers its click (goToSection) by naming
   // what the current section is missing.
   const stepName = (index: number) => t(`registerPage.${REGISTRATION_STEPS[index].labelKey}`);
   const railSteps = STEPS.map((id, index) => {
@@ -2496,31 +2500,48 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
       {t("loginPage.needHelpText")}
     </a>
   );
+  const helpLine = (
+    <>
+      {t("registerPage.helpPrefix")} {helpLink}
+    </>
+  );
+
+  // « Progression — 1 sur 6 terminées » and its bar, over the step list.
+  const donePercent = Math.round((doneCount / STEPS.length) * 100);
+  const railHead = (
+    <div>
+      <p className="flow-progress-line">
+        <strong>{t("registerPage.progressLabel")}</strong>
+        <span>{t("registerPage.progressCount", { done: doneCount, total: STEPS.length })}</span>
+      </p>
+      <div
+        className="cam-wizard-rail-bar"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={donePercent}
+        aria-label={t("registerPage.progressLabel")}
+      >
+        <div className="cam-wizard-rail-bar-fill" style={{ width: `${donePercent}%` }} />
+      </div>
+    </div>
+  );
 
   // One frame, one section, one scrollbar -- the page's own.
   //
   // Owner's decision, 2026-10-10: the DOCUMENT scrolls, never a region inside
-  // the frame (CLAUDE.md section 13). At every width the page is a column:
-  // the header that carries the logo and the rail, the body holding the
-  // frame, and a one-line footer. On a wide screen the header is one row,
-  // pinned, and the form scrolls under it (owner, 2026-10-22: it replaced
-  // the dossier side panel). A long section makes the page longer. Retour and Continuer
-  // stay at the end of the frame, not pinned (owner, 2026-10-10).
+  // the frame (CLAUDE.md section 13). On a wide screen the page is two white
+  // panels: the title, the progress and the steps on the left, the section
+  // on the right (owner's design, 2026-11-25). A long section makes the page
+  // longer. Retour and Continuer stay at the end of the section, not pinned
+  // (owner, 2026-10-10).
   //
   // Every revealed section stays MOUNTED and is merely hidden: a section the
   // respondent has left keeps its state and its in-flight requests, and the
   // email-availability check running when they moved on still lands.
   return (
+    <AuthFrame onHomeClick={guardLeave("/")}>
     <main className="cam-auth-page cam-auth-page--wizard">
-      {/* The logo and the language link. The steps are not here any more:
-          they are the side column from 1024px and a drawer below it, as in
-          the questionnaires (owner, 2026-11-11). */}
-      <header className="flow-header">
-        <div className="flow-header-inner">
-          <AuthHeader onHomeClick={guardLeave("/")} />
-        </div>
-      </header>
-
       {/* The step announcement, outside the rail: the rail's caption is
           aria-hidden, and this live region is what says the step changed. */}
       <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -2532,31 +2553,29 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
       <div className="flow-split">
         {/* The page's one title, the same on every step (owner, 2026-11-11):
             it used to open step 1 only, which pushed that step's own title
-            down and left steps 2 to 6 without a page heading. Over the side
-            column from 1024px; above the form, beside the drawer's opener,
-            below it. */}
-        <div className="flow-title">
-          <h1>{t("registerPage.formTitle")}</h1>
-          <button
-            type="button"
-            className="cam-button cam-button-secondary flow-steps-opener"
-            aria-haspopup="dialog"
-            onClick={() => setStepsSheetOpen(true)}
-          >
-            {t("wizardRail.title")}
-            <span className="flow-steps-opener-count">
-              {t("registerPage.stepIndicator", { current: current + 1, total: STEPS.length })}
-            </span>
-          </button>
+            down and left steps 2 to 6 without a page heading. It heads the
+            left panel from 1024px; below that it stands above the form,
+            beside the drawer's opener. */}
+        <div className="flow-panel">
+          <div className="flow-title">
+            <h1>{t("registerPage.formTitle")}</h1>
+            <button
+              type="button"
+              className="cam-button cam-button-secondary flow-steps-opener"
+              aria-haspopup="dialog"
+              onClick={() => setStepsSheetOpen(true)}
+            >
+              {t("wizardRail.title")}
+              <span className="flow-steps-opener-count">
+                {t("registerPage.stepIndicator", { current: current + 1, total: STEPS.length })}
+              </span>
+            </button>
+          </div>
+          {/* From 1024px only (globals.css). */}
+          <WizardRail className="flow-rail" head={railHead} foot={helpLine}>
+            <WizardStepList label={t("registerPage.railLabel")} steps={railSteps} />
+          </WizardRail>
         </div>
-        {/* Side column from 1024px (globals.css). */}
-        <WizardRail
-          className="flow-rail"
-          progress={{ done: doneCount, total: STEPS.length }}
-          foot={helpLink}
-        >
-          <WizardStepList label={t("registerPage.railLabel")} steps={railSteps} />
-        </WizardRail>
         <div className="flow-body">
           {/* The frame: the current section and its buttons, in one column. */}
           <div className="flow-frame">
@@ -2745,7 +2764,7 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
       </div>
 
       {/* Narrow screens only; the panel carries these on a wide one. */}
-      <div className="flow-footer">{helpLink}</div>
+      <div className="flow-footer">{helpLine}</div>
 
       {/* Entity-type change confirmation. Only raised when there is
           something to lose: with step 3 still empty the type switches
@@ -2790,7 +2809,7 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
                 {t("registerPage.stepsSheetClose")}
               </button>
             </div>
-            <WizardRail sheet progress={{ done: doneCount, total: STEPS.length }} foot={helpLink}>
+            <WizardRail sheet head={railHead} foot={helpLine}>
               <WizardStepList label={t("registerPage.railLabel")} steps={railSteps} />
             </WizardRail>
           </div>
@@ -2835,5 +2854,6 @@ function RegisterWizard({ onRestart }: { onRestart: () => void }) {
         />
       )}
     </main>
+    </AuthFrame>
   );
 }

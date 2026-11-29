@@ -221,6 +221,8 @@
     "pageTitle": "Notifications"
   },
   "homeLandingPage": {
+    "daysLeft": "{days, plural, =0 {Dernier jour} one {# jour} other {# jours}}",
+    "daysLeftTail": "pour déposer votre enquête",
     "trackReady": "À commencer",
     "trackLabel": "Étapes de l'enquête",
     "trackRegistration": "Inscription",
@@ -489,6 +491,10 @@
     "vocationalTrainingLabel": "FORMATION PROFESSIONNELLE"
   },
   "registerPage": {
+    "progressLabel": "Progression",
+    "progressCount": "{done} sur {total} terminées",
+    "helpPrefix": "Des questions ?",
+    "functionPlaceholder": "Sélectionnez votre fonction",
     "formTitle": "Inscrire une organisation",
     "formIntro": "Remplissez le formulaire ci-dessous, vérifiez vos réponses, puis envoyez l'inscription.",
     "errorEntityTypeRequired": "Choisissez le type de votre structure.",
@@ -670,7 +676,7 @@
     "firstNamePlaceholder": "Ex : Marie",
     "lastNamePlaceholder": "Ex : Ngono",
     "emailPlaceholder": "Ex : contact@organisation.cm",
-    "phonePlaceholder": "Ex : 655000000",
+    "phonePlaceholder": "6XX XXX XXX",
     "noSubdivisionHint": "Aucun arrondissement n'est répertorié pour ce département. Vérifiez le département ou contactez l'assistance.",
     "summaryEntityTypeLabel": "Type d'organisation",
     "summaryFullNameLabel": "Nom et prénom",
@@ -1476,6 +1482,7 @@
       "statusToCorrect": "À corriger",
       "statusCompleted": "Complété",
       "statusInProgress": "En cours",
+      "phoneTableOf": "Tableau {current} sur {total}",
       "section0Heading": "Section 0 : Identification du répondant",
       "topicsSummary": "{total, plural, one {# thématique} other {# thématiques}} • {completed, plural, one {# renseignée} other {# renseignées}}",
       "tablesSummary": "{total, plural, one {# tableau statistique} other {# tableaux statistiques}} • {completed, plural, one {# complété} other {# complétés}}",
@@ -3823,6 +3830,13 @@
     "scopeQuestionnaire": "Questionnaire : {value}"
   },
   "homeNav": {
+    "tab": {
+      "ariaLabel": "Navigation principale",
+      "establishment": "Établissement",
+      "toDo": "{count, plural, one {# enquête à traiter} other {# enquêtes à traiter}}",
+      "unread": "{count, plural, one {# message non lu} other {# messages non lus}}",
+      "helpOpen": "Ouvrir l'aide"
+    },
     "role": {
       "COMPANY": "Entreprise",
       "DIVISIONAL_ADMIN": "Division du Travail",
@@ -4366,7 +4380,9 @@
     "review": "Récapitulatif et dépôt",
     "tableCount": "{total, plural, one {# tableau} other {# tableaux}}",
     "tableProgress": "Tableau {current} sur {total}",
-    "outlineLabel": "Plan de la section"
+    "outlineLabel": "Plan de la section",
+    "stepOf": "Étape {current} sur {total}",
+    "openOutline": "{step}, {section}. Ouvrir le sommaire"
   },
   "notFoundPage": {
     "eyebrow": "404",
@@ -4376,13 +4392,16 @@
     "portalAction": "Assistance"
   },
   "site": {
-    "officialRepublic": "République du Cameroun",
-    "officialMotto": "Paix – Travail – Patrie",
-    "officialMinistry": "Ministère de l'Emploi et de la Formation Professionnelle",
-    "officialObservatory": "Observatoire National de l'Emploi et de la Formation Professionnelle",
-    "officialShort": "MINEFOP · ONEFOP",
     "officialOnefopAlt": "ONEFOP, Observatoire National de l'Emploi et de la Formation Professionnelle",
     "platformOf": "Une plateforme de l'ONEFOP",
+    "platformName": "Plateforme camerounaise d'analyse de l'emploi et du travail",
+    "homeServicesHeading": "Par où souhaitez-vous commencer ?",
+    "homeServiceRegisterCue": "S'inscrire",
+    "homeServiceResumeCue": "Continuer",
+    "homeServiceHelpCue": "Obtenir de l'aide",
+    "homeFaqContact": "Vous ne trouvez pas votre réponse ? Écrivez à <email></email> ou contactez-nous sur <whatsapp>WhatsApp</whatsapp>.",
+    "footerNavTitle": "Naviguer",
+    "footerContactTitle": "Contact",
     "homeServicesTitle": "Guichet en ligne",
     "homeServiceRegisterTitle": "Inscrire mon organisation",
     "homeServiceRegisterBody": "Première participation. L'ONEFOP valide le compte.",

@@ -221,6 +221,8 @@
     "pageTitle": "Notifications"
   },
   "homeLandingPage": {
+    "daysLeft": "{days, plural, =0 {Last day} one {# day} other {# days}}",
+    "daysLeftTail": "to file your survey",
     "trackReady": "Not started",
     "trackLabel": "Survey steps",
     "trackRegistration": "Registration",
@@ -489,6 +491,10 @@
     "vocationalTrainingLabel": "VOCATIONAL TRAINING"
   },
   "registerPage": {
+    "progressLabel": "Progress",
+    "progressCount": "{done} of {total} completed",
+    "helpPrefix": "Questions?",
+    "functionPlaceholder": "Select your function",
     "formTitle": "Register an organisation",
     "formIntro": "Complete the form below, review your answers, then submit your registration.",
     "errorEntityTypeRequired": "Choose your organization type.",
@@ -670,7 +676,7 @@
     "firstNamePlaceholder": "E.g. Marie",
     "lastNamePlaceholder": "E.g. Ngono",
     "emailPlaceholder": "E.g. contact@organisation.cm",
-    "phonePlaceholder": "E.g. 655000000",
+    "phonePlaceholder": "6XX XXX XXX",
     "noSubdivisionHint": "No subdivision is listed for this department. Check the department, or contact support.",
     "summaryEntityTypeLabel": "Organisation type",
     "summaryFullNameLabel": "Full name",
@@ -1476,6 +1482,7 @@
       "statusToCorrect": "To correct",
       "statusCompleted": "Completed",
       "statusInProgress": "In progress",
+      "phoneTableOf": "Table {current} of {total}",
       "section0Heading": "Section 0: Respondent identification",
       "topicsSummary": "{total, plural, one {# topic} other {# topics}} • {completed} completed",
       "tablesSummary": "{total, plural, one {# statistical table} other {# statistical tables}} • {completed} completed",
@@ -3823,6 +3830,13 @@
     "scopeQuestionnaire": "Questionnaire: {value}"
   },
   "homeNav": {
+    "tab": {
+      "ariaLabel": "Main navigation",
+      "establishment": "Establishment",
+      "toDo": "{count, plural, one {# survey to complete} other {# surveys to complete}}",
+      "unread": "{count, plural, one {# unread message} other {# unread messages}}",
+      "helpOpen": "Open help"
+    },
     "role": {
       "COMPANY": "Company",
       "DIVISIONAL_ADMIN": "Labour Division",
@@ -4366,7 +4380,9 @@
     "review": "Review and submission",
     "tableCount": "{total, plural, one {# table} other {# tables}}",
     "tableProgress": "Table {current} of {total}",
-    "outlineLabel": "Section outline"
+    "outlineLabel": "Section outline",
+    "stepOf": "Step {current} of {total}",
+    "openOutline": "{step}, {section}. Open the outline"
   },
   "notFoundPage": {
     "eyebrow": "404",
@@ -4376,13 +4392,16 @@
     "portalAction": "Help"
   },
   "site": {
-    "officialRepublic": "Republic of Cameroon",
-    "officialMotto": "Peace – Work – Fatherland",
-    "officialMinistry": "Ministry of Employment and Vocational Training",
-    "officialObservatory": "National Observatory of Employment and Vocational Training",
-    "officialShort": "MINEFOP · ONEFOP",
     "officialOnefopAlt": "ONEFOP, National Observatory of Employment and Vocational Training",
     "platformOf": "A platform of ONEFOP",
+    "platformName": "Cameroon Labour and Employment Analytical Platform",
+    "homeServicesHeading": "Where would you like to start?",
+    "homeServiceRegisterCue": "Register",
+    "homeServiceResumeCue": "Continue",
+    "homeServiceHelpCue": "Get help",
+    "homeFaqContact": "Can't find your answer? Write to <email></email> or message us on <whatsapp>WhatsApp</whatsapp>.",
+    "footerNavTitle": "Navigate",
+    "footerContactTitle": "Contact",
     "homeServicesTitle": "Online services",
     "homeServiceRegisterTitle": "Register my organisation",
     "homeServiceRegisterBody": "First time taking part. ONEFOP approves the account.",

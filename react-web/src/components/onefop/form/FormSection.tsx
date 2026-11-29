@@ -18,7 +18,9 @@ export const pinnedSubsectionHeadStyle: CSSProperties = {
   position: "sticky",
   top: "var(--mj-header-block, 0px)",
   zIndex: 30,
-  background: "var(--cam-surface)",
+  // The ground it sits on: the wizard sets the page's grey, a question card
+  // (.cam-form-card) sets white. White by default, as before.
+  background: "var(--cam-pinned-head-bg, var(--cam-surface))",
   paddingBottom: "var(--cam-space-4)",
 };
 
@@ -58,6 +60,8 @@ export function FormSubsection({
     >
       {title && (
         <div
+          // Unpinned while the phone keyboard is up (globals.css).
+          className="cam-pinned-head"
           style={{
             ...pinnedSubsectionHeadStyle,
             display: "flex",

@@ -36,6 +36,14 @@ export const tableQuestionHeadingStyle: CSSProperties = {
  */
 export const TableInstructionContext = createContext<string | null>(null);
 
+/**
+ * The table's blocking message after Continuer (« 2 cases restent à remplir »),
+ * set by ConditionalTable. On a phone in Guidé it is drawn under the table's
+ * short name, with the advisory chip below it, instead of above the name
+ * (owner, 2026-11-29); everywhere else ConditionalTable draws it above.
+ */
+export const TableErrorContext = createContext<string | null>(null);
+
 export function TableQuestionHeading({
   code,
   text,
@@ -47,9 +55,33 @@ export function TableQuestionHeading({
 }) {
   const instruction = useContext(TableInstructionContext);
   return (
-    <h2 style={{ ...tableQuestionHeadingStyle, ...style }}>
+    <h2 className="cam-table-question" style={{ ...tableQuestionHeadingStyle, ...style }}>
       <CodedLabel code={code} text={text} />
       {instruction && <InfoTooltip content={instruction} />}
+    </h2>
+  );
+}
+
+/**
+ * Guidé on a phone (owner, 2026-11-29): when the part's own heading names the
+ * table — « Demandes d'emploi », « Recrutements · Tableau 1 sur 4 » — that
+ * short name stands in for the table's long question, which the cell
+ * question below already asks in full for one group. SectionRenderer
+ * provides the name; only AdaptiveStatisticalTable's guided view reads it.
+ */
+export const PhoneTableHeadingContext = createContext<string | null>(null);
+
+/**
+ * The short name, with the table's full question one tap away under an ⓘ
+ * (and how to fill the table in, when the gateway gave one). The part's
+ * heading above is then hidden (globals.css, [data-named-heading]).
+ */
+export function NamedTableHeading({ heading, question }: { heading: string; question: string }) {
+  const instruction = useContext(TableInstructionContext);
+  return (
+    <h2 className="cam-named-table-heading" data-named-heading="">
+      {heading}
+      <InfoTooltip content={instruction ? `${question} ${instruction}` : question} />
     </h2>
   );
 }

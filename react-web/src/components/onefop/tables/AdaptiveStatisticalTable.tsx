@@ -5,7 +5,7 @@ import { TableHeadingShownContext } from "../table-heading-context";
 import { useLocale, useTranslations } from "next-intl";
 import type { FormData, LocalizedText } from "@/lib/onefop-schema";
 import { localized } from "@/lib/onefop-schema";
-import { TableQuestionHeading } from "../table/TableQuestionHeading";
+import { NamedTableHeading, PhoneTableHeadingContext, TableErrorContext, TableQuestionHeading } from "../table/TableQuestionHeading";
 import { isComputedCspCell } from "@/lib/onefop-formulas";
 import { CSP_ROW_LABELS } from "@/lib/onefop-tables";
 import {
@@ -458,6 +458,13 @@ export function AdaptiveStatisticalTable({
       ? () => goToBlock(clampedBlockIdx - 1, true)
       : onPreviousTable;
 
+  // The part's short name in place of the long question (Guidé, phone).
+  const phoneHeading = useContext(PhoneTableHeadingContext);
+  // Under that name, in order: the blocking message, then the advisory chip.
+  // A tap on the message opens the first question with an empty cell.
+  const tableError = useContext(TableErrorContext);
+  const [missingJump, setMissingJump] = useState(0);
+
   const handleGuidedAdvance = () => {
     if (isMultiCsp && definition.type === "fixed-matrix" && definition.cspSlices) {
       const curIdx = definition.cspSlices.indexOf(activeCsp!);
@@ -500,15 +507,34 @@ export function AdaptiveStatisticalTable({
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-            {!headingShown && (
-              <TableQuestionHeading
-                code={definition.paperCode}
-                text={tableHeadingText(definition, locale)}
-              />
-            )}
-            <CoherenceChip tableFieldId={tableFieldId} />
-          </div>
+          {phoneHeading && !headingShown ? (
+            // Phone: the name on a line of its own, then the status lines.
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
+              <NamedTableHeading heading={phoneHeading} question={tableHeadingText(definition, locale)} />
+              {tableError && (
+                <div role="alert" className="cam-table-error-inline">
+                  <button
+                    type="button"
+                    onClick={() => setMissingJump((n) => n + 1)}
+                    disabled={missingFieldKeys.length === 0}
+                  >
+                    {tableError}
+                  </button>
+                </div>
+              )}
+              <CoherenceChip tableFieldId={tableFieldId} />
+            </div>
+          ) : (
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+              {!headingShown && (
+                <TableQuestionHeading
+                  code={definition.paperCode}
+                  text={tableHeadingText(definition, locale)}
+                />
+              )}
+              <CoherenceChip tableFieldId={tableFieldId} />
+            </div>
+          )}
         </div>
       )}
 
@@ -630,6 +656,8 @@ export function AdaptiveStatisticalTable({
           disabled={disabled}
           onOpenScope={onOpenScope}
           onAdvanceTable={handleGuidedAdvance}
+          missingFieldKeys={missingFieldKeys}
+          missingJump={missingJump}
         />
       )}
     </div>

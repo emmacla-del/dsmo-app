@@ -299,6 +299,84 @@ decision, 2026-11-06). « Unnecessary cards » still rules out decorative boxes
 there, and every card on respondent screens (forms, wizards, Mon espace, the
 public portal). §9's rule on radio and checkbox options applies everywhere.
 
+The registration wizard (`/register`) is the second exception (owner's
+design, 2026-11-25): on a wide screen it is two white panels on the grey page
+ground, the title, progress and steps on the left and the section in hand on
+the right; below 1024px the form panel alone, and none on a phone. Nothing
+inside them is a card. Short fields may share a row there (`FormRow`'s
+`size`), which replaces the one column of 2026-10-10 for that wizard only;
+the questionnaires are unchanged.
+
+Phones are the third exception (owner's decision, 2026-11-28): « no cards »
+was meant for tables, above all on desktop. Below 600px the respondent
+screens use cards (`CamHomeSection` and `CamCardList` in
+`lib/ui/cam/cam_home_widgets.dart`): white, 1px border, 12px radius on the
+grey page ground, the campaign card with the tricolour on top; and the
+phone has a bottom tab bar in place of the menu. Wider screens and every
+statistical table stay flat as above. React follows the same rule (owner,
+2026-11-28: React is the reference, but for these phone changes Flutter
+led): `.cam-home.has-tabs` cards below 600px and `RespondentTabBar` below
+900px (`react-web/src/app/globals.css`, `src/components/home/`), and in
+the Modern Jobs wizard the « Étape n sur N » card (`WizardPhoneProgress`,
+one line since 2026-11-29) and the full-width Précédent/Continuer. Since
+2026-11-29 (owner, in chat, revising the decision of 2026-10-12 that kept
+it in the page) that bar is pinned to the bottom below 600px, as in
+Flutter, and goes back into the page while a text field has focus, as the
+masthead does; wider screens keep it in the page. The same day the
+masthead became one pinned line below 600px — the survey sentence is not
+shown there at all, since the start screen names the survey (owner, same
+day, revising its card under the bar) — and lost its tricolour ribbon at every
+width (`ModernJobsHeader.tsx`). Also the same day, below 600px only, the
+questionnaires' type grows (owner, in chat; desktop keeps the 15 / 14 / 12
+of 2026-10-10): question 16px, every answer 16px — typed or an option's
+label, every text field included, which also stops a phone zooming in on
+focus — and hints, card descriptions and field errors 14px
+(`globals.css`, tokens overridden on `[data-mj-root]` and `.vt-wizard`).
+Also the same day (owner, in chat), below 600px the Guidé mode shows one
+table of a part at a time, headed « Tableau n sur N »; the part's other
+tables are not shown at all (owner, same day: no rows for them either),
+and Continuer / Précédent move
+to the next or previous table before the next or previous part
+(`phoneOneTable` in `SectionRenderer.tsx`). Tableau mode and wider screens
+still stack a part's tables in one column. In Guidé, at every width, the
+table's question is quiet context — 15px, regular, muted — above the cell's
+bold question, the one being answered (owner, same day; `globals.css`,
+`[data-view-mode="guided"] .cam-table-question`); Tableau keeps it as the
+screen's heading. Below 600px the preliminary quiz keeps the sections'
+frame (owner, same day): the progress card, reading « Quiz préalable »,
+and Précédent/Continuer fixed to the bottom of the screen, where they no
+longer move with each question's length; every question opens at the top
+of the page, without a scrolling glide (`ScopeConfigurationWizard.tsx`).
+Also below 600px (owner, same day, « only the safe ones »): the section's
+topic count and keyboard-shortcuts button are hidden, the part heading ends
+with « Tableau n sur N » instead of a line of its own, « 0 is a valid
+answer » shows on a table's first question only, and « Nombre total » over
+a lone box is kept for screen readers only. Then (owner, same day, « Option
+2 »): where the part has a heading, that short name — with « Tableau n sur
+N » when the part holds several — stands in for the table's long question,
+which stays one tap away under an ⓘ (`NamedTableHeading` in
+`TableQuestionHeading.tsx`); the cell question below asks it in full for one
+group. A part with no heading keeps the long question. The question's
+wording is unchanged everywhere else. Under that short name, each on its
+own line (owner, same day): first the red « N cases restent à remplir »,
+which is no longer drawn above the name and, when tapped, opens the first
+question with an empty cell; then the amber anomalies chip, still advisory
+(§7) (`TableErrorContext`, `cam-table-error-inline`). Wider screens keep the
+message above the table and the chip beside its question. Also below
+600px (owner, same day): Continuer on a table's last question goes straight
+to the next table, with no « Vérifiez vos réponses » summary of that table
+in between; Entrée there closes the keyboard so the pinned bar shows
+(`isPhone` in `GuidedStatisticalEntry.tsx`). A table already fully answered
+still opens on its summary when returned to; wider screens keep the
+summary. Two navigation fixes the same day: the section's errors (the red
+« N cases restent à remplir ») are shown only when Continuer tries to leave
+the section, not on a step to the next question or table
+(`ModernJobsWizard.handleNext`); and the chrome unpins while typing only
+where an on-screen keyboard can open — a mouse as the main pointer
+(`(pointer: fine)`, `use-text-entry-focus.ts`) keeps the bar pinned, so it
+no longer jumps from under the pointer in a narrow desktop window. NOT done, left for a decision: the
+« Cadres · 15 à 24 » line above each cell question.
+
 ---
 
 # 9. FORM CONTROL RULES

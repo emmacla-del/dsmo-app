@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ApiError, resetPasswordWithToken } from "@/lib/api-client";
-import { AuthHeader } from "@/components/auth/AuthHeader";
 import { PasswordVisibilityToggle } from "@/components/auth/PasswordVisibilityToggle";
 
 // Ported from lib/screens/reset_password_screen.dart: consumes the token a
@@ -54,8 +53,6 @@ function ResetPasswordForm() {
   return (
     <main className="cam-auth-page">
       <div className="wrap">
-        <AuthHeader />
-
         <div className="card">
           <div className="card-body">
             <h1 className="brand-name receipt-title">{t("resetPasswordPage.title")}</h1>

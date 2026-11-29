@@ -246,6 +246,36 @@ body {
    (HTML mockup). All styles are scoped under .cam-auth-page so that ONEFOP,
    VT, admin, and other non-auth pages are strictly unaffected. */
 
+/* The masthead, the page, ONEFOP in words at the foot (AuthFrame). The page
+   takes what is left of the window instead of a whole window of its own. */
+.cam-auth-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--cam-bg);
+}
+
+@media (max-width: 640px) {
+  .cam-auth-frame:has(> .cam-auth-page--wizard) {
+    background: var(--cam-surface);
+  }
+}
+
+.cam-auth-frame > .cam-auth-page {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+.cam-auth-foot {
+  padding: var(--cam-space-4);
+  font-family: var(--cam-font-sans);
+  font-size: var(--cam-font-size-xs);
+  line-height: var(--cam-line-height-ui);
+  color: var(--cam-text-muted);
+  text-align: center;
+}
+
 .cam-auth-page {
   /* ── Aliases to global CAM-LEAP tokens for backward compatibility ── */
   --green-dark: var(--cam-green-dark);
@@ -285,47 +315,12 @@ body {
   max-width: var(--cam-container-form);
 }
 
-/* --- Masthead: lives OUTSIDE the card ---
-   A row, not an absolutely positioned switcher: on a phone the switcher
-   used to sit on top of the wordmark. The lockup takes the first column,
-   the language switch the second, and the endorsement the full next row. */
-.cam-auth-page .masthead {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--cam-space-3);
-  text-align: center;
-  margin-bottom: var(--cam-space-6);
-}
-
-.cam-auth-page .masthead-lockup {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: start;
-  min-width: 0;
-  text-decoration: none;
-  color: inherit;
-}
-
-.cam-auth-page .masthead-locale {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-}
-
-.cam-auth-page .masthead-title {
-  margin: 0;
+/* The sign-in page's title, over the card. */
+.cam-auth-page .auth-title {
+  margin: 0 0 var(--cam-space-5);
   font-size: var(--cam-font-size-xl);
   font-weight: var(--cam-font-weight-bold);
   color: var(--cam-text);
-  text-align: start;
-}
-
-/* The platform's full name under the front-door lockup (AuthHeader). */
-.cam-auth-page .masthead > .brand-sub {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  margin-top: var(--cam-space-2);
 }
 
 .cam-auth-page .brand-name {
@@ -558,8 +553,8 @@ body {
   display: none;
 }
 
-/* The printed acknowledgement keeps the masthead (CAMLEAP logo and « Une
-   plateforme de l'ONEFOP », so the paper says whose document it is), the
+/* The printed acknowledgement keeps the masthead and « Une plateforme de
+   l'ONEFOP » at the foot (so the paper says whose document it is), the
    panel, the list and what happens next; the language switch, the controls
    and the help line are for the screen.
    The page prints with no margin (set by the receipt itself) so the browser
@@ -576,7 +571,6 @@ body {
     font-size: var(--cam-font-size-xs);
     color: var(--cam-text-muted);
   }
-  .cam-auth-page--receipt .masthead-locale,
   .cam-auth-page .receipt-link,
   .cam-auth-page .receipt-actions,
   .cam-auth-page .receipt-footer {
@@ -925,13 +919,6 @@ body {
    (CLAUDE.md section 13, no nested scrolling). The frame used to be a
    fixed-height card with its own scroll region, which put a second
    scrollbar inside the card on every long section; do not bring it back.
-   The route is a flex column at least 100dvh tall:
-
-     .flow-header   the wordmark, the caption and the progress rail. An
-                    ordinary row on a narrow screen, pinned on a wide one.
-     .flow-body     flex: 1, the frame; as tall as its section needs.
-     .flow-footer   one line: back to sign-in, and the help link.
-
    Retour / Continuer sit in .flow-frame-dock at the END of the frame, not
    pinned (owner's decision, 2026-10-10: a sticky bar covered the focused
    field and sat on the phone keyboard). The missing-fields summary and the
@@ -947,9 +934,7 @@ body {
   padding: 0;
   align-items: stretch;
   justify-content: flex-start;
-  /* One white surface behind the rail and the form. On the grey page
-     ground, the unbordered frame still read as a white box. */
-  background: var(--cam-surface);
+  background: var(--cam-bg);
 }
 
 /* scrollbar-gutter keeps the root's scrollbar space reserved, so moving
@@ -972,54 +957,6 @@ html:has(.cam-masthead) {
   scrollbar-gutter: stable;
 }
 
-.cam-auth-page--wizard .flow-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  flex: 0 0 auto;
-  background: var(--cam-surface);
-  border-bottom: var(--cam-border-width) solid var(--cam-border);
-  padding: var(--cam-space-3) var(--cam-space-4) var(--cam-space-3);
-}
-
-.cam-auth-page--wizard .flow-header-inner {
-  width: 100%;
-  max-width: var(--cam-container-wizard);
-  margin: 0 auto;
-}
-
-/* The CAM-LEAP wordmark is not a title on this route -- the page's real
-   title is the section in the frame, and on a 680px laptop a wordmark line
-   was costing the form a line it could not spare. It shares the subtitle's
-   one line instead, so the platform is still named on a phone, where the
-   dossier panel that carries it on a wide screen is not shown. */
-.cam-auth-page--wizard .masthead {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--cam-space-2);
-  min-width: 0;
-  margin: 0 0 var(--cam-space-3);
-  /* The frame's own side padding, so the wordmark starts on the same line
-     as the section title under it. The rail below keeps the full width. */
-  padding: 0 var(--cam-frame-scroll-pad-x);
-}
-
-/* The wizard puts the endorsement on the same line as the wordmark. The
-   switcher keeps its own width; the endorsement is what truncates. */
-.cam-auth-page--wizard .masthead-lockup {
-  flex: 0 0 auto;
-  grid-column: auto;
-  grid-row: auto;
-}
-
-.cam-auth-page--wizard .masthead-locale {
-  flex: 0 0 auto;
-  margin-left: auto;
-  grid-column: auto;
-  grid-row: auto;
-}
-
 .cam-auth-page--wizard .brand-name {
   flex: 0 0 auto;
   margin: 0;
@@ -1031,8 +968,7 @@ html:has(.cam-masthead) {
 
 /* One line, whatever the width: the subtitle is an identifier, not prose,
    and a second line here is a line the frame does not get. */
-.cam-auth-page--wizard .brand-sub,
-.cam-auth-page--wizard .masthead > .brand-sub {
+.cam-auth-page--wizard .brand-sub {
   flex: 1 1 auto;
   grid-column: auto;
   grid-row: auto;
@@ -1044,258 +980,26 @@ html:has(.cam-masthead) {
   text-overflow: ellipsis;
 }
 
-/* The frame wraps its content with natural height and dock right beneath,
-   so short steps remain compact and tidy without giant vertical voids. */
-.cam-auth-page--wizard .flow-body {
-  flex: 1 1 auto;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: var(--cam-space-4) var(--cam-space-4) var(--cam-space-2);
-}
-
-/* The column holding the section and its buttons. No border and no rounded
-   corners at any width (owner, 2026-10-21): the page is already white, so a
-   frame only boxed the form in. The sidebar's edge is what separates
-   navigation from the form. Not a scroll container -- the document is the
-   only scroller. */
-.cam-auth-page--wizard .flow-frame {
-  width: 100%;
-  max-width: var(--cam-container-wizard);
-  height: fit-content;
-  display: flex;
-  flex-direction: column;
-  background: var(--cam-surface);
-}
-
-/* The section's content. Not a scroller: it grows with the section, and the
-   document scrolls. */
-.cam-auth-page--wizard .flow-frame-content {
-  flex: 0 1 auto;
-  padding: var(--cam-frame-scroll-pad-top) var(--cam-frame-scroll-pad-x) var(--cam-space-5);
-}
-
-/* The frame's footer row: Retour / Continuer after the last field. In flow,
-   not sticky -- see the composition note above. */
-.cam-auth-page--wizard .flow-frame-dock {
-  flex: 0 0 auto;
-  background: var(--cam-surface);
-}
-
-/* Under the frame on narrow screens: the same help link as the panel's
-   foot, centred. */
-.cam-auth-page--wizard .flow-footer {
-  flex: 0 0 auto;
-  text-align: center;
-  padding: 0 var(--cam-space-4) var(--cam-space-4);
-  font-size: var(--cam-font-size-sm);
-  color: var(--cam-text-muted);
-}
-
-
-
-
-
-.cam-auth-page--wizard .flow-footer-sep {
-  margin: 0 var(--cam-space-2);
-  color: var(--cam-border-strong);
-}
-
-/* ── The body ──
-   .flow-split holds the body between the header and the footer. */
-.cam-auth-page--wizard .flow-split {
-  flex: 1 1 auto;
-  display: flex;
-}
-
-.cam-auth-page--wizard .flow-help-link {
-  color: var(--cam-text-muted);
-  font-weight: var(--cam-font-weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.cam-auth-page--wizard .flow-help-link:hover {
-  color: var(--cam-text);
-}
-
-
-/* Short viewports: the header gives back what it can, so the first fields
-   of a section are on screen without scrolling. */
-@media (max-height: 699px) {
-  .cam-auth-page--wizard .flow-header {
-    padding-top: var(--cam-space-2);
-    padding-bottom: var(--cam-space-2);
-  }
-
-  .cam-auth-page--wizard .masthead {
-    display: none;
-  }
-
-  .cam-auth-page--wizard .flow-body {
-    padding-top: var(--cam-space-3);
-  }
-}
-
-@media (max-width: 640px) {
-  .cam-auth-page--wizard .flow-header {
-    padding-left: var(--cam-space-3);
-    padding-right: var(--cam-space-3);
-  }
-
-  /* The frame runs edge to edge here; the header keeps its gutter. */
-  .cam-auth-page--wizard .masthead {
-    padding: 0 calc(var(--cam-section-pad) - var(--cam-space-3));
-  }
-
-  .cam-auth-page--wizard .flow-body {
-    padding: var(--cam-space-3) var(--cam-space-3) var(--cam-space-2);
-  }
-
-  .cam-auth-page--wizard .flow-frame-content {
-    padding: var(--cam-section-pad) var(--cam-section-pad) var(--cam-space-2);
-  }
-
-  .cam-auth-page--wizard .flow-body {
-    padding-left: 0;
-    padding-right: 0;
-  }
-}
-
-@media (max-width: 480px) {
-  .cam-auth-page--wizard .masthead > .brand-sub {
-    display: none;
-  }
-}
-
-/* Wide: the same header as on a narrow screen -- wordmark, then the six
-   steps as a horizontal rail over the frame (owner, 2026-10-22, replacing
-   the dossier side panel on this route).
-
-   1240px, not 1024px, because this row only works when all three of its
-   columns fit. The middle track is fixed at the rail's width (728px) and the
-   side tracks must hold the endorsement, which is nowrap: 179px for « Une
-   plateforme de l'ONEFOP », the longer of the two languages. With the column
-   gaps and the header's own padding that needs about 1197px, so between 1024
-   and 1239 the side track was narrower than its text -- a grid track does not
-   clip, and `justify-self: start` sizes the item to its content, so the
-   endorsement kept its full width, outgrew its 92px column and ran 20px into
-   the rail, over the first step's label. Below this width the stacked header
-   above applies, which has room for both. */
-@media (min-width: 1240px) {
-  /* The wizard masthead stays above the form as the document scrolls. */
-  .cam-auth-page--wizard .flow-header {
-    padding: var(--cam-space-5) var(--cam-space-5) var(--cam-space-4);
-    /* A larger rail than on a phone: 32px circles, so the connector, which
-       reads the same token, follows. */
-    --cam-step-marker-size: 32px;
-  }
-
-  /* One row the width of the page: the logo at the far left, the rail
-     centred over the form column, the language link at the far right. The
-     masthead's own box steps aside so its three parts are cells of this
-     grid. */
-  .cam-auth-page--wizard .flow-header-inner {
-    max-width: none;
-    display: grid;
-    /* Wider than the form by a step's gutter each side, so every label
-       holds on one line at the larger size. Still centred over the form. */
-    grid-template-columns: 1fr minmax(0, calc(var(--cam-container-wizard) + 2 * var(--cam-space-8))) 1fr;
-    grid-template-rows: auto auto;
-    column-gap: var(--cam-space-5);
-    align-items: center;
-  }
-
-  .cam-auth-page--wizard .masthead {
-    display: contents;
-  }
-
-  .cam-auth-page--wizard .masthead-lockup {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: start;
-    align-self: end;
-  }
-
-  .cam-auth-page--wizard .masthead > .brand-sub {
-    grid-column: 1;
-    grid-row: 2;
-    align-self: start;
-    justify-self: start;
-    text-align: left;
-    margin-top: var(--cam-space-1);
-  }
-
-  .cam-auth-page--wizard .registration-progress {
-    grid-column: 2;
-    grid-row: 1 / 3;
-  }
-
-  .cam-auth-page--wizard .flow-header .cam-step-marker {
-    font-size: var(--cam-font-size-xs);
-  }
-
-  .cam-auth-page--wizard .flow-header .progress-step-label {
-    margin-top: var(--cam-space-2);
-    font-size: var(--cam-font-size-xs);
-    /* One line: « Type d'organisation » is a little wider than its cell and
-       spills into the room its short neighbour leaves. */
-    white-space: nowrap;
-    max-width: none;
-  }
-
-  .cam-auth-page--wizard .masthead-locale {
-    grid-column: 3;
-    grid-row: 1 / 3;
-    justify-self: end;
-  }
-
-  .cam-auth-page--wizard .flow-body {
-    flex: 1 1 auto;
-    align-items: flex-start;
-    padding: var(--cam-space-5) var(--cam-space-5) var(--cam-space-6);
-  }
-}
-
-/* A field brought into view by focus or a jump to an error lands below the
-   pinned header, not under it. */
-html:has(.cam-auth-page--wizard) {
-  scroll-padding-top: 9rem;
-}
-
-@media (min-width: 1240px) {
-  .cam-auth-page--wizard .flow-header-inner {
-    display: block;
-    max-width: var(--cam-container-wizard);
-  }
-
-  .cam-auth-page--wizard .masthead {
-    display: flex;
-  }
-}
-
-/* ── Title and steps (canvas, option D; owner, 2026-11-11) ──
-   The steps are the questionnaires' own side navigation (WizardRail +
-   WizardStepList): a column beside the form from 1024px, and below that a
-   « Sommaire » button opening the same list in a sheet (.cam-sheet*). The
-   page title « Inscrire une organisation » is the same on every step: over
-   the column on a wide screen, beside the button on a narrow one. The form
-   keeps its 600px column, one field under another (owner, 2026-10-10). The
-   header holds only the logo and the language link and is never pinned. */
-.cam-auth-page--wizard .flow-header {
-  position: static;
-}
-
-.cam-auth-page--wizard .flow-header .masthead {
-  margin-bottom: 0;
-}
-
+/* ── Layout (owner's design, 2026-11-25) ──
+   Two white panels on the grey page ground from 1024px: on the left the
+   page's title, the progress and the six steps, pinned; on the right the
+   section in hand and its buttons. They are the one place a respondent
+   screen holds cards (CLAUDE.md §8). Below 1024px the left panel is the
+   title and a « Sommaire » button opening the same list in a sheet
+   (.cam-sheet*); on a phone the form is flush, with no panel edge. The
+   DOCUMENT is the only scroller. The masthead (AuthFrame) is never pinned. */
 html:has(.cam-auth-page--wizard) {
   scroll-padding-top: var(--cam-space-5);
 }
 
 .cam-auth-page--wizard .flow-split {
+  flex: 1 1 auto;
+  display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 796px;
+  margin: 0 auto;
+  padding: var(--cam-space-5) var(--cam-space-5) var(--cam-space-4);
 }
 
 .cam-auth-page--wizard .flow-title {
@@ -1304,18 +1008,15 @@ html:has(.cam-auth-page--wizard) {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--cam-space-2) var(--cam-space-4);
-  width: 100%;
-  max-width: var(--cam-container-wizard);
-  margin: 0 auto;
-  padding: var(--cam-space-4) var(--cam-frame-scroll-pad-x) 0;
+  margin-bottom: var(--cam-space-4);
 }
 
 .cam-auth-page--wizard .flow-title h1 {
   margin: 0;
-  font-size: var(--cam-font-size-lg);
+  font-size: 20px;
   font-weight: var(--cam-font-weight-bold);
   line-height: var(--cam-line-height-title);
-  color: var(--cam-text);
+  color: var(--cam-official);
 }
 
 .cam-auth-page--wizard .flow-steps-opener {
@@ -1329,100 +1030,102 @@ html:has(.cam-auth-page--wizard) {
   color: var(--cam-text-muted);
 }
 
-.cam-auth-page--wizard .flow-split > .flow-rail {
+.cam-auth-page--wizard .flow-panel > .flow-rail {
   display: none;
 }
 
+/* The section and its buttons. */
+.cam-auth-page--wizard .flow-frame {
+  width: 100%;
+  padding: var(--cam-space-6);
+  border: var(--cam-border-width) solid var(--cam-border);
+  border-radius: var(--cam-radius-control);
+  background: var(--cam-surface);
+}
+
+/* Retour / Continuer after the last field, in flow, under a rule. */
+.cam-auth-page--wizard .flow-frame-dock {
+  margin-top: var(--cam-space-7);
+  border-top: var(--cam-border-width) solid var(--cam-border);
+}
+
+/* Under the frame below 1024px: the panel's own foot. */
+.cam-auth-page--wizard .flow-footer {
+  flex: 0 0 auto;
+  text-align: center;
+  padding: 0 var(--cam-space-4) var(--cam-space-2);
+  font-size: var(--cam-font-size-sm);
+  color: var(--cam-text-muted);
+}
+
+.cam-auth-page--wizard .flow-help-link {
+  color: var(--cam-primary);
+  font-weight: var(--cam-font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cam-auth-page--wizard .flow-help-link:hover {
+  color: var(--cam-primary-dark);
+}
+
 @media (max-width: 640px) {
-  .cam-auth-page--wizard .flow-title {
-    padding: var(--cam-space-3) var(--cam-section-pad) 0;
+  .cam-auth-page--wizard {
+    background: var(--cam-surface);
+  }
+
+  .cam-auth-page--wizard .flow-split {
+    padding: var(--cam-space-4) var(--cam-section-pad);
+  }
+
+  .cam-auth-page--wizard .flow-frame {
+    padding: var(--cam-space-2) 0 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .cam-auth-page--wizard .flow-frame-dock {
+    margin-top: var(--cam-space-6);
   }
 }
 
 @media (min-width: 1024px) {
-  .cam-auth-page--wizard {
-    --reg-rail-width: 260px;
-    --reg-layout-width: calc(var(--reg-rail-width) + var(--cam-space-7) + var(--cam-container-wizard));
-  }
-
-  .cam-auth-page--wizard .flow-header-inner {
-    width: 100%;
-    max-width: var(--reg-layout-width);
-    margin: 0 auto;
-  }
-
-  .cam-auth-page--wizard .flow-header .masthead {
-    padding: 0;
-  }
-
-  /* Beside the logo at every wide width; between 1024 and 1239 it took the
-     free space and sat in the middle of the row. */
-  .cam-auth-page--wizard .flow-header .masthead > .brand-sub {
-    flex: 0 1 auto;
-    text-align: left;
-  }
-
-  /* Title over the column, the form beside both. */
   .cam-auth-page--wizard .flow-split {
     display: grid;
-    grid-template-columns: var(--reg-rail-width) minmax(0, var(--cam-container-wizard));
-    grid-template-rows: auto 1fr;
-    column-gap: var(--cam-space-7);
-    row-gap: var(--cam-space-5);
+    grid-template-columns: 288px minmax(0, 746px);
+    column-gap: 32px;
     justify-content: center;
     align-items: start;
-    width: 100%;
-    max-width: var(--reg-layout-width);
-    margin: 0 auto;
-    padding: var(--cam-space-6) 0 var(--cam-space-7);
+    max-width: none;
+    padding: 48px var(--cam-space-5) var(--cam-space-5);
+  }
+
+  .cam-auth-page--wizard .flow-panel {
+    position: sticky;
+    top: var(--cam-space-5);
+    padding: 28px 32px;
+    border: var(--cam-border-width) solid var(--cam-border);
+    border-radius: var(--cam-radius-control);
+    background: var(--cam-surface);
   }
 
   .cam-auth-page--wizard .flow-title {
-    grid-column: 1;
-    grid-row: 1;
-    display: block;
-    max-width: none;
-    margin: 0;
-    padding: 0;
+    margin-bottom: var(--cam-space-4);
   }
 
   .cam-auth-page--wizard .flow-steps-opener {
     display: none;
   }
 
-  /* Three classes: the shared rail's own rhythm rule (.cam-wizard-rail
-     :not(--sheet)) sets a top padding for a full-height panel, and this
-     column instead sits under the title. */
-  .cam-auth-page--wizard .flow-split > .flow-rail.cam-wizard-rail {
-    grid-column: 1;
-    grid-row: 2;
+  /* Four classes: over the shared rail's own frame and rhythm rules. */
+  .cam-auth-page--wizard .flow-panel > .flow-rail.cam-wizard-rail {
+    position: static;
     display: flex;
-    position: sticky;
-    top: var(--cam-space-5);
-    width: var(--reg-rail-width);
+    width: auto;
     height: auto;
     padding: 0;
     border-right: none;
     overflow: visible;
-  }
-
-  .cam-auth-page--wizard .flow-body {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    min-width: 0;
-    padding: 0;
-  }
-
-  /* The frame's content starts on the column's edge, level with the title. */
-  .cam-auth-page--wizard .flow-frame-content {
-    padding-left: 0;
-    padding-right: 0;
-    padding-top: 0;
-  }
-
-  .cam-auth-page--wizard .flow-frame-dock .flow-frame-foot {
-    padding-left: 0;
-    padding-right: 0;
   }
 
   .cam-auth-page--wizard .flow-footer {
@@ -1430,12 +1133,149 @@ html:has(.cam-auth-page--wizard) {
   }
 }
 
+@media (min-width: 1200px) {
+  .cam-auth-page--wizard .flow-split {
+    grid-template-columns: 342px minmax(0, 746px);
+  }
+
+  .cam-auth-page--wizard .flow-frame {
+    padding: 40px 48px;
+  }
+}
+
+/* A window too short for the whole panel: it scrolls with the page instead
+   of hiding its foot. */
+@media (min-width: 1024px) and (max-height: 640px) {
+  .cam-auth-page--wizard .flow-panel {
+    position: static;
+  }
+}
+
+/* ── The registration step list ──
+   The shared WizardRail and WizardStepList, as on the design: 28px circles,
+   no connector, the step in hand on a teal tint, its ring teal. In the panel
+   and in the sheet alike. */
+.cam-auth-page--wizard .cam-wizard-rail {
+  --cam-step-marker-size: 28px;
+  gap: var(--cam-space-5);
+}
+
+.cam-auth-page--wizard .flow-progress-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cam-space-3);
+  margin: 0 0 var(--cam-space-2);
+  font-size: var(--cam-font-size-xs);
+  line-height: var(--cam-line-height-ui);
+  color: var(--cam-slate-600);
+}
+
+.cam-auth-page--wizard .flow-progress-line strong {
+  font-weight: var(--cam-font-weight-bold);
+  color: var(--cam-official);
+}
+
+.cam-auth-page--wizard .cam-step:not(:last-child)::after {
+  content: none;
+}
+
+.cam-auth-page--wizard .cam-wizard-rail .cam-step-button {
+  column-gap: 14px;
+  width: calc(100% + 24px);
+  min-height: 56px;
+  margin: 0 -12px;
+  padding: 6px 12px;
+  border-radius: 6px;
+}
+
+.cam-auth-page--wizard .cam-step:is(.is-current, .is-currentComplete) .cam-step-button {
+  background: var(--cam-primary-tint);
+}
+
+.cam-auth-page--wizard .cam-wizard-rail .cam-step .cam-step-marker {
+  border-color: var(--cam-surface-subtle);
+  background: var(--cam-surface-subtle);
+  color: var(--cam-slate-600);
+  font-size: var(--cam-font-size-xs);
+  box-shadow: none;
+}
+
+.cam-auth-page--wizard .cam-wizard-rail .cam-step.is-done .cam-step-marker {
+  border-color: var(--cam-primary);
+  background: var(--cam-primary);
+  color: var(--cam-surface);
+}
+
+.cam-auth-page--wizard .cam-wizard-rail .cam-step:is(.is-current, .is-currentComplete) .cam-step-marker {
+  border-color: var(--cam-primary);
+  background: var(--cam-surface);
+  color: var(--cam-primary);
+}
+
+.cam-auth-page--wizard .cam-wizard-rail .cam-step.is-inProgress .cam-step-marker {
+  border: 2px dashed var(--cam-primary);
+  background: var(--cam-surface);
+}
+
+.cam-auth-page--wizard .cam-wizard-rail .cam-step.is-error .cam-step-marker {
+  border-color: var(--cam-error);
+  background: var(--cam-error-bg);
+  color: var(--cam-error);
+}
+
+.cam-auth-page--wizard .cam-wizard-rail .cam-step .cam-step-name {
+  font-size: var(--cam-font-size-base);
+  font-weight: var(--cam-font-weight-regular);
+  line-height: var(--cam-line-height-ui);
+  color: var(--cam-slate-600);
+}
+
+.cam-auth-page--wizard .cam-wizard-rail .cam-step.is-done .cam-step-name {
+  font-weight: var(--cam-font-weight-bold);
+  color: var(--cam-official);
+}
+
+.cam-auth-page--wizard .cam-wizard-rail .cam-steps .cam-step:is(.is-current, .is-currentComplete) .cam-step-name {
+  font-size: var(--cam-font-size-base);
+  font-weight: var(--cam-font-weight-bold);
+  color: var(--cam-primary);
+}
+
+.cam-auth-page--wizard .cam-wizard-rail .cam-step.is-error .cam-step-name {
+  color: var(--cam-error);
+}
+
+/* The circle stands beside the name and its summary, centred on both. */
+.cam-auth-page--wizard .cam-step-button:has(.cam-step-detail) .cam-step-marker {
+  grid-row: 1 / 3;
+}
+
+.cam-auth-page--wizard .cam-step-button:has(.cam-step-detail) .cam-step-name {
+  align-self: end;
+}
+
+.cam-auth-page--wizard .cam-step-detail {
+  align-self: start;
+  color: var(--cam-slate-600);
+}
+
+.cam-auth-page--wizard .cam-wizard-rail-foot {
+  margin-top: 0;
+  padding-top: var(--cam-space-4);
+  border-top: var(--cam-border-width) solid var(--cam-border);
+  font-size: var(--cam-font-size-sm);
+}
+
 /* « Étape 4 sur 6 » above the section title, at every width. */
 .cam-auth-page--wizard .step-header-eyebrow {
-  margin: 0 0 var(--cam-space-1);
-  font-size: var(--cam-font-size-sm);
+  margin: 0 0 var(--cam-space-2);
+  font-size: var(--cam-font-size-xs);
+  font-weight: var(--cam-font-weight-bold);
+  letter-spacing: 0.06em;
   line-height: var(--cam-line-height-ui);
-  color: var(--cam-text-muted);
+  text-transform: uppercase;
+  color: var(--cam-primary);
 }
 
 /* The restored-draft notice: one line with a rule on its left, not a box
@@ -1514,11 +1354,12 @@ html:has(.cam-auth-page--wizard) {
    respondent was in. It is also the section's accessible name and the
    focus target on every section change. */
 .cam-auth-page--wizard .step-header-title {
-  margin: 0 0 var(--cam-space-1);
-  color: var(--cam-text);
-  font-size: var(--cam-step-title-size);
+  margin: 0 0 var(--cam-space-3);
+  color: var(--cam-official);
+  font-family: var(--cam-font-serif);
+  font-size: clamp(28px, 2.5vw, 36px);
   font-weight: var(--cam-font-weight-bold);
-  line-height: var(--cam-line-height-heading);
+  line-height: 1.15;
 }
 
 /* The heading takes focus on every section change so the respondent is not
@@ -1531,7 +1372,7 @@ html:has(.cam-auth-page--wizard) {
 }
 
 .cam-auth-page--wizard .step-header-subtitle {
-  font-size: var(--cam-step-subtitle-size);
+  font-size: 16px;
   color: var(--cam-slate-600);
   line-height: var(--cam-line-height-copy);
   margin: 0;
@@ -1570,8 +1411,8 @@ html:has(.cam-auth-page--wizard) {
   min-height: 48px;
   margin: 0;
   padding: var(--cam-space-2) var(--cam-space-4);
-  border: var(--cam-border-width) solid var(--cam-field-border);
-  border-radius: var(--cam-radius-control);
+  border: var(--cam-border-width) solid var(--cam-register-field-border);
+  border-radius: 6px;
   background: var(--cam-surface);
   font-size: var(--cam-answer-size);
   font-weight: var(--cam-font-weight-regular);
@@ -1685,32 +1526,52 @@ html:has(.cam-auth-page--wizard) {
   margin-bottom: 0;
 }
 
-.cam-auth-page--wizard .cam-form-flow .form-single-column {
-  gap: var(--cam-field-row-gap);
+/* Two columns where the form is 570px or wider (owner's design, 2026-11-25,
+   replacing the one column of 2026-10-10): a field takes the whole row unless it is short --
+   a half name, a phone, a code, a year (FormRow's size) -- and two short
+   fields that follow each other share a row. Narrower, a label and its "(facultatif)" would break over two
+   lines and push one of the two boxes down, so: one column. The label is above its control, left-aligned; hint and error are under it. */
+.cam-auth-page--wizard .cam-form-flow :is(.form-single-column, .optional-details-fields) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px clamp(12px, 8vw - 70px, 24px);
+  align-items: start;
 }
 
-/* One column at every width (owner's decision, 2026-10-10): label above its
-   input, left-aligned, 6px apart; hint, error and status lines under the
-   input. There is no side-by-side layout and no label column -- the
-   @container rule that put labels in a right-aligned column beside their
-   inputs from 560px is gone, and must not come back. */
-.cam-auth-page--wizard .cam-form-flow .field>label {
+.cam-auth-page--wizard .flow-frame-content {
+  container-type: inline-size;
+}
+
+@container (min-width: 570px) {
+  .cam-auth-page--wizard .cam-form-flow :is(.form-single-column, .optional-details-fields) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cam-auth-page--wizard .cam-form-flow :is(.form-single-column, .optional-details-fields) > *:not(.field--half):not(.field--short):not(.field--medium) {
+    grid-column: 1 / -1;
+  }
+}
+
+.cam-auth-page--wizard .cam-form-flow :is(.field>label, .choice-fieldset>legend) {
   margin-bottom: var(--cam-field-stack-gap);
-  font-size: var(--cam-question-size);
-  font-weight: var(--cam-question-weight);
+  font-size: var(--cam-font-size-sm);
+  font-weight: var(--cam-font-weight-bold);
   line-height: var(--cam-question-line-height);
+  color: var(--cam-official);
 }
 
 /* The answer, at the size every respondent form uses. Its own rule, at the
    same specificity as the phone rule below, so the 16px phone size still
    wins there. Folding it into the input-metrics rule (0,3,1) would beat it. */
 .cam-auth-page--wizard .cam-form-flow :is(input, select, textarea) {
-  font-size: var(--cam-answer-size);
+  font-size: 16px;
 }
 
 /* The hint, at the questionnaire's 12px. Login keeps --cam-field-hint-size. */
 .cam-auth-page--wizard .cam-form-flow .field-hint {
-  font-size: var(--cam-microcopy-size);
+  margin-top: 6px;
+  font-size: var(--cam-font-size-xs);
+  color: var(--cam-slate-600);
 }
 
 /* ── Wizard control metrics ──
@@ -1729,18 +1590,18 @@ html:has(.cam-auth-page--wizard) {
 .cam-auth-page--wizard .cam-form-flow input[type="date"],
 .cam-auth-page--wizard .cam-form-flow input:not([type]),
 .cam-auth-page--wizard .cam-form-flow select {
-  height: var(--cam-field-height);
+  height: 48px;
   padding-top: 0;
   padding-bottom: 0;
-  border: var(--cam-field-border-width) solid var(--cam-field-border);
-  border-radius: var(--cam-field-radius);
+  border: var(--cam-border-width) solid var(--cam-register-field-border);
+  border-radius: 6px;
 }
 
 /* Colour-only focus change: the shared rule jumps the border to 2px, which
    would reflow the row by half a pixel on every focus. */
 .cam-auth-page--wizard .cam-form-flow input:focus,
 .cam-auth-page--wizard .cam-form-flow select:focus {
-  border: var(--cam-field-border-width) solid var(--cam-green);
+  border: var(--cam-border-width) solid var(--cam-green);
   box-shadow: var(--cam-focus-shadow);
 }
 
@@ -1781,58 +1642,34 @@ html:has(.cam-auth-page--wizard) {
   color: var(--cam-placeholder);
 }
 
-/* The SIZE half, above the phone breakpoint only. :has() carries its
-   argument's specificity, so this selector out-specifies the bare `select`
-   in the iOS rule above and would have won at every width -- leaving an
-   unanswered dropdown, the only kind anyone taps first, as the one control
-   that still zoomed the viewport on focus. Gating the declaration by width
-   is order-independent, which the specificity fight was not. */
-@media (min-width: 641px) {
-  .cam-auth-page--wizard .cam-form-flow select:has(option[value=""]:checked) {
-    font-size: var(--cam-font-size-sm);
-  }
-}
-
 .cam-auth-page--wizard .cam-form-flow :is(input, textarea)::placeholder {
-  font-size: var(--cam-font-size-sm);
+  font-size: 16px;
   font-weight: var(--cam-font-weight-regular);
   color: var(--cam-placeholder);
   opacity: 1;
 }
 
-/* ── Field widths (FormRow's `size`) ──
-   Capped on EVERY child but the label, not just the control, so the hint and
-   the error line keep the control's right edge instead of running the full
-   width under a short box. */
-.cam-auth-page--wizard .cam-form-flow .field--short>*:not(label) {
-  max-width: var(--cam-field-width-short);
-}
-
-.cam-auth-page--wizard .cam-form-flow .field--medium>*:not(label) {
-  max-width: var(--cam-field-width-medium);
-}
-
-/* A phone number: the country code sits inside the box, before the digits,
+/* A phone number: the country code in its own cell at the head of the box,
    so the respondent sees that only the nine national digits are asked for.
    Decorative to assistive tech (aria-hidden); the hint says the same. */
 .cam-auth-page--wizard .input-row--phone .input-prefix {
   position: absolute;
-  left: var(--cam-space-3);
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: var(--cam-answer-size);
-  color: var(--cam-text-muted);
+  inset: 1px auto 1px 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  border-right: var(--cam-border-width) solid var(--cam-register-field-border);
+  border-radius: 5px 0 0 5px;
+  background: var(--cam-surface-subtle);
+  font-size: 16px;
+  font-weight: var(--cam-font-weight-bold);
+  color: var(--cam-official);
   pointer-events: none;
 }
 
 .cam-auth-page--wizard .cam-form-flow .input-row--phone input[type="tel"] {
-  padding-left: calc(var(--cam-space-3) + 3em);
-}
-
-@media (max-width: 640px) {
-  .cam-auth-page--wizard .input-row--phone .input-prefix {
-    font-size: var(--cam-font-size-input-ios);
-  }
+  padding-left: 82px;
 }
 
 /* A cascade field whose parent is still unanswered: the label greys to match
@@ -2180,13 +2017,30 @@ html:has(.cam-auth-page--wizard) {
    After the last field, in .flow-frame-dock. One green action per screen
    (CLAUDE.md section 11). */
 .cam-auth-page--wizard .flow-frame-foot {
-  flex: 0 0 auto;
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: var(--cam-space-3);
-  padding: var(--cam-space-3) var(--cam-frame-scroll-pad-x);
-  background: var(--cam-surface);
+  padding-top: 28px;
+}
+
+.cam-auth-page--wizard .flow-frame-foot > :is(.btn-primary, .btn-secondary) {
+  min-height: 50px;
+  padding: 0 24px;
+  border-radius: var(--cam-radius-md);
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.cam-auth-page--wizard .flow-frame-foot > .btn-primary {
+  min-width: 264px;
+  font-weight: var(--cam-font-weight-bold);
+}
+
+.cam-auth-page--wizard .flow-frame-foot > .btn-secondary {
+  border: 1.5px solid var(--cam-slate-300);
+  font-weight: var(--cam-font-weight-regular);
+  color: var(--cam-official);
 }
 
 /* Deliberately NOT greyed out. The button stays legible and clickable while
@@ -2226,17 +2080,19 @@ html:has(.cam-auth-page--wizard) {
   margin-right: auto;
 }
 
-@media (max-width: 640px) {
-  .cam-auth-page--wizard .flow-frame-foot {
-    padding: var(--cam-space-3) var(--cam-section-pad);
-  }
+/* Where the two buttons do not fit on one row -- a phone, a small tablet, a
+   laptop of 1024px -- they stack, the green one on top, each the full width:
+   their labels name the step they lead to, and "Revenir à Type
+   d'organisation" does not wrap. Measured on the form, not on the window. */
+.cam-auth-page--wizard .flow-frame-dock {
+  container-type: inline-size;
+}
 
-  /* Phone: the buttons stack, the green one on top, each the full width.
-     Sharing one row broke "Revenir à Sécurité" over three lines: the labels
-     name the step they lead to and are too long for half a phone. */
+@container (max-width: 619px) {
   .cam-auth-page--wizard .flow-frame-foot {
     flex-direction: column-reverse;
     align-items: stretch;
+    padding-top: var(--cam-space-5);
   }
 
   .cam-auth-page--wizard .flow-frame-foot > .flow-back,
@@ -3697,6 +3553,210 @@ html:has(.cam-auth-page--wizard) {
   margin-bottom: var(--cam-space-4);
 }
 
+/* The phone's progress card in a Modern Jobs section (WizardPhoneProgress,
+   owner 2026-11-28, as in the Flutter wizard): a card is the phone's
+   container (CLAUDE.md §8, third exception). The whole card opens the sheet. */
+.cam-phone-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cam-space-3);
+  width: 100%;
+  margin: 0 0 var(--cam-space-4);
+  padding: var(--cam-space-3) var(--cam-space-3) var(--cam-space-3) var(--cam-space-4);
+  background: var(--cam-surface);
+  border: 1px solid var(--cam-border);
+  border-radius: var(--cam-radius-lg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cam-phone-progress:focus-visible {
+  outline: 2px solid var(--cam-primary);
+  outline-offset: 2px;
+}
+
+.cam-phone-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cam-space-2);
+  font-size: var(--cam-font-size-sm);
+  font-weight: var(--cam-font-weight-semibold);
+  color: var(--cam-text);
+}
+
+.cam-phone-progress-open {
+  display: inline-flex;
+  align-items: center;
+  color: var(--cam-green);
+}
+
+.cam-phone-progress-bar {
+  display: flex;
+  gap: 3px;
+}
+
+.cam-phone-progress-bar > span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+}
+
+/* Guidé on a phone, one table at a time (SectionRenderer, 2026-11-29): the
+   table in hand is headed « Tableau n sur N »; the part's other tables are
+   not shown, Continuer / Précédent reach them. */
+.cam-phone-table-step {
+  margin: 0 0 var(--cam-space-2);
+  font-size: var(--cam-font-size-sm);
+  font-weight: var(--cam-font-weight-semibold);
+  color: var(--cam-text-muted);
+  scroll-margin-top: calc(var(--mj-header-h, 0px) + var(--cam-space-4));
+}
+
+/* Modern Jobs on a phone: Précédent and Continuer fill the bar, Continuer
+   the wider (2 : 3), both thumb-sized (WizardNavigation fillOnPhone). The
+   inline-flex the buttons carry is overridden by width, not display. */
+@media (max-width: 599px) {
+  /* The bar is pinned to the bottom of the screen, so Continuer is always
+     under the thumb, not at the end of a long section (owner, 2026-11-29,
+     revising 2026-10-12; as in the Flutter wizard). While the keyboard is
+     up it goes back into the page, as the masthead does, so it never sits
+     on the keyboard or over the field being typed in. */
+  .cam-wizard-nav-fill {
+    position: sticky !important;
+    bottom: 0;
+    z-index: 40;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body:has(.cam-masthead[data-typing]) .cam-wizard-nav-fill {
+    position: static !important;
+  }
+
+  /* The progress card on one line: the step, the section segments, then
+     « Sommaire » (2026-11-29). It was two lines, some 70px. */
+  .cam-phone-progress {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--cam-space-3);
+    padding: var(--cam-space-2) var(--cam-space-2) var(--cam-space-2) var(--cam-space-3);
+    margin-bottom: var(--cam-space-3);
+    min-height: 44px;
+  }
+  .cam-phone-progress-head { display: contents; }
+  .cam-phone-progress-step { order: 1; white-space: nowrap; }
+  .cam-phone-progress-bar { order: 2; flex: 1; min-width: 40px; }
+  .cam-phone-progress-open { order: 3; white-space: nowrap; }
+  .cam-wizard-nav-fill .cam-wizard-nav-previous {
+    flex: 2 1 0;
+    min-width: 0;
+    min-height: 48px;
+    justify-content: center;
+    height: auto;
+    padding-block: var(--cam-space-2);
+    text-align: center;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .cam-wizard-nav-fill .cam-wizard-nav-forward {
+    flex: 3 1 0;
+    min-width: 0;
+  }
+  .cam-wizard-nav-fill .cam-wizard-nav-next {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    justify-content: center;
+    height: auto;
+    padding-block: var(--cam-space-2);
+    text-align: center;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  /* The preliminary quiz's Précédent / Continuer, and its review's « open
+     the tables », fill the row as the section bar does (QuizAnswerReview). */
+  .cam-wizard-actions > .cam-button {
+    flex: 2 1 0;
+    min-width: 0;
+    min-height: 48px;
+    justify-content: center;
+    height: auto;
+    padding-block: var(--cam-space-2);
+    text-align: center;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .cam-wizard-actions > .cam-button-primary {
+    flex-grow: 3;
+  }
+  /* The quiz's Précédent / Continuer are the section bar on a phone: fixed to
+     the bottom of the screen, white, full width (2026-11-29). In the page they
+     sat under the answers and moved with every question — two options, then
+     eight, then a review — so Continuer was never where the thumb left it.
+     The quiz keeps room for the bar below its last answer. While a text
+     field has focus the bar goes back into the page, as the section bar. */
+  [data-mj-root] .cam-wizard-actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    margin: 0;
+    padding: var(--cam-space-3) clamp(12px, 1.5vw, 24px)
+      calc(var(--cam-space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--cam-surface);
+    border-top: 1px solid var(--cam-border);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
+  }
+  [data-mj-root] main:has(.cam-wizard-actions) {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body:has(.cam-masthead[data-typing]) [data-mj-root] .cam-wizard-actions {
+    position: static;
+    margin-top: var(--cam-space-6);
+  }
+
+  /* A finger needs 44px. A radio or checkbox row is 32px on a desktop
+     (Radio.tsx, owner, 2026-10-12); on a phone it is a touch target, so the
+     row grows and the options keep 4px between them. Inline styles set the
+     32px, hence !important. */
+  .vt-radio-option,
+  .vt-checkbox-option {
+    min-height: 44px !important;
+  }
+
+  /* Radios set side by side on a wider screen stack on a phone, one per
+     line, as the column groups do (Radio.tsx, 2026-11-29). */
+  .cam-radio-row {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    gap: var(--cam-space-1) !important;
+  }
+
+  /* Question cards (Sections 0 and 1): 16px inside, not 24px, so a field
+     keeps the phone's width (it lost 66px to the gutter and the card). */
+  .cam-form-card {
+    padding: var(--cam-space-4) !important;
+  }
+}
+
+/* A group heading inside a card ranks under the section's title. On a wide
+   screen the rail names the section and the title is hidden
+   (.cam-rail-named), so the group heading takes its size; below 1024px both
+   show and the group heading drops a step. */
+@media (max-width: 1023px) {
+  .cam-form-card-title {
+    font-size: var(--cam-font-size-lg) !important;
+  }
+}
+
+/* A pinned group heading paints the ground it sits on: white in a question
+   card, the page's grey on the table sections (FormSection.tsx). */
+.cam-form-card {
+  --cam-pinned-head-bg: var(--cam-surface);
+}
+
 .cam-sheet-scrim {
   position: fixed;
   inset: 0;
@@ -3979,9 +4039,164 @@ html:has(.cam-auth-page--wizard) {
 
 /* With the page scrolling under the pinned masthead, a field scrolled to (by
    focus, by Tab, or by the jump to an error) stops below the masthead, not
-   under it (WCAG 2.2, 2.4.11). --mj-header-h is 0 where it is not pinned. */
-.vt-wizard :is(input, select, textarea, button, [tabindex], h1, h2, h3, h4) {
+   under it (WCAG 2.2, 2.4.11). --mj-header-h is 0 where it is not pinned.
+   The Modern Jobs wizard is not inside .vt-wizard (WizardShell renders it
+   on its own), so it is named here too: without it a focused field could
+   stop under the masthead and the pinned group heading (2026-11-29). */
+.vt-wizard :is(input, select, textarea, button, [tabindex], h1, h2, h3, h4),
+[data-mj-root] :is(input, select, textarea, button, [tabindex], h1, h2, h3, h4) {
   scroll-margin-top: calc(var(--mj-header-h, 0px) + var(--cam-space-4));
+}
+
+/* Keyboard up on a phone or tablet: the masthead already scrolls away
+   (ModernJobsHeader, data-typing); the pinned group headings go with it, or
+   they kept 60-100px of the few hundred left above the keyboard pinned over
+   the field being typed in (2026-11-29). */
+@media (max-width: 1023px) {
+  body:has(.cam-masthead[data-typing]) .cam-pinned-head {
+    position: relative !important;
+  }
+}
+
+/* A phone zooms the page in on a field whose text is under 16px (iOS
+   Safari), and leaves it zoomed and panning sideways once the keyboard
+   closes. Answers are 14px and table cells 13px on a desktop (owner,
+   2026-10-10); on a phone every text field of the wizards is 16px, so
+   typing never zooms the page (2026-11-29). */
+@media (max-width: 599px) {
+  :is([data-mj-root], .vt-wizard)
+    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    font-size: 16px !important;
+  }
+
+  /* Phone type scale of the questionnaires (owner, 2026-11-29; desktop
+     keeps 15 / 14 / 12 of 2026-10-10): the question and every answer —
+     typed, or an option's label — 16px, so what is typed and what is
+     tapped read the same; hints and descriptions 14px, 12px being too
+     small to read on a phone held at arm's length or outdoors. */
+  :is([data-mj-root], .vt-wizard) {
+    --cam-question-size: 16px;
+    --cam-answer-size: 16px;
+    --cam-microcopy-size: 14px;
+  }
+  /* The card descriptions and a field's error message, set at 13px inline
+     rather than through those tokens, follow the hints. */
+  :is([data-mj-root], .vt-wizard) :is(.cam-form-desc, .cam-field-error) {
+    font-size: 14px !important;
+  }
+  /* Guidé's small print — the answer box's own label (« Nombre total »),
+     the hint under the question, « Question n sur N » — is set on the 12px
+     step of the scale, not the hint token: that step is 14px in a guided
+     table on a phone, as every other hint is. */
+  :is([data-mj-root], .vt-wizard) [id^="guided-table-"] {
+    --cam-font-size-2xs: 14px;
+    /* 12px between its blocks, not 20, so the first answer box is on the
+       first screen of a table section (2026-11-29). */
+    gap: var(--cam-space-3) !important;
+  }
+  /* For the same reason the section title is 20px (it wrapped on three
+     lines at 24) and a table's question 16px, the question size, not the
+     block heading's 18: wording unchanged, only its size. */
+  [data-mj-root] .mj-section-heading h1 {
+    font-size: 20px !important;
+  }
+  [data-mj-root] .cam-table-question {
+    font-size: 16px !important;
+  }
+  [data-mj-root] [data-view-mode="guided"] .cam-table-question {
+    font-size: 15px !important;
+  }
+  /* What a phone does not need twice (owner, 2026-11-29): the section's
+     topic count (the progress card and « Question n sur N » count), the
+     keyboard-shortcuts button (no keyboard), « 0 is a valid answer » after
+     a table's first question (the « None (0) » button says it), and the
+     « Nombre total » label over a lone box, kept for a screen reader. */
+  [data-mj-root] .mj-section-count,
+  [data-mj-root] .mj-shortcuts-button,
+  [data-mj-root] .cam-guided-hint[data-repeat] {
+    display: none !important;
+  }
+  [data-mj-root] .cam-guided-total-label[data-alone] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  :is([data-mj-root], .vt-wizard) .cam-guided-q {
+    gap: var(--cam-space-3) !important;
+    padding-top: var(--cam-space-3) !important;
+  }
+}
+
+/* Guidé asks a table one cell at a time, so two questions share the screen:
+   the table's, which says what the whole table counts, and the cell's, the
+   one being answered. The table's is the context, set quiet — regular weight,
+   muted, one step smaller — and the cell's stays the bold question, so the
+   eye lands on what to answer (owner, 2026-11-29). Tableau keeps the table's
+   question as the screen's heading: there it is the only question. */
+[data-view-mode="guided"] .cam-table-question {
+  font-size: var(--cam-font-size-base) !important;
+  font-weight: var(--cam-font-weight-regular) !important;
+  color: var(--cam-text-muted) !important;
+  line-height: 1.45 !important;
+}
+
+/* Guidé on a phone: the part's short name in place of the table's long
+   question, with the question under its ⓘ (NamedTableHeading, owner,
+   2026-11-29). Set as the part heading was; that heading, and the separate
+   « Tableau n sur N » line, are then not shown, so one line names the table. */
+.cam-named-table-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--cam-space-1);
+  margin: 0;
+  font-family: var(--cam-font-sans);
+  font-size: var(--cam-font-size-lg);
+  font-weight: var(--cam-font-weight-bold);
+  line-height: 1.3;
+  color: var(--cam-text);
+  scroll-margin-top: calc(var(--mj-header-h, 0px) + var(--cam-space-4));
+}
+[data-mj-root] .cam-chunk-card:has([data-named-heading]) > .cam-pinned-head,
+[data-mj-root] .cam-phone-table-step:has(~ * [data-named-heading]) {
+  display: none !important;
+}
+/* Under that name (owner, 2026-11-29): the blocking « N cases restent à
+   remplir », then the amber anomalies chip, each on its own line. The same
+   message above the name (ConditionalTable) is then not drawn. A tap opens
+   the first question with an empty cell. */
+[data-mj-root] .cam-conditional-table:has([data-named-heading]) > .cam-table-error-top {
+  display: none !important;
+}
+.cam-table-error-inline {
+  align-self: stretch;
+}
+.cam-table-error-inline > button {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--cam-radius-sm, 4px);
+  background: var(--cam-error-bg);
+  border: 1px solid var(--cam-error-border);
+  color: var(--cam-error);
+  font-family: var(--cam-font-sans);
+  font-size: var(--cam-font-size-xs);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+.cam-table-error-inline > button:disabled {
+  cursor: default;
+}
+.cam-table-error-inline > button:focus-visible {
+  outline: 2px solid var(--cam-error);
+  outline-offset: 2px;
 }
 
 /* Previous and Next after the last question, inside the pod. Smaller than a
@@ -4928,7 +5143,7 @@ textarea.sovereign-text-input {
    being squeezed beside a fixed rail. */
 .cam-home {
   display: flex;
-  min-height: 100vh;
+  min-height: calc(100vh - var(--cam-app-masthead-height));
   background: var(--cam-bg);
   color: var(--cam-text);
   font-family: var(--cam-font-sans);
@@ -4946,11 +5161,6 @@ textarea.sovereign-text-input {
   display: flex;
   flex-direction: column;
   font-family: var(--cam-font-sans);
-}
-
-.cam-home-rail-brand {
-  padding: var(--cam-space-5) var(--cam-space-4) var(--cam-space-4);
-  border-bottom: var(--cam-border-width) solid var(--cam-border);
 }
 
 .cam-home-rail-action {
@@ -5500,7 +5710,6 @@ textarea.sovereign-text-input {
   font-size: var(--cam-font-size-xs);
 }
 
-.cam-home-mobilebar,
 .cam-home-backdrop {
   display: none;
 }
@@ -5510,9 +5719,19 @@ textarea.sovereign-text-input {
 @media (min-width: 900px) {
   .cam-home-rail {
     position: sticky;
-    top: 0;
+    top: var(--cam-app-masthead-height);
     align-self: flex-start;
-    height: 100dvh;
+    height: calc(100dvh - var(--cam-app-masthead-height));
+  }
+
+  .cam-home-menu-button {
+    display: none;
+  }
+
+  /* The masthead is pinned over the page: a field reached by Tab or by a
+     link stops under it. */
+  html:has(.cam-home) {
+    scroll-padding-top: calc(var(--cam-app-masthead-height) + var(--cam-space-4));
   }
 }
 
@@ -5547,15 +5766,6 @@ textarea.sovereign-text-input {
     z-index: calc(var(--cam-z-dialog) - 1);
   }
 
-  .cam-home-mobilebar {
-    display: flex;
-    align-items: center;
-    gap: var(--cam-space-3);
-    padding: var(--cam-space-3) var(--cam-space-4);
-    border-bottom: var(--cam-border-width) solid var(--cam-border);
-    background: var(--cam-surface);
-  }
-
   .cam-home-menu-button {
     display: inline-flex;
     align-items: center;
@@ -5573,6 +5783,128 @@ textarea.sovereign-text-input {
 
   .cam-home-main {
     padding: var(--cam-space-5) var(--cam-space-4);
+  }
+}
+
+/* The respondent's bottom tab bar below 900px (RespondentTabBar, owner
+   2026-11-28, as in the Flutter respondent area): it replaces the « Menu »
+   drawer for an approved respondent. Hidden at every other width. */
+.cam-home-tabbar,
+.cam-home-account-foot {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .cam-home.has-tabs .cam-home-rail,
+  .cam-home-menu-button.is-tabbed {
+    display: none;
+  }
+
+  /* The page's last line clears the bar. */
+  .cam-home.has-tabs .cam-home-main {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px) + var(--cam-space-5));
+  }
+
+  .cam-home-account-foot {
+    display: block;
+  }
+
+  .cam-home-account-foot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cam-space-2);
+  }
+
+  .cam-home-tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: var(--cam-z-nav);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--cam-surface);
+    border-top: var(--cam-border-width) solid var(--cam-border);
+  }
+
+  .cam-home-tabbar-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 68px;
+    padding: 0 2px;
+    color: var(--cam-text-muted);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cam-home-tabbar-item[aria-current="page"] {
+    color: var(--cam-green-dark);
+  }
+
+  .cam-home-tabbar-item:focus-visible {
+    outline: 2px solid var(--cam-primary);
+    outline-offset: -4px;
+  }
+
+  /* The selected tab's icon sits in a tinted pill. */
+  .cam-home-tabbar-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 32px;
+    border-radius: 16px;
+  }
+
+  .cam-home-tabbar-item[aria-current="page"] .cam-home-tabbar-icon {
+    background: var(--cam-primary-tint);
+  }
+
+  .cam-home-tabbar-label {
+    font-size: 12px;
+    font-weight: var(--cam-font-weight-semibold);
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  /* Surveys to complete: a number, amber. Unread messages: a red dot. */
+  .cam-home-tabbar-badge,
+  .cam-home-tabbar-dot {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+    border-radius: 999px;
+  }
+
+  .cam-home-tabbar-badge {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    background: var(--cam-warning);
+    color: var(--cam-surface);
+    font-size: 11px;
+    font-weight: var(--cam-font-weight-semibold);
+    line-height: 16px;
+    text-align: center;
+  }
+
+  .cam-home-tabbar-dot {
+    width: 9px;
+    height: 9px;
+    top: 4px;
+    background: var(--cam-error);
+  }
+
+  .cam-home-tabbar-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 }
 
@@ -5610,7 +5942,7 @@ textarea.sovereign-text-input {
 
 /* ── Sign-in in two columns (owner, 2026-11-11) ───────────────────────────
    The card on the left, the way in for an unregistered organisation on the
-   right; stacked on a phone. Under the official band (OfficialBand), so the
+   right; stacked on a phone. Under the masthead (AuthFrame), so the
    page starts at the top rather than being centred in the viewport. */
 .cam-auth-page--split {
   align-items: flex-start;
@@ -5750,10 +6082,196 @@ textarea.sovereign-text-input {
   color: var(--cam-text-muted);
 }
 
+.cam-home-track-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cam-space-1);
+  min-width: 0;
+}
+
+.cam-home-track-disc {
+  display: none;
+}
+
+/* Below 561px, a vertical stepper read top to bottom (owner, 2026-11-28, as
+   in the Flutter home): a disc per step joined by a rail, the step's name
+   and its state beside it. It replaced two steps per row. */
 @media (max-width: 560px) {
   .cam-home-track {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: var(--cam-space-4);
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .cam-home-track-step {
+    position: relative;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--cam-space-3);
+    padding-bottom: var(--cam-space-4);
+  }
+
+  .cam-home-track-step:last-child {
+    padding-bottom: 0;
+  }
+
+  .cam-home-track-bar {
+    display: none;
+  }
+
+  /* The rail from this disc down to the next one. */
+  .cam-home-track-step:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 32px;
+    bottom: 4px;
+    left: 13px;
+    width: 2px;
+    background: var(--cam-border);
+  }
+
+  .cam-home-track-step.is-done:not(:last-child)::before {
+    background: var(--cam-green);
+  }
+
+  .cam-home-track-disc {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1.5px solid var(--cam-slate-300);
+    background: var(--cam-surface);
+    color: var(--cam-text-muted);
+    font-size: var(--cam-font-size-xs);
+    font-weight: var(--cam-font-weight-semibold);
+  }
+
+  .cam-home-track-step.is-done .cam-home-track-disc {
+    border: 2px solid var(--cam-green);
+    background: var(--cam-green);
+    color: var(--cam-surface);
+  }
+
+  .cam-home-track-step.is-current .cam-home-track-disc,
+  .cam-home-track-step.is-ready .cam-home-track-disc {
+    border: 2px solid var(--cam-green);
+    background: var(--cam-primary-tint);
+    color: var(--cam-green-dark);
+  }
+
+  .cam-home-track-step.is-correction .cam-home-track-disc {
+    border: 2px solid var(--cam-warning);
+    background: var(--cam-warning-bg);
+    color: var(--cam-amber-text);
+  }
+
+  .cam-home-track-step.is-rejected .cam-home-track-disc {
+    border: 2px solid var(--cam-error);
+    background: var(--cam-error-bg);
+    color: var(--cam-error);
+  }
+
+  .cam-home-track-text {
+    gap: 2px;
+    padding-top: 3px;
+  }
+
+  .cam-home-track-name {
+    font-size: var(--cam-font-size-base);
+  }
+
+  .cam-home-track-step[aria-current="step"] .cam-home-track-name {
+    font-weight: var(--cam-font-weight-bold);
+  }
+
+  .cam-home-track-step[aria-current="step"] .cam-home-track-state {
+    font-weight: var(--cam-font-weight-semibold);
+  }
+
+  .cam-home-track-step.is-current .cam-home-track-state,
+  .cam-home-track-step.is-ready .cam-home-track-state {
+    color: var(--cam-green-dark);
+  }
+
+  .cam-home-track-step.is-correction .cam-home-track-state {
+    color: var(--cam-amber-text);
+  }
+
+  .cam-home-track-step.is-rejected .cam-home-track-state {
+    color: var(--cam-error);
+  }
+}
+
+/* Days left to file, on the campaign's survey (owner, 2026-11-28, as in the
+   Flutter home): the number in the serif face, green, amber in the last week. */
+.cam-home-days-left {
+  margin: 0 0 var(--cam-space-3);
+}
+
+.cam-home-days-left-count {
+  font-family: var(--cam-font-serif);
+  font-size: 34px;
+  line-height: 1.05;
+  font-weight: var(--cam-font-weight-semibold);
+  color: var(--cam-green-dark);
+}
+
+.cam-home-days-left.is-soon .cam-home-days-left-count {
+  color: var(--cam-amber-text);
+}
+
+/* Phones (owner, 2026-11-28, CLAUDE.md §8, third exception): below 600px an
+   approved respondent's sections are white cards on the grey page ground,
+   the campaign's with the tricolour across its top, and a list that stands
+   on the page (Mes enquêtes, Messages) is one card with hairlines between
+   its rows. Wider screens stay flat. */
+@media (max-width: 599px) {
+  .cam-home.has-tabs .cam-home-section {
+    margin: 0 0 var(--cam-space-4);
+    padding: var(--cam-space-4) var(--cam-space-4) var(--cam-space-3);
+    background: var(--cam-surface);
+    border: var(--cam-border-width) solid var(--cam-border);
+    border-radius: var(--cam-radius-lg);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+  }
+
+  .cam-home.has-tabs .cam-home-section.is-campaign {
+    padding-top: calc(4px + var(--cam-space-4));
+    background-image: linear-gradient(
+      90deg,
+      var(--cam-flag-green) 0 33.333%,
+      var(--cam-flag-red) 33.333% 66.666%,
+      var(--cam-flag-yellow) 66.666% 100%
+    );
+    background-size: 100% 4px;
+    background-repeat: no-repeat;
+    background-position: top;
+  }
+
+  /* The campaign's main action runs the card's width, thumb-sized. */
+  .cam-home.has-tabs .cam-home-section.is-campaign .cam-home-actions .cam-button-primary {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+
+  .cam-home.has-tabs .cam-home-page > .cam-home-list {
+    margin: 0 0 var(--cam-space-4);
+    padding: 0 var(--cam-space-4);
+    background: var(--cam-surface);
+    border: var(--cam-border-width) solid var(--cam-border);
+    border-radius: var(--cam-radius-lg);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+  }
+
+  .cam-home.has-tabs .cam-home-page > .cam-home-list > .cam-home-row {
+    padding-block: var(--cam-space-4);
+  }
+
+  .cam-home.has-tabs .cam-home-page > .cam-home-list > .cam-home-row:first-child {
+    border-top: 0;
   }
 }
 

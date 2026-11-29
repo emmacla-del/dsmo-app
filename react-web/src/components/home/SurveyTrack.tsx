@@ -53,8 +53,16 @@ export function SurveyTrack({ state }: { state: SurveyTrackState }) {
           aria-current={steps[i] === "ready" || steps[i] === "current" || steps[i] === "correction" ? "step" : undefined}
         >
           <span className="cam-home-track-bar" aria-hidden="true" />
-          <span className="cam-home-track-name">{t(key)}</span>
-          <span className="cam-home-track-state">{t(STATE_KEYS[steps[i]])}</span>
+          {/* Below 561px the steps stand one under the other, a disc per step
+              joined by a rail (owner, 2026-11-28, as in the Flutter home);
+              the disc shows there only. */}
+          <span className="cam-home-track-disc" aria-hidden="true">
+            {steps[i] === "done" ? "✓" : steps[i] === "rejected" ? "✕" : steps[i] === "correction" ? "!" : i + 1}
+          </span>
+          <span className="cam-home-track-text">
+            <span className="cam-home-track-name">{t(key)}</span>
+            <span className="cam-home-track-state">{t(STATE_KEYS[steps[i]])}</span>
+          </span>
         </div>
       ))}
     </div>

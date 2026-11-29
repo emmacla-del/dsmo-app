@@ -9,6 +9,7 @@ import type {
 import { resolveGuidedScope, type GuidedQuestionItem } from "./resolveGuidedScope";
 import { useGuidedReviewGate } from "./GuidedReviewGate";
 import { parseCountInput, wholeNumberMessage } from "@/lib/onefop-validation";
+import { useIsPhoneViewport } from "@/lib/use-entry-mode";
 
 export interface GuidedStatisticalEntryProps {
   definition: FixedMatrixDefinition;
@@ -20,6 +21,10 @@ export interface GuidedStatisticalEntryProps {
   onOpenScope?: () => void;
   /** Kept for callers; Guidé moves on with the wizard's own Continuer (single primary action). */
   onAdvanceTable?: () => void;
+  /** Cells still empty after Continuer (the table's blocking message). */
+  missingFieldKeys?: string[];
+  /** Bumped when the respondent taps that message: open the first question with one. */
+  missingJump?: number;
 }
 
 type Gender = "female" | "male";
@@ -59,6 +64,8 @@ export function GuidedStatisticalEntry({
   className = "",
   disabled = false,
   onOpenScope,
+  missingFieldKeys,
+  missingJump = 0,
 }: GuidedStatisticalEntryProps) {
   const locale = useLocale().startsWith("en") ? "en" : "fr";
   const isEn = locale === "en";
@@ -66,6 +73,9 @@ export function GuidedStatisticalEntry({
   const baseId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const reviewRegistry = useGuidedReviewGate();
+  // On a phone, Continuer on the last question goes straight to the next
+  // table: no per-table summary (owner, 2026-11-29).
+  const isPhone = useIsPhoneViewport();
 
   // Scope-pruned conversational questions (rows/age bands already filtered
   // by the quiz answers in resolveTableScope).
@@ -433,6 +443,30 @@ export function GuidedStatisticalEntry({
     setCurrentIdx(idx);
   }, []);
 
+  // The table's « N cases restent à remplir » was tapped: open the first
+  // question holding an empty cell (a breakdown, its total or its text).
+  const shownMissingJump = useRef(missingJump);
+  useEffect(() => {
+    if (shownMissingJump.current === missingJump) return;
+    shownMissingJump.current = missingJump;
+    const missing = new Set(missingFieldKeys ?? []);
+    const idx = questions.findIndex(
+      (item) =>
+        item.breakdowns.some((b) => missing.has(b.fieldKey)) ||
+        (item.totalFieldKey !== undefined && missing.has(item.totalFieldKey)) ||
+        (item.textField !== undefined && missing.has(item.textField.fieldKey))
+    );
+    const target = idx === -1 ? firstUnansweredIndex() : idx;
+    if (target === safeIdx && !isReviewStage) {
+      // Already on that question: no step to trigger the focus effect.
+      const input = containerRef.current?.querySelector<HTMLInputElement>("input:not([disabled])");
+      input?.focus();
+      input?.scrollIntoView({ block: "center" });
+      return;
+    }
+    goTo(target);
+  }, [missingJump, missingFieldKeys, questions, goTo, firstUnansweredIndex, safeIdx, isReviewStage]);
+
   const openReview = useCallback(() => {
     setError(null);
     setIsReviewStage(true);
@@ -454,6 +488,9 @@ export function GuidedStatisticalEntry({
     }
     if (safeIdx < questions.length - 1) {
       goTo(safeIdx + 1);
+    } else if (isPhone) {
+      // Not handled here: the section opens the next table.
+      return false;
     } else {
       focusAfterStepRef.current = true;
       openReview();
@@ -515,7 +552,9 @@ export function GuidedStatisticalEntry({
       next.select();
       return;
     }
-    advance();
+    // On a phone the last question has no summary to open: close the
+    // keyboard instead, so the pinned Continuer comes back into view.
+    if (!advance()) e.currentTarget.blur();
   };
 
   // ── EMPTY STATE: Scope completely excludes this table ──
@@ -748,7 +787,7 @@ export function GuidedStatisticalEntry({
 
       <div
         id={`guided-q-${definition.id}-${q.id}`}
-        className="flex flex-col gap-4 border-t border-[var(--cam-border)] pt-5"
+        className="cam-guided-q flex flex-col gap-4 border-t border-[var(--cam-border)] pt-5"
       >
         {/* ── Context: group being asked about. A muted line, not a grey
             box inside a card (owner, 2026-10-10: no decoration). ── */}
@@ -782,7 +821,13 @@ export function GuidedStatisticalEntry({
           <h3 className="text-[length:var(--cam-font-size-lg)] font-bold text-[var(--cam-text)] leading-snug m-0">
             {q.prompt}
           </h3>
-          <p className="text-[length:var(--cam-font-size-2xs)] text-[var(--cam-text-muted)] m-0">
+          <p
+            // « 0 is a valid answer » is said once, on a table's first
+            // question; the « None (0) » button says it after that. Phone
+            // only (globals.css, 2026-11-29).
+            className="cam-guided-hint text-[length:var(--cam-font-size-2xs)] text-[var(--cam-text-muted)] m-0"
+            data-repeat={safeIdx > 0 && !q.textField ? "" : undefined}
+          >
             {q.textField
               ? t("fewerThanThree")
               : t("zeroIsValid")}
@@ -810,6 +855,7 @@ export function GuidedStatisticalEntry({
                 onChange(q.textField!.fieldKey, e.target.value);
               }}
               onKeyDown={handleKeyDown}
+              enterKeyHint="next"
               className="h-10 w-full max-w-[520px] px-3 text-[length:var(--cam-answer-size)] text-[var(--cam-text)] bg-[var(--cam-surface)] border border-[var(--cam-text-muted)] rounded-[var(--cam-radius-control)] outline-none focus:border-[var(--cam-green)] focus:shadow-[var(--cam-focus-shadow)]"
             />
           </div>
@@ -819,7 +865,12 @@ export function GuidedStatisticalEntry({
         <div className="flex flex-col gap-2">
           <label
             htmlFor={`${baseId}_total_${q.id}`}
-            className="text-[length:var(--cam-font-size-2xs)] font-bold text-[var(--cam-text-muted)]"
+            // The box's name for a screen reader. On a phone it is not shown
+            // when the box is the question's only one: « How many … » above
+            // already says what to type (globals.css, 2026-11-29). Beside a
+            // text field it stays, to tell the two apart.
+            className="cam-guided-total-label text-[length:var(--cam-font-size-2xs)] font-bold text-[var(--cam-text-muted)]"
+            data-alone={q.textField ? undefined : ""}
           >
             {t("totalNumber")}
           </label>
@@ -836,6 +887,7 @@ export function GuidedStatisticalEntry({
               aria-describedby={error ? `${baseId}_error` : undefined}
               onChange={(e) => handleTargetTotalChange(q, e.target.value)}
               onKeyDown={handleKeyDown}
+              enterKeyHint="next"
               onFocus={(e) => e.target.select()}
               className={`${inputBase} ${inputBorder((Boolean(error) && displayTotal === "") || rejectedInput === "total")}`}
             />
@@ -883,6 +935,7 @@ export function GuidedStatisticalEntry({
                 aria-describedby={error ? `${baseId}_error` : undefined}
                 onChange={(e) => handleGenderSplitChange(q, firstGender, e.target.value, targetNum)}
                 onKeyDown={handleKeyDown}
+                enterKeyHint="next"
                 onFocus={(e) => e.target.select()}
                 className={`${inputBase} !w-28 ${inputBorder(Boolean(error) && displayTotal !== "" && rejectedInput !== "total")}`}
               />
@@ -968,6 +1021,7 @@ export function GuidedStatisticalEntry({
                         aria-describedby={rejectedInput === b.fieldKey ? `${baseId}_error` : undefined}
                         onChange={(e) => handleGeneralBreakdownChange(q, b.fieldKey, e.target.value)}
                         onKeyDown={handleKeyDown}
+                        enterKeyHint="next"
                         onFocus={(e) => e.target.select()}
                         className={`w-20 h-10 px-2.5 text-center font-bold text-[length:var(--cam-font-size-lg)] tabular-nums text-[var(--cam-text)] bg-white border rounded-[4px] outline-none focus:border-[var(--cam-green)] ${
                           rejectedInput === b.fieldKey ? "border-[var(--cam-error)]" : "border-[var(--cam-border-strong)]"

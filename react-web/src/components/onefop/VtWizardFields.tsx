@@ -137,7 +137,7 @@ export function vtFieldErrorId(fieldId: string): string {
 export function VtWizardFieldError({ message, id }: { message?: string; id?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" style={errorStyle}>
+    <p id={id} role="alert" className="cam-field-error" style={errorStyle}>
       {message}
     </p>
   );
