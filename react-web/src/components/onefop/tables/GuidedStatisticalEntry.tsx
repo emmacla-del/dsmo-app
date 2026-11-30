@@ -779,25 +779,38 @@ export function GuidedStatisticalEntry({
           <span>{label}</span>
           {men != null && <span className="cam-cat-men">{tp("menDeduced", { n: men })}</span>}
         </div>
-        <input
-          {...common}
-          value={totalStr}
-          disabled={disabled}
-          enterKeyHint={isLastRow && !isGenderSplit ? "done" : "next"}
-          aria-label={`${category}, ${label}, ${tp("cellTotal")}`}
-          data-cell-name={`${label} · ${tp("cellTotal")}`}
-          onChange={(e) => handleTargetTotalChange(qq, e.target.value)}
-        />
-        {isGenderSplit && (
+        {/* On a small phone or with large text the row reflows and each box
+            shows its own label (phone-wizard-phase1.md M); otherwise the
+            wrapper and its label are not drawn and the column heads serve. */}
+        <div className="cam-cat-field">
+          <span className="cam-cat-field-label" aria-hidden="true">
+            {tp("totalCol")}
+          </span>
           <input
             {...common}
-            value={womenShown}
-            disabled={disabled || target == null || target === 0}
-            enterKeyHint={isLastRow ? "done" : "next"}
-            aria-label={`${category}, ${label}, ${tp("cellWomen")}`}
-            data-cell-name={`${label} · ${tp("cellWomen")}`}
-            onChange={(e) => handleGenderSplitChange(qq, "female", e.target.value, target ?? 0)}
+            value={totalStr}
+            disabled={disabled}
+            enterKeyHint={isLastRow && !isGenderSplit ? "done" : "next"}
+            aria-label={`${category}, ${label}, ${tp("cellTotal")}`}
+            data-cell-name={`${label} · ${tp("cellTotal")}`}
+            onChange={(e) => handleTargetTotalChange(qq, e.target.value)}
           />
+        </div>
+        {isGenderSplit && (
+          <div className="cam-cat-field">
+            <span className="cam-cat-field-label" aria-hidden="true">
+              {tp("womenCol")}
+            </span>
+            <input
+              {...common}
+              value={womenShown}
+              disabled={disabled || target == null || target === 0}
+              enterKeyHint={isLastRow ? "done" : "next"}
+              aria-label={`${category}, ${label}, ${tp("cellWomen")}`}
+              data-cell-name={`${label} · ${tp("cellWomen")}`}
+              onChange={(e) => handleGenderSplitChange(qq, "female", e.target.value, target ?? 0)}
+            />
+          </div>
         )}
         {/* A line kept for the message, so one appearing moves nothing. */}
         <p id={errId} className="cam-cat-error" role={err ? "alert" : undefined}>

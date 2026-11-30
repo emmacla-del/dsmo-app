@@ -4065,10 +4065,12 @@ html:has(.cam-auth-page--wizard) {
    Safari), and leaves it zoomed and panning sideways once the keyboard
    closes. Answers are 14px and table cells 13px on a desktop (owner,
    2026-10-10); on a phone every text field of the wizards is 16px, so
-   typing never zooms the page (2026-11-29). */
+   typing never zooms the page (2026-11-29). The category card's boxes are
+   left out: they are larger still (18px, 22px on a small phone, brief D and
+   M), and this rule outranked theirs. */
 @media (max-width: 599px) {
   :is([data-mj-root], .vt-wizard)
-    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.cam-cat-input), select, textarea) {
     font-size: 16px !important;
   }
 
@@ -6977,6 +6979,9 @@ button.cam-save-chip { cursor: pointer; }
     font-weight: var(--cam-font-weight-semibold);
   }
   [data-mj-root] .cam-cat-zero { margin: 0; font-size: 14px; color: var(--cam-text-muted); }
+  /* The wrapper of each box is not drawn here: the column heads name them. */
+  [data-mj-root] .cam-cat-field { display: contents; }
+  [data-mj-root] .cam-cat-field-label { display: none; }
 
   /* S22Q03: one diploma open at a time. */
   [data-mj-root] .cam-dip + .cam-dip { border-top: 1px solid var(--cam-border); }
@@ -7281,3 +7286,36 @@ button.cam-save-chip { cursor: pointer; }
 .cam-phone-correction-title { margin: 0; font-size: 17px; font-weight: 700; color: var(--cam-text); }
 .cam-phone-correction-quote { margin: 0; font-size: 15px; font-style: italic; line-height: 1.45; color: var(--cam-text); }
 .cam-phone-correction-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--cam-text); }
+
+/* Small phones and large text (owner, 2026-11-29, phone-wizard-phase1.md M):
+   at 360px or less, or when the reader's text size leaves 22.5em or less
+   (a 16px default makes that 360px; 130% text on a 412px phone falls under
+   it too, as does the page zoom iOS and Chrome apply for larger text), each
+   row of the category card puts its age band on a line of its own, then the
+   boxes side by side, each with its visible label, 56px tall in 22px type.
+   The column heads go, since every box now names itself. */
+@media (max-width: 22.5em) {
+  [data-mj-root] .cam-cat-head { display: none; }
+  [data-mj-root] .cam-cat-row,
+  [data-mj-root] .cam-cat-row[data-split] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 6px;
+    padding-top: 10px;
+  }
+  [data-mj-root] .cam-cat-label {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    font-weight: var(--cam-font-weight-semibold);
+  }
+  [data-mj-root] .cam-cat-men { font-weight: var(--cam-font-weight-regular); }
+  [data-mj-root] .cam-cat-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  [data-mj-root] .cam-cat-field-label {
+    display: block;
+    font-size: 14px;
+    color: var(--cam-text-muted);
+  }
+  [data-mj-root] .cam-cat-input { height: 56px; font-size: 22px !important; }
+}

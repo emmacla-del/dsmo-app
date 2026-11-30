@@ -100,6 +100,17 @@ test("the card shows the question block, the category and its age bands, each a 
   assert.equal(inputs()[1].disabled, true);
 });
 
+test("each box carries its own label for small phones, hidden from screen readers (the box is named in full)", () => {
+  renderCards("S23Q01");
+  const row = document.querySelector(".cam-cat-row")!;
+  const fields = row.querySelectorAll(".cam-cat-field");
+  assert.equal(fields.length, 2);
+  const labels = Array.from(fields, (f) => f.querySelector(".cam-cat-field-label"));
+  assert.deepEqual(labels.map((l) => l?.textContent), ["Total", "dont femmes"]);
+  for (const l of labels) assert.equal(l?.getAttribute("aria-hidden"), "true");
+  for (const f of fields) assert.match(f.querySelector("input")?.getAttribute("aria-label") ?? "", /, (total|dont femmes)$/i);
+});
+
 test("a total then women writes the same cells, the men deduced and the footer summed", async () => {
   const { user, commits } = renderCards("S23Q01");
   await user.type(inputs()[0], "5");
