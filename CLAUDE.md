@@ -483,6 +483,20 @@ reviewer's text is NOT shown: `GET /onefop/submissions` does not return
 owner decided, the card has no quote; it quotes the text if the API ever
 carries it. The home page reads the same missing field, so its correction
 text never shows either. No API, status or submission change.
+Step 6, small phones and large text (`@media (max-width: 22.5em)` in
+`globals.css`: 360px or less at the default text size, and a larger text
+setting or the page zoom a phone applies for it brings a wider phone under
+it): each row of the category card puts its age band on its own line, then
+Total and « dont femmes » side by side, each with a visible label
+(`.cam-cat-field-label`, hidden from screen readers since the box's own name
+says it in full), 56px boxes in 22px type; the column heads are not drawn
+there. Wider phones keep the step 3 row. The card's boxes are no longer
+caught by the phone rule that sets every text field to 16px, which had
+outranked their own size: they are 18px on every phone, as brief D asks, and
+22px on a small one — both above the 16px that stops a phone zooming in. The
+summary's sticky first column and the 44px top bar while typing already did
+what the brief asks for small phones (steps 3 and 4). Portrait lock is for
+Flutter only. Display only: no key, value, validation or scoping change.
 
 ---
 
